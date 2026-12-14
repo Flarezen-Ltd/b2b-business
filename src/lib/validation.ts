@@ -25,7 +25,26 @@ const passwordsMatch = {
   issue: { path: ["confirm_password"], message: "Passwords don't match" },
 };
 
+/** The API's limits for one deposit. */
+export const DEPOSIT_LIMITS = { min: 10, max: 500_000 };
+
+const amount = z
+  .string()
+  .transform((v) => v.replace(/[,\s]/g, ""))
+  .pipe(
+    z
+      .string()
+      .min(1, "Enter an amount")
+      .regex(/^\d+(\.\d{1,2})?$/, "Enter an amount like 500 or 500.50")
+      .refine((v) => Number(v) >= DEPOSIT_LIMITS.min, "The smallest deposit is 10")
+      .refine((v) => Number(v) <= DEPOSIT_LIMITS.max, "The largest deposit is 5,00,000"),
+  );
+
 export const schemas = {
+  deposit: z.object({
+    amount,
+    gateway_ref: z.string().trim().min(1, "Enter your payment reference").max(100, "Maximum 100 characters"),
+  }),
   login: z.object({
     identifier: z.string().trim().min(3, "Enter your email or phone number"),
     password: z.string().min(1, "Enter your password"),

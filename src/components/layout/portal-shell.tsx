@@ -15,7 +15,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { useBrand } from "@/components/providers/brand-provider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { NAV, ROLE_LABEL } from "@/config/nav";
-import { useCompany, useMe } from "@/hooks/queries";
+import { useCompany, useCustomerDeposits, useMe } from "@/hooks/queries";
 import { SESSION_EXPIRED_EVENT } from "@/lib/api/client";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
@@ -30,6 +30,8 @@ function Sidebar({ role, collapsed, onNavigate }: { role: Role; collapsed: boole
   const company = useCompany(role === "provider");
   const locked = company.data?.status !== "active";
   const { supportEmail } = useBrand();
+  const requests = useCustomerDeposits(role === "provider" && !locked);
+  const waiting = requests.data?.filter((d) => d.status === "pending").length ?? 0;
   const activeIndex = NAV[role].findIndex((item) => item.href === pathname);
 
   return (
@@ -59,13 +61,14 @@ function Sidebar({ role, collapsed, onNavigate }: { role: Role; collapsed: boole
           {NAV[role].map((item) => {
             const active = pathname === item.href;
             const showLock = item.needsActiveCompany && locked;
+            const badge = item.countsDeposits && !locked ? waiting : 0;
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
-                  aria-label={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? `${item.label}${badge ? `, ${badge} waiting for approval` : ""}` : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "group relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
@@ -79,6 +82,15 @@ function Sidebar({ role, collapsed, onNavigate }: { role: Role; collapsed: boole
                       {item.label}
                     </span>
                   )}
+                  {badge > 0 &&
+                    (collapsed ? (
+                      <span aria-hidden className="absolute right-3 top-2.5 size-2 rounded-full bg-warning" />
+                    ) : (
+                      <span className="ml-auto min-w-5 animate-pop rounded-full bg-warning/15 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-warning">
+                        {badge}
+                        <span className="sr-only"> waiting for approval</span>
+                      </span>
+                    ))}
                   {!collapsed && showLock && (
                     <Lock className="ml-auto size-3.5 opacity-60" aria-label="Locked until your company is approved" />
                   )}

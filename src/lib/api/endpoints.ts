@@ -1,5 +1,18 @@
 import { AUTH_BASE, type Role } from "@/lib/auth/roles";
-import type { Brand, Company, CompanyDocument, DocumentType, Domain, DomainCheck, User } from "@/types/api";
+import type {
+  Brand,
+  Company,
+  CompanyDocument,
+  CustomerDeposit,
+  Deposit,
+  DepositInput,
+  DocumentType,
+  Domain,
+  DomainCheck,
+  User,
+  WalletBalance,
+  WalletTransaction,
+} from "@/types/api";
 import { request } from "./client";
 
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body });
@@ -49,4 +62,21 @@ export const brandApi = {
   setDomain: (hostname: string) => post<Domain>("provider/set-domain", { hostname }),
   verifyDomain: () => post<DomainCheck>("provider/verify-domain"),
   updateBranding: (form: FormData) => post("provider/update-branding", form),
+};
+
+/** Resellers' own wallet lives under `provider/`, their customers' under `reseller/`. */
+const WALLET_BASE: Record<Role, string> = { provider: "provider", customer: "reseller" };
+
+/** The only currency and gateway the API takes; sent with every deposit. */
+const DEPOSIT_DEFAULTS = { currency: "BDT", gateway: "sslcommerz" } as const;
+
+export const walletApi = {
+  balance: (role: Role) => request<WalletBalance>(`${WALLET_BASE[role]}/get-balance`),
+  deposits: (role: Role) => request<Deposit[]>(`${WALLET_BASE[role]}/list-deposits`),
+  transactions: (role: Role) => request<WalletTransaction[]>(`${WALLET_BASE[role]}/list-transactions`),
+  deposit: (role: Role, body: DepositInput) =>
+    post<Deposit>(`${WALLET_BASE[role]}/deposit-funds`, { ...body, ...DEPOSIT_DEFAULTS }),
+  customerDeposits: () => request<CustomerDeposit[]>("provider/list-customer-deposits"),
+  decide: (id: number, decision: "approve" | "reject") =>
+    post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
 };

@@ -55,6 +55,9 @@ const auth = (role: Role, audience: Audience) => {
 const owner = (method: RouteRule["method"], path: string) =>
   rule(method, `provider/${path}`, "provider", { role: "provider" });
 
+const customer = (method: RouteRule["method"], path: string) =>
+  rule(method, `reseller/${path}`, "tenant", { role: "customer" });
+
 /**
  * Allow-list of the documented endpoints. Anything else is rejected, so the BFF can never be
  * used as an open relay. Paths are relative to the API's `/api/` prefix.
@@ -73,7 +76,18 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "set-domain"),
   owner("POST", "verify-domain"),
   owner("POST", "update-branding"),
+  owner("POST", "deposit-funds"),
+  owner("GET", "get-balance"),
+  owner("GET", "list-deposits"),
+  owner("GET", "list-transactions"),
+  owner("GET", "list-customer-deposits"),
+  owner("POST", "approve-customer-deposit/\\d{1,18}"),
+  owner("POST", "reject-customer-deposit/\\d{1,18}"),
 
   ...auth("customer", "tenant"),
+  customer("POST", "deposit-funds"),
+  customer("GET", "get-balance"),
+  customer("GET", "list-deposits"),
+  customer("GET", "list-transactions"),
   rule("GET", "get-branding", "tenant"),
 ];

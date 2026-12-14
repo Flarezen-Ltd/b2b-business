@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "./button";
@@ -25,6 +25,8 @@ const sizes = {
 /** Accessible modal built on the native <dialog> element (focus trap, Esc, inert background). */
 export function Dialog({ open, onClose, title, description, children, footer, size = "md" }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page can hold several dialogs, so each needs its own label id.
+  const titleId = useId();
 
   useEffect(() => {
     const el = ref.current;
@@ -59,7 +61,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       onMouseDown={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="dlg-title"
+      aria-labelledby={titleId}
       className={cn(
         "m-auto w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-surface p-0 shadow-2xl backdrop:bg-black/60",
         "open:animate-[rise_0.3s_cubic-bezier(0.34,1.4,0.64,1)] max-h-[calc(100dvh-2rem)] overflow-hidden",
@@ -70,7 +72,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
-              <h2 id="dlg-title" className="font-display text-lg font-semibold tracking-tight">
+              <h2 id={titleId} className="font-display text-lg font-semibold tracking-tight">
                 {title}
               </h2>
               {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}

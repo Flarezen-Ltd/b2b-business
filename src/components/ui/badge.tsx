@@ -21,6 +21,9 @@ const STATUS_TONE: Record<string, Tone> = {
   documents: "warning",
   rejected: "danger",
   suspended: "danger",
+  completed: "success",
+  failed: "danger",
+  cancelled: "neutral",
 };
 
 export function Badge({
