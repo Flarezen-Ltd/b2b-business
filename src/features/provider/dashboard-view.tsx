@@ -14,6 +14,7 @@ import { useBrandSettings, useCompany, useDocuments, useMe } from "@/hooks/queri
 import { cn } from "@/lib/utils/cn";
 import { STAGE_INFO } from "@/lib/utils/company";
 import { greeting } from "@/lib/utils/greeting";
+import { PackagesPrompt } from "@/features/packages/packages-prompt";
 import { WalletStrip } from "@/features/wallet/wallet-strip";
 
 /** Portals run on the same port as this console (3000 in development, none behind a proxy). */
@@ -128,7 +129,12 @@ export function ProviderDashboard() {
         </div>
       </HeroBanner>
 
-      {stage === "active" && <WalletStrip role="provider" />}
+      {stage === "active" && (
+        <>
+          <PackagesPrompt />
+          <WalletStrip role="provider" />
+        </>
+      )}
 
       <div className="mb-5 grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-4">
         <StatTile

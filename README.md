@@ -5,12 +5,12 @@ Next.js 16 app (React 19, Tailwind CSS v4, TanStack Query, Redux Toolkit, react-
 
 ## What it does
 
-| Area                                | Routes                                                                              | API                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Landing (per domain)                | `/`                                                                                 | `get-site`, `get-branding`, `provider/get-platform-branding`    |
-| Reseller console (platform domain)  | `/provider/{register,login,forgot-password,dashboard,company,wallet,brand,account}` | owner auth, company, documents, review, domain, branding, funds |
-| Customer portal (reseller's domain) | `/customer/{register,login,forgot-password,dashboard,wallet,account}`               | `reseller/auth/*`, wallet                                       |
-| Uploaded files                      | `/media/*`                                                                          | logos and KYB documents                                         |
+| Area                                | Routes                                                                                       | API                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Landing (per domain)                | `/`                                                                                          | `get-site`, `get-branding`, `provider/get-platform-branding`              |
+| Reseller console (platform domain)  | `/provider/{register,login,forgot-password,dashboard,company,wallet,packages,brand,account}` | owner auth, company, documents, review, domain, branding, funds, packages |
+| Customer portal (reseller's domain) | `/customer/{register,login,forgot-password,dashboard,packages,wallet,account}`               | `reseller/auth/*`, wallet, packages                                       |
+| Uploaded files                      | `/media/*`                                                                                   | logos and KYB documents                                                   |
 
 ## Wallet
 
@@ -18,6 +18,12 @@ A deposit is `pending` until it is approved: a reseller's by MetroVPS staff (in 
 customer's by their reseller on **Funds & wallet → Customer deposits**. Money is handled in whole
 minor units (`lib/utils/money.ts`), and each payment is sent with its own `tran_id`, so retrying it
 cannot create a second deposit. The API returns the latest 100 transactions.
+
+## Packages
+
+A reseller enables packages from the MetroVPS catalog under their own names and prices; customers see
+only those. The reseller's cost is the list price minus a discount that grows with their approved
+deposits. There is no ordering endpoint yet, so customers are pointed to the reseller's support email.
 
 ## Run
 

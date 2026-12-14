@@ -11,6 +11,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { useBalance, useCompany, useCustomerDeposits, useDeposits, useTransactions } from "@/hooks/queries";
+import { DiscountCard } from "@/features/packages/discount-card";
 import type { Role } from "@/lib/auth/roles";
 import { formatMoney, sumMinor, toMinor } from "@/lib/utils/money";
 import { BalanceCard } from "./balance-card";
@@ -157,6 +158,8 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
             />
           )}
         </div>
+
+        {provider && <DiscountCard />}
 
         {history.length > 1 && <BalanceChart transactions={history} currency={currency} />}
 

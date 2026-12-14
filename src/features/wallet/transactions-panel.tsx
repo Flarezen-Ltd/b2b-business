@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, ReceiptText, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/chips";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TextField } from "@/components/ui/fields";
 import { EmptyState } from "@/components/ui/states";
@@ -11,7 +12,6 @@ import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { WalletTransaction } from "@/types/api";
-import { Chips } from "./parts";
 
 const PAGE = 15;
 type Direction = "all" | "in" | "out";

@@ -83,11 +83,17 @@ export const ROUTES: RouteRule[] = [
   owner("GET", "list-customer-deposits"),
   owner("POST", "approve-customer-deposit/\\d{1,18}"),
   owner("POST", "reject-customer-deposit/\\d{1,18}"),
+  owner("GET", "get-discount"),
+  owner("GET", "list-packages"),
+  owner("POST", "enable-package"),
+  owner("POST", "update-package/\\d{1,18}"),
+  owner("POST", "disable-package/\\d{1,18}"),
 
   ...auth("customer", "tenant"),
   customer("POST", "deposit-funds"),
   customer("GET", "get-balance"),
   customer("GET", "list-deposits"),
   customer("GET", "list-transactions"),
+  customer("GET", "list-packages"),
   rule("GET", "get-branding", "tenant"),
 ];

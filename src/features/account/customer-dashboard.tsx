@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, LifeBuoy, Mail, ShieldCheck, UserCog } from "lucide-react";
+import { KeyRound, LifeBuoy, Mail, Package, ShieldCheck, UserCog } from "lucide-react";
 import { ProgressRing } from "@/components/motion/progress-ring";
 import { useBrand } from "@/components/providers/brand-provider";
 import { Card, CardBody } from "@/components/ui/card";
@@ -61,7 +61,14 @@ export function CustomerDashboard() {
 
       <WalletStrip role="customer" />
 
-      <div className="mb-5 grid gap-4 stagger sm:grid-cols-3">
+      <div className="mb-5 grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          href="/customer/packages"
+          icon={Package}
+          label="Packages"
+          value="Browse plans"
+          hint="Specs and prices"
+        />
         <StatTile
           href="/customer/account"
           icon={UserCog}
