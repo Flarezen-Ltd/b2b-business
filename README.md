@@ -57,24 +57,32 @@ serves the platform domain **and** every verified customer domain; everything go
 calls the API itself (`/bff/*` for data, `/media/*` for uploaded files) and sends the domain the
 browser used in `X-Forwarded-Host`.
 
-```caddyfile
-{
-    on_demand_tls {
-        ask https://api.b2b-dash.metrovps.art/api/check-domain
-    }
-}
+`docker-compose.yml` runs the app (`portal`, not exposed) and Caddy (ports 80/443) using the
+[`Caddyfile`](Caddyfile):
 
-b2b-dash.metrovps.art {
-    reverse_proxy portal:3000
-}
+- `b2b-dash.metrovps.art` gets its certificate at startup.
+- Any other domain gets one on its first visit (on-demand TLS), but only if
+  `GET https://api.b2b-dash.metrovps.art/api/check-domain?domain=<host>` returns 200, i.e. the domain
+  is a verified customer domain. Unknown domains fail the TLS handshake.
+- Plain HTTP on any domain redirects to HTTPS.
 
-https:// {
-    tls {
-        on_demand
-    }
-    reverse_proxy portal:3000
-}
+**DNS:** point `b2b-dash.metrovps.art` and `portals.metrovps.art` (A records) at this server.
+Resellers add a CNAME from their domain to `portals.metrovps.art` (shown in **DNS records**).
+
+**On the server:**
+
+```bash
+cp .env.example .env            # set the production values (see the comments)
+docker compose up -d --build
+docker compose ps               # portal: healthy, caddy: running
+docker compose logs -f caddy    # certificates being obtained
+
+# after changing the Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
+
+Keep the `caddy_data` volume: it holds the certificates, and losing it can hit Let's Encrypt's rate
+limits.
 
 **The API decides what a host is.** `provider/*` only works for the host the API has configured as its
 platform host; any other value gets 403. Check which one it accepts:
@@ -85,7 +93,12 @@ curl -H "X-Forwarded-Host: dash.metrovps.localhost:3000" https://api.b2b-dash.me
 ```
 
 `PLATFORM_HOST` (used only on localhost) must match it. On a real domain the app sends the domain the
-browser used, so before going live the API's platform host has to be changed to that domain.
+browser used, so before going live the API's platform host has to be changed to that domain:
+
+```bash
+# on the API server
+docker compose exec web python manage.py seed_provider --host b2b-dash.metrovps.art
+```
 
 `TRUST_PROXY=true` assumes your proxy sets `X-Forwarded-Host` / `X-Forwarded-For`. Set it to
 `false` if the app is exposed directly.
