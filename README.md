@@ -77,34 +77,18 @@ browser used, so before going live the API's platform host has to be changed to 
 `TRUST_PROXY=true` assumes your proxy sets `X-Forwarded-Host` / `X-Forwarded-For`. Set it to
 `false` if the app is exposed directly.
 
-## Branches and CI/CD
+## Branches and CI
 
-| Branch    | Purpose                | A push here deploys to |
-| --------- | ---------------------- | ---------------------- |
-| `main`    | released code          | `production`           |
-| `staging` | testing before release | `staging`              |
+| Branch    | Purpose                |
+| --------- | ---------------------- |
+| `main`    | released code          |
+| `staging` | testing before release |
 
 Work on a branch cut from `staging`, open a pull request into `staging`, and once it is tested there
 open a pull request from `staging` into `main`.
 
-- **CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types, build and a
-  Docker image build.
-- **CD** (`.github/workflows/cd.yml`) runs on a push to `staging` or `main`: the same checks, then the
-  image is pushed to `ghcr.io`, then `scripts/deploy.sh` runs on the server.
-
-Deployment is skipped until a server is configured. In **Settings → Environments**, create `staging`
-and `production` and give each:
-
-| Kind     | Name                  | Value                                              |
-| -------- | --------------------- | -------------------------------------------------- |
-| variable | `DEPLOY_HOST`         | server address                                     |
-| variable | `DEPLOY_USER`         | SSH user that may run `docker`                     |
-| variable | `APP_PORT` (optional) | local port, default 3001 staging / 3000 production |
-| secret   | `DEPLOY_SSH_KEY`      | private key for that user                          |
-| secret   | `DEPLOY_KNOWN_HOSTS`  | output of `ssh-keyscan <server>`                   |
-
-On the server, put the settings from `.env.example` in `~/b2b-staging.env` or
-`~/b2b-production.env`. The container listens on `127.0.0.1` only; point the reverse proxy at it.
+**CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types, build and a
+Docker image build. There is no automatic deployment.
 
 ## Structure
 

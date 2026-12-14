@@ -2,8 +2,6 @@ name: CI
 
 on:
   pull_request:
-  # The CD pipeline runs these same checks before it ships anything.
-  workflow_call:
 
 permissions:
   contents: read
