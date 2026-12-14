@@ -1,0 +1,52 @@
+import { AUTH_BASE, type Role } from "@/lib/auth/roles";
+import type { Brand, Company, CompanyDocument, DocumentType, Domain, DomainCheck, User } from "@/types/api";
+import { request } from "./client";
+
+const post = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body });
+
+const authPost = <T = null>(role: Role, action: string, body?: unknown) =>
+  post<T>(`${AUTH_BASE[role]}/${action}`, body);
+
+export interface RegisterInput {
+  full_name: string;
+  email: string;
+  phone?: string;
+  password: string;
+}
+
+export const authApi = {
+  register: (role: Role, body: RegisterInput) => authPost(role, "register", body),
+  verifyOtp: (role: Role, body: { email: string; code: string }) => authPost(role, "verify-otp", body),
+  resendOtp: (role: Role, email: string) => authPost(role, "resend-otp", { email }),
+  login: (role: Role, body: { identifier: string; password: string }) => authPost(role, "login", body),
+  logout: (role: Role) => authPost(role, "logout"),
+  me: (role: Role) => request<User>(`${AUTH_BASE[role]}/get-profile`),
+  updateProfile: (role: Role, form: FormData) => authPost<User>(role, "update-profile", form),
+  changePassword: (role: Role, body: { current_password: string; new_password: string }) =>
+    authPost(role, "change-password", body),
+  forgotPassword: (role: Role, email: string) => authPost(role, "forgot-password", { email }),
+  resetPassword: (role: Role, body: { email: string; code: string; new_password: string }) =>
+    authPost(role, "reset-password", body),
+};
+
+export const companyApi = {
+  get: () => request<Company | null>("provider/get-company"),
+  create: (name: string) => post<Company>("provider/create-company", { name }),
+  documentTypes: () => request<DocumentType[]>("provider/document-types"),
+  documents: () => request<CompanyDocument[]>("provider/document-status"),
+  upload: ({ type, file }: { type: string; file: File }) => {
+    const form = new FormData();
+    form.set("type", type);
+    form.set("file", file);
+    return post<CompanyDocument>("provider/upload-document", form);
+  },
+  deleteDocument: (id: number) => request(`provider/delete-document/${id}`, { method: "DELETE" }),
+  submit: () => post("provider/submit-for-review"),
+};
+
+export const brandApi = {
+  get: () => request<Brand>("provider/get-brand"),
+  setDomain: (hostname: string) => post<Domain>("provider/set-domain", { hostname }),
+  verifyDomain: () => post<DomainCheck>("provider/verify-domain"),
+  updateBranding: (form: FormData) => post("provider/update-branding", form),
+};

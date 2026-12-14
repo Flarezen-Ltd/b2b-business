@@ -1,0 +1,79 @@
+import "server-only";
+import { AUTH_BASE, type Role } from "@/lib/auth/roles";
+import type { Audience } from "./upstream";
+
+export interface RouteRule {
+  pattern: RegExp;
+  method: "GET" | "POST" | "DELETE";
+  audience: Audience;
+  /** Session required to call it; undefined = public. */
+  role?: Role;
+  /** Auth endpoints get a much stricter rate limit. */
+  sensitive?: boolean;
+  /** A successful response carries JWTs that are moved into httpOnly cookies. */
+  issues?: Role;
+  logout?: boolean;
+}
+
+const rule = (
+  method: RouteRule["method"],
+  path: string,
+  audience: Audience,
+  extra: Partial<RouteRule> = {},
+): RouteRule => ({
+  method,
+  audience,
+  pattern: new RegExp(`^${path}$`),
+  ...extra,
+});
+
+/** `refresh-token` is deliberately absent: only the BFF calls it, the browser never holds a token. */
+const auth = (role: Role, audience: Audience) => {
+  const base = AUTH_BASE[role];
+  return [
+    rule("POST", `${base}/register`, audience, { sensitive: true }),
+    rule("POST", `${base}/verify-otp`, audience, {
+      sensitive: true,
+      issues: role,
+    }),
+    rule("POST", `${base}/resend-otp`, audience, { sensitive: true }),
+    rule("POST", `${base}/login`, audience, { sensitive: true, issues: role }),
+    rule("POST", `${base}/logout`, audience, { role, logout: true }),
+    rule("GET", `${base}/get-profile`, audience, { role }),
+    rule("POST", `${base}/update-profile`, audience, { role }),
+    // Ends every session and answers with fresh tokens for this device.
+    rule("POST", `${base}/change-password`, audience, {
+      role,
+      sensitive: true,
+      issues: role,
+    }),
+    rule("POST", `${base}/forgot-password`, audience, { sensitive: true }),
+    rule("POST", `${base}/reset-password`, audience, { sensitive: true }),
+  ];
+};
+
+const owner = (method: RouteRule["method"], path: string) =>
+  rule(method, `provider/${path}`, "provider", { role: "provider" });
+
+/**
+ * Allow-list of the documented endpoints. Anything else is rejected, so the BFF can never be
+ * used as an open relay. Paths are relative to the API's `/api/` prefix.
+ */
+export const ROUTES: RouteRule[] = [
+  rule("GET", "provider/get-platform-branding", "provider"),
+  ...auth("provider", "provider"),
+  owner("POST", "create-company"),
+  owner("GET", "get-company"),
+  owner("GET", "document-types"),
+  owner("POST", "upload-document"),
+  owner("GET", "document-status"),
+  owner("DELETE", "delete-document/\\d{1,18}"),
+  owner("POST", "submit-for-review"),
+  owner("GET", "get-brand"),
+  owner("POST", "set-domain"),
+  owner("POST", "verify-domain"),
+  owner("POST", "update-branding"),
+
+  ...auth("customer", "tenant"),
+  rule("GET", "get-branding", "tenant"),
+];
