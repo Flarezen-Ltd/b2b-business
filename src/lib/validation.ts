@@ -40,7 +40,37 @@ const amount = z
       .refine((v) => Number(v) <= DEPOSIT_LIMITS.max, "The largest deposit is 5,00,000"),
   );
 
+export const CYCLES = ["hourly", "monthly", "yearly"] as const;
+
+const packagePrice = z.string().transform((v) => v.replace(/[,\s]/g, ""));
+
+/** A package's customer-facing name and prices. A cycle that is switched off has no price. */
+const packageSettings = z
+  .object({
+    name: z.string().trim().min(1, "Enter the name your customers will see").max(100, "Maximum 100 characters"),
+    offer_hourly: z.boolean(),
+    offer_monthly: z.boolean(),
+    offer_yearly: z.boolean(),
+    price_hourly: packagePrice,
+    price_monthly: packagePrice,
+    price_yearly: packagePrice,
+  })
+  .superRefine((v, ctx) => {
+    for (const cycle of CYCLES) {
+      const price = v[`price_${cycle}`];
+      if (!v[`offer_${cycle}`]) continue;
+      if (!/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0) {
+        const message = "Enter a price above 0, with at most 2 decimals";
+        ctx.addIssue({ code: "custom", path: [`price_${cycle}`], message });
+      }
+    }
+    if (!CYCLES.some((cycle) => v[`offer_${cycle}`])) {
+      ctx.addIssue({ code: "custom", path: ["offer_monthly"], message: "Offer at least one billing cycle" });
+    }
+  });
+
 export const schemas = {
+  packageSettings,
   deposit: z.object({
     amount,
     gateway_ref: z.string().trim().min(1, "Enter your payment reference").max(100, "Maximum 100 characters"),

@@ -118,3 +118,57 @@ export interface DepositInput {
   /** Unique per payment, so that sending the same one twice can't create two deposits. */
   tran_id: string;
 }
+
+export type Processor = "intel" | "amd";
+export type Region = "bd" | "sg";
+
+/** A price per billing cycle. Null means the cycle is not offered. */
+export interface CyclePrices {
+  price_hourly: string | null;
+  price_monthly: string | null;
+  price_yearly: string | null;
+}
+
+/** What a customer sees: the reseller's name and prices. */
+export interface CustomerPackage extends CyclePrices {
+  id: number;
+  name: string;
+  processor: Processor;
+  region: Region;
+  vcpu: number;
+  memory_gb: number;
+  storage_gb: number;
+  bandwidth_gb: number;
+  ipv4: number;
+  ipv6: string;
+}
+
+/** What a reseller sees: list prices, their own cost and, once enabled, their settings. */
+export interface CatalogPackage extends CustomerPackage {
+  is_popular: boolean;
+  discount: string;
+  cost: { hourly: string | null; monthly: string | null; yearly: string | null };
+  mine: (CyclePrices & { name: string; is_enabled: boolean }) | null;
+}
+
+export interface ResellerPackage extends CyclePrices {
+  package_id: number;
+  name: string;
+  is_enabled: boolean;
+}
+
+export interface DiscountTier {
+  min_deposit: string;
+  intel_discount: string;
+  amd_discount: string;
+}
+
+export interface Discount {
+  cumulative_deposit: string;
+  intel_discount: string;
+  amd_discount: string;
+  current_tier: DiscountTier | null;
+  next_tier: DiscountTier | null;
+  amount_to_next: string | null;
+  tiers: DiscountTier[];
+}

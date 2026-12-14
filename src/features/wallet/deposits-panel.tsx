@@ -4,13 +4,14 @@ import { Ban, CheckCircle2, Clock3, PiggyBank, XCircle, type LucideIcon } from "
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/chips";
 import { CopyButton } from "@/components/ui/copy-button";
 import { EmptyState } from "@/components/ui/states";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { Deposit, DepositStatus } from "@/types/api";
-import { Chips, DEPOSIT_LABEL, DepositBadge, statusOptions, type StatusFilter } from "./parts";
+import { DEPOSIT_LABEL, DepositBadge, statusOptions, type StatusFilter } from "./parts";
 
 const PAGE = 15;
 

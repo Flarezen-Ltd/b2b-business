@@ -13,4 +13,8 @@ export const qk = {
   deposits: (role: Role) => ["wallet", role, "deposits"] as const,
   transactions: (role: Role) => ["wallet", role, "transactions"] as const,
   customerDeposits: ["wallet", "provider", "customer-deposits"] as const,
+  /** Under `wallet`: the discount follows from approved deposits. */
+  discount: ["wallet", "provider", "discount"] as const,
+  catalog: ["packages", "provider"] as const,
+  offered: ["packages", "customer"] as const,
 };

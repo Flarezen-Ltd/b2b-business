@@ -1,14 +1,19 @@
 import { AUTH_BASE, type Role } from "@/lib/auth/roles";
 import type {
   Brand,
+  CatalogPackage,
   Company,
   CompanyDocument,
   CustomerDeposit,
+  CustomerPackage,
+  CyclePrices,
   Deposit,
   DepositInput,
+  Discount,
   DocumentType,
   Domain,
   DomainCheck,
+  ResellerPackage,
   User,
   WalletBalance,
   WalletTransaction,
@@ -79,4 +84,15 @@ export const walletApi = {
   customerDeposits: () => request<CustomerDeposit[]>("provider/list-customer-deposits"),
   decide: (id: number, decision: "approve" | "reject") =>
     post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
+};
+
+export const packageApi = {
+  catalog: () => request<CatalogPackage[]>("provider/list-packages"),
+  offered: () => request<CustomerPackage[]>("reseller/list-packages"),
+  discount: () => request<Discount>("provider/get-discount"),
+  enable: (body: { package_id: number; name: string } & Partial<CyclePrices>) =>
+    post<ResellerPackage>("provider/enable-package", body),
+  update: (id: number, body: { name?: string } & Partial<CyclePrices>) =>
+    post<ResellerPackage>(`provider/update-package/${id}`, body),
+  disable: (id: number) => post<ResellerPackage>(`provider/disable-package/${id}`),
 };

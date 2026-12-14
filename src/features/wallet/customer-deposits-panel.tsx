@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/chips";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
@@ -14,7 +15,7 @@ import { qk } from "@/lib/api/keys";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { CustomerDeposit } from "@/types/api";
-import { Chips, DepositBadge, statusOptions, type StatusFilter } from "./parts";
+import { DepositBadge, statusOptions, type StatusFilter } from "./parts";
 
 const PAGE = 15;
 type Decision = "approve" | "reject";
