@@ -151,6 +151,11 @@
     transform: translateY(36px) scale(0.97);
   }
 }
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
 @keyframes grow-x {
   from {
     transform: scaleX(0);

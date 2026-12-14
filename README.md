@@ -5,12 +5,19 @@ Next.js 16 app (React 19, Tailwind CSS v4, TanStack Query, Redux Toolkit, react-
 
 ## What it does
 
-| Area                                | Routes                                                                       | API                                                          |
-| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Landing (per domain)                | `/`                                                                          | `get-site`, `get-branding`, `provider/get-platform-branding` |
-| Reseller console (platform domain)  | `/provider/{register,login,forgot-password,dashboard,company,brand,account}` | owner auth, company, documents, review, domain, branding     |
-| Customer portal (reseller's domain) | `/customer/{register,login,forgot-password,dashboard,account}`               | `reseller/auth/*`                                            |
-| Uploaded files                      | `/media/*`                                                                   | logos and KYB documents                                      |
+| Area                                | Routes                                                                              | API                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Landing (per domain)                | `/`                                                                                 | `get-site`, `get-branding`, `provider/get-platform-branding`    |
+| Reseller console (platform domain)  | `/provider/{register,login,forgot-password,dashboard,company,wallet,brand,account}` | owner auth, company, documents, review, domain, branding, funds |
+| Customer portal (reseller's domain) | `/customer/{register,login,forgot-password,dashboard,wallet,account}`               | `reseller/auth/*`, wallet                                       |
+| Uploaded files                      | `/media/*`                                                                          | logos and KYB documents                                         |
+
+## Wallet
+
+A deposit is `pending` until it is approved: a reseller's by MetroVPS staff (in the API's admin), a
+customer's by their reseller on **Funds & wallet → Customer deposits**. Money is handled in whole
+minor units (`lib/utils/money.ts`), and each payment is sent with its own `tran_id`, so retrying it
+cannot create a second deposit. The API returns the latest 100 transactions.
 
 ## Run
 
@@ -79,13 +86,15 @@ browser used, so before going live the API's platform host has to be changed to 
 
 ## Branches and CI
 
-| Branch    | Purpose                |
-| --------- | ---------------------- |
-| `main`    | released code          |
-| `staging` | testing before release |
+| Branch    | Purpose                                 |
+| --------- | --------------------------------------- |
+| `dev`     | shared branch where new code is written |
+| `staging` | testing before release                  |
+| `main`    | released code                           |
 
-Work on a branch cut from `staging`, open a pull request into `staging`, and once it is tested there
-open a pull request from `staging` into `main`.
+Commit new work to `dev`. When it is ready, open a pull request from `dev` into `staging`, and once it
+is tested there, one from `staging` into `main`. Keep all three branches: don't press **Delete branch**
+after merging. Before starting new work, run `git pull origin staging` on `dev`.
 
 **CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types, build and a
 Docker image build. There is no automatic deployment.

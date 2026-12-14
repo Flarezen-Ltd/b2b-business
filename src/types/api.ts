@@ -77,3 +77,44 @@ export interface Brand {
   domain: Domain | null;
   branding: Branding;
 }
+
+export type DepositStatus = "pending" | "completed" | "failed" | "cancelled";
+
+/** Money is sent as decimal strings; see `lib/utils/money`. */
+export interface WalletBalance {
+  balance: string;
+  currency: string;
+}
+
+export interface Deposit {
+  id: number;
+  amount: string;
+  currency: string;
+  gateway: string;
+  tran_id: string;
+  gateway_ref: string;
+  status: DepositStatus;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface CustomerDeposit extends Deposit {
+  customer: { id: number; full_name: string; email: string };
+}
+
+export interface WalletTransaction {
+  id: number;
+  /** Signed: negative for money leaving the wallet. */
+  amount: string;
+  balance_after: string;
+  description: string;
+  tran_id: string | null;
+  created_at: string;
+}
+
+export interface DepositInput {
+  amount: string;
+  gateway_ref: string;
+  /** Unique per payment, so that sending the same one twice can't create two deposits. */
+  tran_id: string;
+}

@@ -11,27 +11,28 @@ const ICON_TONE: Record<Tone, string> = {
   danger: "bg-danger/12 text-danger",
 };
 
-/** A clickable summary of one thing on a dashboard. */
+/** A clickable summary of one thing: a link with `href`, otherwise a button. */
 export function StatTile({
   href,
+  onClick,
   icon: Icon,
   label,
   value,
   hint,
   tone = "brand",
 }: {
-  href: string;
+  href?: string;
+  onClick?: () => void;
   icon: LucideIcon;
   label: string;
   value: string;
   hint: string;
   tone?: Tone;
 }) {
-  return (
-    <Link
-      href={href}
-      className="group flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-5 shadow-card spotlight lift"
-    >
+  const className =
+    "group flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-5 text-left shadow-card spotlight lift";
+  const content = (
+    <>
       <span className="flex items-start justify-between gap-3">
         <span
           className={cn(
@@ -46,6 +47,16 @@ export function StatTile({
       <span className="mt-4 text-xs font-medium uppercase tracking-wide text-muted">{label}</span>
       <span className="mt-1 truncate font-display text-xl font-semibold">{value}</span>
       <span className="mt-0.5 truncate text-xs text-muted">{hint}</span>
+    </>
+  );
+
+  return href ? (
+    <Link href={href} className={className}>
+      {content}
     </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {content}
+    </button>
   );
 }

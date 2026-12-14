@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/spinner";
 import { StatTile } from "@/components/ui/stat-tile";
 import { useMe } from "@/hooks/queries";
 import { greeting } from "@/lib/utils/greeting";
+import { WalletStrip } from "@/features/wallet/wallet-strip";
 import { ProfileCard } from "./profile-card";
 
 export function CustomerDashboard() {
@@ -57,6 +58,8 @@ export function CustomerDashboard() {
               : "Your profile is complete. Everything looks good."}
         </p>
       </HeroBanner>
+
+      <WalletStrip role="customer" />
 
       <div className="mb-5 grid gap-4 stagger sm:grid-cols-3">
         <StatTile

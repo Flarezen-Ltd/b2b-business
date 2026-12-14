@@ -7,4 +7,10 @@ export const qk = {
   documentTypes: ["document-types"] as const,
   documents: ["documents"] as const,
   brand: ["brand"] as const,
+  /** Prefix of everything below for one role: invalidate it after money moves. */
+  wallet: (role: Role) => ["wallet", role] as const,
+  balance: (role: Role) => ["wallet", role, "balance"] as const,
+  deposits: (role: Role) => ["wallet", role, "deposits"] as const,
+  transactions: (role: Role) => ["wallet", role, "transactions"] as const,
+  customerDeposits: ["wallet", "provider", "customer-deposits"] as const,
 };
