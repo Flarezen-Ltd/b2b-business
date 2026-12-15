@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LOGO_BOX, useCroppedLogo } from "@/components/ui/logo";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { FormError, TextField } from "@/components/ui/fields";
 import { FileField } from "@/components/ui/file-field";
@@ -16,6 +17,7 @@ import { brandApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import { qk } from "@/lib/api/keys";
+import { cn } from "@/lib/utils/cn";
 import { contrastOn, isHexColor, resolveAsset } from "@/lib/utils/format";
 import { FILE_RULES, schemas } from "@/lib/validation";
 import type { Branding } from "@/types/api";
@@ -52,7 +54,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
   });
 
   const preview = useObjectUrl(logo);
-  const logoSrc = preview ?? resolveAsset(branding.logo);
+  const logoSrc = useCroppedLogo(preview ?? resolveAsset(branding.logo));
   const swatch = isHexColor(color) ? color : DEFAULT_COLOR;
 
   const save = useAppMutation({
@@ -165,7 +167,9 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             <div className="h-1.5 transition-colors duration-500" style={{ background: swatch }} />
             <div className="space-y-3 p-6">
               {logoSrc ? (
-                <img src={logoSrc} alt="" className="h-9 max-w-44 object-contain" />
+                <span className={cn("flex h-8 max-w-full", LOGO_BOX)}>
+                  <img src={logoSrc} alt="" className="size-full object-fill" />
+                </span>
               ) : (
                 <p className="font-display text-xl font-semibold">{name || "Your portal"}</p>
               )}

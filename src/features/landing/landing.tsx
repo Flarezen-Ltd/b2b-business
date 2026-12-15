@@ -16,7 +16,7 @@ export function Landing() {
   const page = area === "portal" ? PORTAL : PLATFORM;
   const links = [
     ["features", "Features"],
-    ...(page.role === "provider" ? [["tour", "Screens"]] : []),
+    ["tour", "Screens"],
     ["how-it-works", "How it works"],
     ["security", "Security"],
     ["faq", "FAQ"],
@@ -89,16 +89,9 @@ export function Landing() {
           <ItemGrid items={page.features} className="sm:grid-cols-2 lg:grid-cols-3" />
         </Section>
 
-        {page.role === "provider" && (
-          <Section
-            id="tour"
-            title="See every page in action"
-            text="Real screens from the reseller console and from the portal your customers get."
-            className="max-w-7xl"
-          >
-            <ProductTour />
-          </Section>
-        )}
+        <Section id="tour" title="See every page in action" text={page.tourText} className="max-w-7xl">
+          <ProductTour groups={page.role === "provider" ? ["console", "portal"] : ["portal"]} />
+        </Section>
 
         {page.roles && (
           <Section id="roles" title="Two sides, one platform" text="Who does what, and where.">

@@ -46,6 +46,7 @@ export interface LandingContent {
   cta: string;
   closing: string;
   closingText: string;
+  tourText: string;
   featuresTitle: string;
   featuresText: string;
   features: readonly Item[];
@@ -67,6 +68,7 @@ export const PLATFORM: LandingContent = {
   cta: "Get started",
   closing: "Ready to launch your own portal?",
   closingText: "Create your account now and start your business verification.",
+  tourText: "Real screens from the reseller console, page by page.",
   featuresTitle: "Everything you need to resell",
   featuresText: "One console for your business, and a portal with your name on it for your customers.",
   features: [
@@ -268,6 +270,7 @@ export const PORTAL: LandingContent = {
   cta: "Create account",
   closing: "Ready when you are.",
   closingText: "Create your account in a few minutes.",
+  tourText: "Real screens of the portal, page by page.",
   featuresTitle: "What you can do here",
   featuresText: "Your plans, money and details, together.",
   features: [
