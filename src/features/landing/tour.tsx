@@ -18,14 +18,14 @@ import { TOUR, type TourGroupId, type TourSlide } from "./tour-content";
 
 const INTRO: Record<TourGroupId, { eyebrow: string; title: string; text: string }> = {
   console: {
-    eyebrow: "Part 1 · Reseller console",
+    eyebrow: "Reseller console",
     title: "Everything you run, one page at a time",
     text: "From verifying your business to approving your customers' deposits.",
   },
   portal: {
-    eyebrow: "Part 2 · Customer portal",
-    title: "What your customers see",
-    text: "Your name, your colour and your prices, on your own domain.",
+    eyebrow: "Customer portal",
+    title: "What you'll find inside",
+    text: "Your plans, wallet and profile, behind one sign-in.",
   },
 };
 
@@ -266,14 +266,15 @@ function TourGroup({ id }: { id: TourGroupId }) {
 }
 
 /**
- * Real screenshots of every page, in two parts: first the reseller console, then the customer
- * portal. Each part is a scroll-driven walkthrough, so the pages arrive one by one as you read.
+ * Real screenshots of every page of one app, as a scroll-driven walkthrough: the pages arrive one
+ * by one as you read. The reseller landing shows the console and the customer portal, a customer portal's landing only its own.
  */
-export function ProductTour() {
+export function ProductTour({ groups }: { groups: TourGroupId[] }) {
   return (
-    <div className="space-y-32">
-      <TourGroup id="console" />
-      <TourGroup id="portal" />
+    <div className="space-y-12">
+      {groups.map((id) => (
+        <TourGroup key={id} id={id} />
+      ))}
       <p className="text-center text-xs text-muted">Screens show demo data.</p>
     </div>
   );

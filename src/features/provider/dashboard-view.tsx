@@ -17,10 +17,16 @@ import { greeting } from "@/lib/utils/greeting";
 import { PackagesPrompt } from "@/features/packages/packages-prompt";
 import { WalletStrip } from "@/features/wallet/wallet-strip";
 
-/** Portals run on the same port as this console (3000 in development, none behind a proxy). */
+/**
+ * A `*.localhost` portal (development) is served on the same port as this console. A real domain is
+ * served by the reverse proxy over https, so it takes no port.
+ */
 function portalUrl(hostname: string) {
-  const { port } = window.location;
-  return `http://${hostname}${port ? `:${port}` : ""}`;
+  if (/(^|\.)localhost$/i.test(hostname)) {
+    const { port } = window.location;
+    return `http://${hostname}${port ? `:${port}` : ""}`;
+  }
+  return `https://${hostname}`;
 }
 
 export function ProviderDashboard() {
