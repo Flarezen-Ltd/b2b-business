@@ -17,4 +17,7 @@ export const qk = {
   discount: ["wallet", "provider", "discount"] as const,
   catalog: ["packages", "provider"] as const,
   offered: ["packages", "customer"] as const,
+  servers: ["servers"] as const,
+  server: (id: number) => ["servers", id] as const,
+  osImages: ["os-images"] as const,
 };

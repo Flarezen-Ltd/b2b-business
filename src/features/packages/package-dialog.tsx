@@ -65,10 +65,8 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
     resolver: zodResolver(schemas.packageSettings),
     defaultValues: {
       name: mine?.name ?? "",
-      offer_hourly: available("hourly") && starting("hourly") !== null,
       offer_monthly: available("monthly") && starting("monthly") !== null,
       offer_yearly: available("yearly") && starting("yearly") !== null,
-      price_hourly: starting("hourly") ?? item.price_hourly ?? "",
       price_monthly: starting("monthly") ?? item.price_monthly ?? "",
       price_yearly: starting("yearly") ?? item.price_yearly ?? "",
     },
@@ -85,8 +83,7 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
       toast.success(selling ? "Package updated." : `${saved.name} is now on sale.`);
       onClose();
     },
-    onError: (e) =>
-      setFormError(applyApiErrors(e, setError, ["name", "price_hourly", "price_monthly", "price_yearly"])),
+    onError: (e) => setFormError(applyApiErrors(e, setError, ["name", "price_monthly", "price_yearly"])),
     onSettled: () => {
       onBusy(false);
       return qc.invalidateQueries({ queryKey: qk.catalog });

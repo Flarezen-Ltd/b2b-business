@@ -124,7 +124,6 @@ export type Region = "bd" | "sg";
 
 /** A price per billing cycle. Null means the cycle is not offered. */
 export interface CyclePrices {
-  price_hourly: string | null;
   price_monthly: string | null;
   price_yearly: string | null;
 }
@@ -141,14 +140,56 @@ export interface CustomerPackage extends CyclePrices {
   bandwidth_gb: number;
   ipv4: number;
   ipv6: string;
+  /** On pre-order: it is listed, but cannot be deployed yet. */
+  pre_order: boolean;
 }
 
 /** What a reseller sees: list prices, their own cost and, once enabled, their settings. */
 export interface CatalogPackage extends CustomerPackage {
   is_popular: boolean;
   discount: string;
-  cost: { hourly: string | null; monthly: string | null; yearly: string | null };
+  cost: { monthly: string | null; yearly: string | null };
   mine: (CyclePrices & { name: string; is_enabled: boolean }) | null;
+}
+
+export interface OsImage {
+  value: number;
+  label: string;
+  family: string;
+  icon: string;
+}
+
+export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed";
+
+export interface VirtualMachine {
+  id: number;
+  name: string;
+  hostname: string;
+  os_image: number | null;
+  os_label: string | null;
+  os_icon: string | null;
+  cycle: "monthly" | "yearly";
+  /** Charged every cycle. */
+  price: string;
+  status: ServerStatus;
+  ip_address: string | null;
+  processor: Processor;
+  region: Region;
+  vcpu: number;
+  memory_gb: number;
+  storage_gb: number;
+  bandwidth_gb: number;
+  next_due_at: string;
+  provisioned_at: string | null;
+  created_at: string;
+}
+
+export interface DeployInput {
+  package_id: number;
+  cycle: "monthly" | "yearly";
+  hostname: string;
+  os_image: number;
+  ssh_key?: string;
 }
 
 export interface ResellerPackage extends CyclePrices {

@@ -1,4 +1,4 @@
-import { Building2, Globe2, LayoutDashboard, Package, UserCog, Wallet, type LucideIcon } from "lucide-react";
+import { Building2, Globe2, LayoutDashboard, Package, Server, UserCog, Wallet, type LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/auth/roles";
 
 export interface NavItem {
@@ -34,6 +34,7 @@ export const NAV: Record<Role, NavItem[]> = {
   customer: [
     { href: "/customer/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/customer/packages", label: "Packages", icon: Package },
+    { href: "/customer/servers", label: "Servers", icon: Server },
     { href: "/customer/wallet", label: "Wallet", icon: Wallet },
     { href: "/customer/account", label: "Account", icon: UserCog },
   ],

@@ -17,6 +17,8 @@ import {
   Package,
   Palette,
   ReceiptText,
+  Rocket,
+  ServerCog,
   ShieldCheck,
   Tags,
   UserCog,
@@ -85,7 +87,7 @@ export const PLATFORM: LandingContent = {
     {
       icon: Tags,
       title: "Your own prices",
-      text: "Offer hourly, monthly or yearly billing and see your margin on every price before you save it.",
+      text: "Offer monthly or yearly billing and see your margin on every price before you save it.",
     },
     {
       icon: BadgePercent,
@@ -153,7 +155,7 @@ export const PLATFORM: LandingContent = {
       points: [
         "Set your portal name, support email and brand colour.",
         "Upload your logo as an SVG or PNG of up to 1 MB.",
-        "Check the live preview, then save. Customer order requests go to your support email.",
+        "Check the live preview, then save. Your support email is what customers see when they need help.",
       ],
     },
     {
@@ -182,7 +184,7 @@ export const PLATFORM: LandingContent = {
       text: "Share your portal address and run your business.",
       points: [
         "Customers register on your domain and browse your plans and prices.",
-        "They ask to order by email, so you handle each order from your support inbox.",
+        "They deploy servers themselves from their wallet balance, so there are no orders for you to process by hand.",
         "Approve their deposits under Funds & wallet → Customer deposits, only after the money reaches you.",
       ],
     },
@@ -207,7 +209,7 @@ export const PLATFORM: LandingContent = {
       points: [
         "Register and verify their email",
         "Browse your plans by processor, region and billing cycle",
-        "Ask to order through your support email",
+        "Deploy servers from their wallet and follow them live",
         "Add funds and follow their wallet history",
         "Update their profile and password",
       ],
@@ -252,7 +254,7 @@ export const PLATFORM: LandingContent = {
     },
     {
       q: "How do my customers order a server?",
-      a: "They choose a plan and click Ask to order, which emails your support address. Online ordering is not part of the portal yet.",
+      a: "They pick a plan and an operating system, and the server is paid from their wallet and starts building at once. Plans on pre-order can only be requested by email until they open.",
     },
     {
       q: "Can I change my domain later?",
@@ -277,16 +279,25 @@ export const PORTAL: LandingContent = {
     {
       icon: Package,
       title: "Compare VPS plans",
-      text: "Filter by processor and region, and compare hourly, monthly and yearly prices.",
+      text: "Filter by processor and region, and compare monthly and yearly prices.",
     },
-    { icon: LifeBuoy, title: "Order with our help", text: "Pick a plan and send your order request to our team." },
+    {
+      icon: Rocket,
+      title: "Deploy servers yourself",
+      text: "Pick a plan and an operating system, and your server starts building. Paid from your wallet.",
+    },
+    {
+      icon: ServerCog,
+      title: "Watch every server",
+      text: "See its status, IP address and next renewal, with live progress while it is set up.",
+    },
     { icon: Wallet, title: "Manage your wallet", text: "Add funds and follow the status of every deposit." },
     { icon: ReceiptText, title: "See your history", text: "Search your transactions and track your balance." },
     { icon: UserCog, title: "Keep your profile current", text: "Change your name, phone number and picture." },
     { icon: KeyRound, title: "Stay in control", text: "Change your password, or reset it by email." },
   ],
   guideTitle: "How it works, from A to Z",
-  guideText: "From a new account to your first order.",
+  guideText: "From a new account to your first server.",
   guide: [
     {
       icon: UserPlus,
@@ -307,10 +318,7 @@ export const PORTAL: LandingContent = {
       icon: Package,
       title: "Choose a plan",
       text: "Find the server that fits your work.",
-      points: [
-        "Open Packages and filter by processor and region.",
-        "Switch between hourly, monthly and yearly prices.",
-      ],
+      points: ["Open Packages and filter by processor and region.", "Switch between monthly and yearly prices."],
     },
     {
       icon: Wallet,
@@ -323,12 +331,13 @@ export const PORTAL: LandingContent = {
       ],
     },
     {
-      icon: LifeBuoy,
-      title: "Order and get help",
-      text: "Our team takes it from there.",
+      icon: Rocket,
+      title: "Deploy your server",
+      text: "From plan to running server in minutes.",
       points: [
-        "Click Ask to order on a plan to email your request.",
-        "Contact support from your dashboard whenever you need us.",
+        "Click Deploy server on a plan, then choose an operating system and a hostname.",
+        "The price is taken from your wallet, and the server renews at the same price.",
+        "Follow it under Servers until it is online. Contact support whenever you need us.",
       ],
     },
   ],
@@ -356,8 +365,8 @@ export const PORTAL: LandingContent = {
       a: "Our team checks each payment against your reference. It is added to your wallet once approved.",
     },
     {
-      q: "How do I order a plan?",
-      a: "Open Packages, choose a plan and click Ask to order, or contact our support team.",
+      q: "How do I get a server?",
+      a: "Open Packages, choose a plan and click Deploy server. Pick an operating system, name it, and it is paid from your wallet.",
     },
   ],
 };

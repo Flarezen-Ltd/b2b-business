@@ -1,15 +1,16 @@
 "use client";
 
-import { Mail, PackageOpen } from "lucide-react";
+import { Mail, PackageOpen, Rocket } from "lucide-react";
 import { useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
-import { buttonStyles } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { useOfferedPackages } from "@/hooks/queries";
 import { cn } from "@/lib/utils/cn";
 import { formatPrice, toFine } from "@/lib/utils/money";
+import { DeployDialog } from "@/features/servers/deploy-dialog";
 import type { CustomerPackage } from "@/types/api";
 import {
   CYCLE_UNIT,
@@ -23,7 +24,17 @@ import {
   type Cycle,
 } from "./parts";
 
-function PlanCard({ item, cycle, supportEmail }: { item: CustomerPackage; cycle: Cycle; supportEmail: string | null }) {
+function PlanCard({
+  item,
+  cycle,
+  supportEmail,
+  onDeploy,
+}: {
+  item: CustomerPackage;
+  cycle: Cycle;
+  supportEmail: string | null;
+  onDeploy: () => void;
+}) {
   const price = item[`price_${cycle}`];
   return (
     <article
@@ -55,15 +66,22 @@ function PlanCard({ item, cycle, supportEmail }: { item: CustomerPackage; cycle:
           <PackageSpecs item={item} />
         </div>
       </div>
-      {/* There is no ordering endpoint yet, so an order goes through support. */}
-      {supportEmail && price !== null && (
+      {price !== null && (
         <div className="p-4 pt-0">
-          <a
-            href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Order: ${item.name} (${cycle})`)}`}
-            className={cn(buttonStyles(), "w-full")}
-          >
-            <Mail className="size-4" /> Ask to order
-          </a>
+          {item.pre_order ? (
+            supportEmail && (
+              <a
+                href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Pre-order: ${item.name} (${cycle})`)}`}
+                className={cn(buttonStyles({ variant: "secondary" }), "w-full")}
+              >
+                <Mail className="size-4" /> Ask to pre-order
+              </a>
+            )
+          ) : (
+            <Button className="w-full" onClick={onDeploy} aria-label={`Deploy ${item.name}`}>
+              <Rocket className="size-4" /> Deploy server
+            </Button>
+          )}
         </div>
       )}
     </article>
@@ -75,6 +93,7 @@ export function CustomerPackages() {
   const packages = useOfferedPackages();
   const filter = usePackageFilter();
   const [cycle, setCycle] = useState<Cycle>("monthly");
+  const [deploying, setDeploying] = useState<number | null>(null);
   const items = packages.data ?? [];
   const matches = items.filter(filter.matches);
 
@@ -108,12 +127,19 @@ export function CustomerPackages() {
           ) : (
             <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
               {matches.map((item) => (
-                <PlanCard key={item.id} item={item} cycle={cycle} supportEmail={supportEmail} />
+                <PlanCard
+                  key={item.id}
+                  item={item}
+                  cycle={cycle}
+                  supportEmail={supportEmail}
+                  onDeploy={() => setDeploying(item.id)}
+                />
               ))}
             </div>
           )}
         </div>
       )}
+      <DeployDialog open={deploying !== null} packageId={deploying ?? undefined} onClose={() => setDeploying(null)} />
     </>
   );
 }

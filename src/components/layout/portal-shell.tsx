@@ -32,7 +32,8 @@ function Sidebar({ role, collapsed, onNavigate }: { role: Role; collapsed: boole
   const { supportEmail } = useBrand();
   const requests = useCustomerDeposits(role === "provider" && !locked);
   const waiting = requests.data?.filter((d) => d.status === "pending").length ?? 0;
-  const activeIndex = NAV[role].findIndex((item) => item.href === pathname);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const activeIndex = NAV[role].findIndex((item) => isActive(item.href));
 
   return (
     <div className="flex h-full flex-col">
@@ -59,7 +60,7 @@ function Sidebar({ role, collapsed, onNavigate }: { role: Role; collapsed: boole
             </li>
           )}
           {NAV[role].map((item) => {
-            const active = pathname === item.href;
+            const active = isActive(item.href);
             const showLock = item.needsActiveCompany && locked;
             const badge = item.countsDeposits && !locked ? waiting : 0;
             return (

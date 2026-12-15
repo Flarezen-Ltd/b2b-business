@@ -110,16 +110,20 @@ export function DocumentsPanel() {
       return refresh();
     },
   });
+  // Once a document is approved the company is verified, so nothing more can be added.
+  const canUpload = !documents.data?.some((d) => d.status === "approved");
   const label = (value: string) => types.data?.find((t) => t.value === value)?.label ?? titleCase(value);
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.5fr]">
-      <Card>
-        <CardHeader title="Add a document" />
-        <CardBody>
-          <UploadForm />
-        </CardBody>
-      </Card>
+    <div className={canUpload ? "grid items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
+      {canUpload && (
+        <Card>
+          <CardHeader title="Add a document" />
+          <CardBody>
+            <UploadForm />
+          </CardBody>
+        </Card>
+      )}
 
       <Card>
         <CardHeader

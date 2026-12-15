@@ -40,7 +40,7 @@ const amount = z
       .refine((v) => Number(v) <= DEPOSIT_LIMITS.max, "The largest deposit is 5,00,000"),
   );
 
-export const CYCLES = ["hourly", "monthly", "yearly"] as const;
+export const CYCLES = ["monthly", "yearly"] as const;
 
 const packagePrice = z.string().transform((v) => v.replace(/[,\s]/g, ""));
 
@@ -48,10 +48,8 @@ const packagePrice = z.string().transform((v) => v.replace(/[,\s]/g, ""));
 const packageSettings = z
   .object({
     name: z.string().trim().min(1, "Enter the name your customers will see").max(100, "Maximum 100 characters"),
-    offer_hourly: z.boolean(),
     offer_monthly: z.boolean(),
     offer_yearly: z.boolean(),
-    price_hourly: packagePrice,
     price_monthly: packagePrice,
     price_yearly: packagePrice,
   })
@@ -69,8 +67,34 @@ const packageSettings = z
     }
   });
 
+const HOSTNAME_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const SSH_PUBLIC_KEY =
+  /^(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+={0,3}(?: \S.*)?$/;
+
+/** What a customer types when they deploy a server. The plan, cycle and OS are picked, not typed. */
+const deployServer = z.object({
+  hostname: z
+    .string()
+    .trim()
+    .min(1, "Enter a hostname")
+    .max(253, "Maximum 253 characters")
+    .refine(
+      (v) => v.split(".").every((label) => HOSTNAME_LABEL.test(label)),
+      "Use letters, numbers and hyphens, with dots between parts, like web1.example.com",
+    ),
+  ssh_key: z
+    .string()
+    .trim()
+    .max(8192, "That key is too long")
+    .refine(
+      (v) => v === "" || SSH_PUBLIC_KEY.test(v),
+      "Paste a single public key, starting with ssh-ed25519 or ssh-rsa",
+    ),
+});
+
 export const schemas = {
   packageSettings,
+  deployServer,
   deposit: z.object({
     amount,
     gateway_ref: z.string().trim().min(1, "Enter your payment reference").max(100, "Maximum 100 characters"),

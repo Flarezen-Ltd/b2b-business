@@ -95,5 +95,9 @@ export const ROUTES: RouteRule[] = [
   customer("GET", "list-deposits"),
   customer("GET", "list-transactions"),
   customer("GET", "list-packages"),
+  customer("GET", "list-os-images"),
+  customer("GET", "list-vms"),
+  customer("GET", "get-vm/\\d{1,18}"),
+  customer("POST", "deploy-vm"),
   rule("GET", "get-branding", "tenant"),
 ];
