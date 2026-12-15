@@ -1,120 +1,26 @@
 "use client";
 
-import {
-  ArrowRight,
-  FileCheck2,
-  Globe2,
-  LifeBuoy,
-  Lock,
-  MailCheck,
-  Palette,
-  Plus,
-  Sparkles,
-  UserPlus,
-} from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useBrand } from "@/components/providers/brand-provider";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BrandDemo } from "./brand-demo";
-
-const PLATFORM = {
-  role: "provider",
-  badge: "Whitelabel customer portals",
-  closing: "Ready to launch your own portal?",
-  faq: [
-    {
-      q: "Which documents do I need to get verified?",
-      a: "A passport, national ID or trade licence, as a PDF, JPG or PNG of up to 10 MB.",
-    },
-    {
-      q: "How do I connect my domain?",
-      a: "Enter it under Brand & domain, add the CNAME and TXT records shown there at your domain provider, then click Verify DNS.",
-    },
-    {
-      q: "When can I add my branding?",
-      a: "As soon as your company is approved. The preview updates while you type.",
-    },
-    {
-      q: "What will my customers see?",
-      a: "A portal on your domain with your own name, logo, colour and support email.",
-    },
-  ],
-  title: "Your own customer portal,",
-  accent: "on your own domain.",
-  text: "Create your company, get verified and launch a fully whitelabel portal for your customers.",
-  cta: "Get started",
-  stepsTitle: "Live in four steps",
-  steps: [
-    {
-      icon: UserPlus,
-      title: "Create an account",
-      text: "Register and confirm your email with a one-time code.",
-    },
-    {
-      icon: FileCheck2,
-      title: "Verify your business",
-      text: "Upload your documents and submit them for review.",
-    },
-    {
-      icon: Globe2,
-      title: "Connect your domain",
-      text: "Add two DNS records and verify with one click.",
-    },
-    {
-      icon: Palette,
-      title: "Make it yours",
-      text: "Set your portal name, logo, colour and support email.",
-    },
-  ],
-} as const;
-
-const PORTAL = {
-  role: "customer",
-  badge: "Secure account access",
-  closing: "Ready when you are.",
-  faq: [
-    {
-      q: "How do I create an account?",
-      a: "Register with your details, then confirm your email with the one-time code we send you.",
-    },
-    {
-      q: "I forgot my password. What now?",
-      a: "Use “Forgot password” on the sign-in page. We email you a code to set a new one.",
-    },
-    {
-      q: "Can I change my details later?",
-      a: "Yes. Your name, phone number, picture and password can be changed under Account.",
-    },
-  ],
-  title: "Everything about your account,",
-  accent: "in one place.",
-  text: "Create an account or sign in to get started.",
-  cta: "Create account",
-  stepsTitle: "Why you can trust it",
-  steps: [
-    {
-      icon: MailCheck,
-      title: "Verified by email",
-      text: "A one-time code confirms it's really you.",
-    },
-    {
-      icon: Lock,
-      title: "Secure sessions",
-      text: "Your sign-in stays protected on every device.",
-    },
-    {
-      icon: LifeBuoy,
-      title: "Real support",
-      text: "Contact our team from your dashboard.",
-    },
-  ],
-} as const;
+import { PLATFORM, PORTAL } from "./content";
+import { Faq, Guide, ItemGrid, RoleCards, Section } from "./sections";
+import { ProductTour } from "./tour";
 
 export function Landing() {
   const { area, name, supportEmail } = useBrand();
   const page = area === "portal" ? PORTAL : PLATFORM;
+  const links = [
+    ["features", "Features"],
+    ...(page.role === "provider" ? [["tour", "Screens"]] : []),
+    ["how-it-works", "How it works"],
+    ["security", "Security"],
+    ["faq", "FAQ"],
+  ];
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">
@@ -127,10 +33,20 @@ export function Landing() {
           <Link href="/" aria-label={`${name} home`} className="min-w-0">
             <Logo />
           </Link>
+          <nav aria-label="Page sections" className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
+            {links.map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="transition-colors hover:text-fg">
+                {label}
+              </a>
+            ))}
+          </nav>
           <nav aria-label="Primary" className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <ButtonLink href={`/${page.role}/login`} size="sm" variant="secondary">
               Sign in
+            </ButtonLink>
+            <ButtonLink href={`/${page.role}/register`} size="sm" className="hidden sm:inline-flex">
+              {page.cta}
             </ButtonLink>
           </nav>
         </div>
@@ -169,51 +85,44 @@ export function Landing() {
           </section>
         )}
 
-        <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-          <h2 className="mb-10 text-center font-display text-3xl font-semibold tracking-tight reveal sm:text-4xl">
-            {page.stepsTitle}
-          </h2>
-          <ol className={`grid gap-4 sm:grid-cols-2 ${page.steps.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-            {page.steps.map((step, i) => (
-              <li key={step.title} className="reveal">
-                <div className="group relative h-full overflow-hidden rounded-2xl border border-line bg-surface/80 p-6 shadow-card spotlight lift">
-                  <span
-                    aria-hidden
-                    className="absolute right-4 top-2 font-display text-6xl font-bold text-fg/5 transition-colors duration-300 group-hover:text-brand-1/25"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="mb-5 grid size-12 place-items-center rounded-xl bg-brand-1/10 text-brand-ink transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-brand-gradient group-hover:text-brand-fg">
-                    <step.icon className="size-6" />
-                  </span>
-                  <h3 className="font-display text-lg font-semibold">{step.title}</h3>
-                  <p className="mt-1.5 text-sm text-muted">{step.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Section id="features" title={page.featuresTitle} text={page.featuresText}>
+          <ItemGrid items={page.features} className="sm:grid-cols-2 lg:grid-cols-3" />
+        </Section>
 
-        <section className="mx-auto max-w-3xl px-5 pb-24 sm:px-8">
-          <h2 className="mb-8 text-center font-display text-3xl font-semibold tracking-tight reveal sm:text-4xl">
-            Common questions
-          </h2>
-          <div className="space-y-3">
-            {page.faq.map((item) => (
-              <details
-                key={item.q}
-                name="faq"
-                className="group rounded-2xl border border-line bg-surface/80 shadow-card transition-colors reveal open:border-brand-1/50"
-              >
-                <summary className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl p-5 font-medium">
-                  {item.q}
-                  <Plus className="size-5 shrink-0 text-brand-ink transition-transform duration-300 group-open:rotate-45" />
-                </summary>
-                <p className="px-5 pb-5 text-sm text-muted">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {page.role === "provider" && (
+          <Section
+            id="tour"
+            title="See every page in action"
+            text="Real screens from the reseller console and from the portal your customers get."
+            className="max-w-7xl"
+          >
+            <ProductTour />
+          </Section>
+        )}
+
+        {page.roles && (
+          <Section id="roles" title="Two sides, one platform" text="Who does what, and where.">
+            <RoleCards roles={page.roles} />
+          </Section>
+        )}
+
+        {page.checklist && (
+          <Section id="before-you-start" title="Before you start" text="Keep these ready and setup goes quickly.">
+            <ItemGrid items={page.checklist} className="sm:grid-cols-2 lg:grid-cols-4" />
+          </Section>
+        )}
+
+        <Section id="how-it-works" title={page.guideTitle} text={page.guideText} className="max-w-3xl">
+          <Guide steps={page.guide} />
+        </Section>
+
+        <Section id="security" title="Built to be trusted">
+          <ItemGrid items={page.security} className="sm:grid-cols-2 lg:grid-cols-4" />
+        </Section>
+
+        <Section id="faq" title="Common questions" className="max-w-3xl">
+          <Faq items={page.faq} />
+        </Section>
 
         <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
           <div className="relative overflow-hidden rounded-3xl bg-brand-gradient px-6 py-14 text-center text-brand-fg reveal">
@@ -226,6 +135,7 @@ export function Landing() {
               className="absolute -bottom-24 -right-10 size-72 animate-float rounded-full bg-black/20 blur-3xl [animation-delay:-4s]"
             />
             <h2 className="relative font-display text-3xl font-semibold tracking-tight sm:text-4xl">{page.closing}</h2>
+            <p className="relative mx-auto mt-3 max-w-xl opacity-90">{page.closingText}</p>
             <Link
               href={`/${page.role}/register`}
               className="relative mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-white px-7 font-semibold text-slate-900 shadow-lg shine transition-transform hover:-translate-y-0.5"
@@ -241,6 +151,16 @@ export function Landing() {
           <p>
             © {new Date().getFullYear()} {name}. All rights reserved.
           </p>
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            {links.map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="hover:text-fg">
+                {label}
+              </a>
+            ))}
+            <Link href={`/${page.role}/login`} className="hover:text-fg">
+              Sign in
+            </Link>
+          </nav>
           {supportEmail && (
             <a href={`mailto:${supportEmail}`} className="break-all hover:text-fg">
               {supportEmail}
