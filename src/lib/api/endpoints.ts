@@ -8,13 +8,16 @@ import type {
   CustomerPackage,
   CyclePrices,
   Deposit,
+  DeployInput,
   DepositInput,
   Discount,
   DocumentType,
   Domain,
   DomainCheck,
+  OsImage,
   ResellerPackage,
   User,
+  VirtualMachine,
   WalletBalance,
   WalletTransaction,
 } from "@/types/api";
@@ -84,6 +87,13 @@ export const walletApi = {
   customerDeposits: () => request<CustomerDeposit[]>("provider/list-customer-deposits"),
   decide: (id: number, decision: "approve" | "reject") =>
     post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
+};
+
+export const serverApi = {
+  list: () => request<VirtualMachine[]>("reseller/list-vms"),
+  get: (id: number) => request<VirtualMachine>(`reseller/get-vm/${id}`),
+  osImages: () => request<OsImage[]>("reseller/list-os-images"),
+  deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
 };
 
 export const packageApi = {

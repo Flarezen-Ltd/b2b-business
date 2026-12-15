@@ -139,8 +139,8 @@ export const TOUR: Record<TourGroupId, { label: string; hint: string; slides: re
         text: "Compare plans and prices.",
         points: [
           "Filter by processor and region",
-          "Switch between hourly, monthly and yearly prices",
-          "Ask to order with one click, by email to our team",
+          "Switch between monthly and yearly prices",
+          "Deploy a server with one click, paid from your wallet",
         ],
         address: "Customer portal · Packages",
       },

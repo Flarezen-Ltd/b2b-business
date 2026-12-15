@@ -12,8 +12,8 @@ import type { CustomerPackage, Processor, Region } from "@/types/api";
 
 export type Cycle = (typeof CYCLES)[number];
 
-export const CYCLE_LABEL: Record<Cycle, string> = { hourly: "Hourly", monthly: "Monthly", yearly: "Yearly" };
-export const CYCLE_UNIT: Record<Cycle, string> = { hourly: "hour", monthly: "month", yearly: "year" };
+export const CYCLE_LABEL: Record<Cycle, string> = { monthly: "Monthly", yearly: "Yearly" };
+export const CYCLE_UNIT: Record<Cycle, string> = { monthly: "month", yearly: "year" };
 export const PROCESSOR_LABEL: Record<Processor, string> = { intel: "Intel", amd: "AMD" };
 export const REGION_LABEL: Record<Region, string> = { bd: "Bangladesh", sg: "Singapore" };
 
@@ -81,6 +81,7 @@ export function PackageTags({ item }: { item: CustomerPackage }) {
         <MapPin className="size-3" aria-hidden />
         {REGION_LABEL[item.region] ?? item.region}
       </Badge>
+      {item.pre_order && <Badge tone="warning">Pre-order</Badge>}
     </span>
   );
 }

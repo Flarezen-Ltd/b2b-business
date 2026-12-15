@@ -1,19 +1,20 @@
 "use client";
 
-import { KeyRound, LifeBuoy, Mail, Package, ShieldCheck, UserCog } from "lucide-react";
+import { LifeBuoy, Mail, Package, Server, ShieldCheck, UserCog } from "lucide-react";
 import { ProgressRing } from "@/components/motion/progress-ring";
 import { useBrand } from "@/components/providers/brand-provider";
 import { Card, CardBody } from "@/components/ui/card";
 import { HeroBanner } from "@/components/ui/hero-banner";
 import { Skeleton } from "@/components/ui/spinner";
 import { StatTile } from "@/components/ui/stat-tile";
-import { useMe } from "@/hooks/queries";
+import { useMe, useServers } from "@/hooks/queries";
 import { greeting } from "@/lib/utils/greeting";
 import { WalletStrip } from "@/features/wallet/wallet-strip";
 import { ProfileCard } from "./profile-card";
 
 export function CustomerDashboard() {
   const { data: user } = useMe("customer");
+  const servers = useServers();
   const { name, supportEmail } = useBrand();
 
   const checks = user
@@ -70,18 +71,18 @@ export function CustomerDashboard() {
           hint="Specs and prices"
         />
         <StatTile
+          href="/customer/servers"
+          icon={Server}
+          label="Servers"
+          value={servers.data ? `${servers.data.filter((v) => v.status === "active").length} running` : "Your servers"}
+          hint={servers.data ? `${servers.data.length} in total` : "Deploy and manage"}
+        />
+        <StatTile
           href="/customer/account"
           icon={UserCog}
           label="Profile"
           value="Edit details"
           hint="Name, phone and picture"
-        />
-        <StatTile
-          href="/customer/account"
-          icon={KeyRound}
-          label="Security"
-          value="Password"
-          hint="Change it any time"
         />
         <StatTile
           href="/customer/account"

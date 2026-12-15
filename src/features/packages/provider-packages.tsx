@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils/cn";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import { CYCLES } from "@/lib/validation";
 import type { CatalogPackage } from "@/types/api";
-import { DiscountCard, formatPercent } from "./discount-card";
+import { formatPercent } from "./discount-card";
+// import { DiscountCard } from "./discount-card";
 import { PackageDialog } from "./package-dialog";
 import {
   CYCLE_UNIT,
@@ -30,6 +31,8 @@ import {
   PackageGridSkeleton,
   PackageSpecs,
   PackageTags,
+  PROCESSOR_LABEL,
+  REGION_LABEL,
   usePackageFilter,
   type Cycle,
 } from "./parts";
@@ -162,12 +165,68 @@ function CatalogCard({
   );
 }
 
+function SellingRow({
+  item,
+  cycle,
+  onEdit,
+  onStop,
+}: {
+  item: CatalogPackage;
+  cycle: Cycle;
+  onEdit: () => void;
+  onStop: () => void;
+}) {
+  const title = item.mine?.name ?? item.name;
+  const cost = item.cost[cycle];
+  const mine = item.mine?.[`price_${cycle}`] ?? null;
+  const margin = mine !== null && cost !== null ? toFine(mine) - toFine(cost) : null;
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-surface-2/50">
+      <div className="min-w-48 flex-1">
+        <p className="break-words font-semibold">{title}</p>
+        <p className="text-xs text-muted">
+          {item.vcpu} vCPU · {item.memory_gb} GB RAM · {item.storage_gb} GB NVMe · {PROCESSOR_LABEL[item.processor]} ·{" "}
+          {REGION_LABEL[item.region]}
+        </p>
+      </div>
+      <div key={cycle} className="animate-fade-up text-right">
+        {mine === null ? (
+          <p className="text-sm text-muted">Not offered {cycle}</p>
+        ) : (
+          <>
+            <p className="font-display font-semibold tabular-nums">
+              {formatPrice(toFine(mine))}
+              <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[cycle]}</span>
+            </p>
+            {margin !== null && (
+              <p className={cn("text-xs font-medium", margin < 0 ? "text-danger" : "text-success")}>
+                {margin < 0 ? "Loss " : "Margin "}
+                {formatPrice(margin, { signed: true })}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button variant="secondary" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
+          <Pencil className="size-3.5" /> Edit
+        </Button>
+        <Button variant="danger-soft" size="sm" onClick={onStop} aria-label={`Stop selling ${title}`}>
+          Stop selling
+        </Button>
+      </div>
+    </li>
+  );
+}
+
 function Catalog() {
   const qc = useQueryClient();
   const catalog = useCatalog();
   const filter = usePackageFilter();
   const [cycle, setCycle] = useState<Cycle>("monthly");
-  const [show, setShow] = useState<Show>("all");
+  // The catalog opens on everything; the on-sale packages already have their own section above.
+  const [picked, setPicked] = useState<Show | null>(null);
   const [search, setSearch] = useState("");
   // The ids are kept after closing, so a dialog's text doesn't change while it goes away.
   const [editing, setEditing] = useState<{ id: number; open: boolean } | null>(null);
@@ -192,17 +251,19 @@ function Catalog() {
   }
 
   const items = catalog.data;
+  const show: Show = picked ?? "all";
   const byId = (id: number | undefined) => items.find((p) => p.id === id);
   const query = search.trim().toLowerCase();
-  const matches = items.filter(
-    (p) =>
-      filter.matches(p) &&
-      (show === "all" || stateOf(p) === show) &&
-      (!query || `${p.name} ${p.mine?.name ?? ""}`.toLowerCase().includes(query)),
+  const visible = items.filter(
+    (p) => filter.matches(p) && (!query || `${p.name} ${p.mine?.name ?? ""}`.toLowerCase().includes(query)),
   );
-  const count = (state: Show) => items.filter((p) => state === "all" || stateOf(p) === state).length;
+  const selling = visible.filter((p) => stateOf(p) === "selling");
+  const offers = visible.filter((p) => show === "all" || stateOf(p) === show);
+  const sellingTotal = items.filter((p) => stateOf(p) === "selling").length;
+  const countOffer = (state: Show) => items.filter((p) => state === "all" || stateOf(p) === state).length;
   const losing = items.filter(atLoss).length;
   const stopTarget = byId(stopping?.id);
+  const filtered = visible.length !== items.length;
 
   if (!items.length) {
     return (
@@ -216,46 +277,37 @@ function Catalog() {
     );
   }
 
-  return (
-    <section aria-label="Package catalog" className="space-y-4">
-      {losing > 0 && (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm"
-        >
-          <TriangleAlert className="size-4 shrink-0 text-danger" />
-          {losing} package{losing === 1 ? " is" : "s are"} priced below your cost.
-        </p>
-      )}
+  const grid = (list: CatalogPackage[]) => (
+    <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
+      {list.map((item) => (
+        <CatalogCard
+          key={item.id}
+          item={item}
+          cycle={cycle}
+          onEdit={() => setEditing({ id: item.id, open: true })}
+          onStop={() => setStopping({ id: item.id, open: true })}
+        />
+      ))}
+    </div>
+  );
 
+  return (
+    <div className="space-y-8">
       <Card>
         <div className="space-y-3 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Chips
-              label="Show"
-              value={show}
-              onChange={setShow}
-              options={[
-                { value: "all", label: "All", count: count("all") },
-                { value: "selling", label: "Selling", count: count("selling") },
-                { value: "hidden", label: "Stopped", count: count("hidden") },
-                { value: "new", label: "Not added", count: count("new") },
-              ]}
+          <div className="relative sm:max-w-xs">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
             />
-            <div className="relative sm:w-60">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-              />
-              <TextField
-                type="search"
-                aria-label="Search packages"
-                placeholder="Search by name"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-10 pl-9"
-              />
-            </div>
+            <TextField
+              type="search"
+              aria-label="Search packages"
+              placeholder="Search by name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-10 pl-9"
+            />
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-3">
             <CycleSwitch value={cycle} onChange={setCycle} />
@@ -264,27 +316,89 @@ function Catalog() {
         </div>
       </Card>
 
-      {!matches.length ? (
-        <NoMatches
-          onReset={() => {
-            filter.reset();
-            setShow("all");
-            setSearch("");
-          }}
-        />
-      ) : (
-        <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
-          {matches.map((item) => (
-            <CatalogCard
-              key={item.id}
-              item={item}
-              cycle={cycle}
-              onEdit={() => setEditing({ id: item.id, open: true })}
-              onStop={() => setStopping({ id: item.id, open: true })}
+      <section aria-labelledby="on-sale">
+        <Card className="overflow-hidden border-brand-1/40">
+          <span aria-hidden className="block h-1 bg-brand-gradient" />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+            <div>
+              <h2 id="on-sale" className="flex items-center gap-2 font-display text-lg font-semibold">
+                On sale
+                <Badge tone="success" dot>
+                  {sellingTotal} selling
+                </Badge>
+              </h2>
+              <p className="text-sm text-muted">What your customers can order right now.</p>
+            </div>
+          </div>
+          {losing > 0 && (
+            <p
+              role="status"
+              className="flex items-center gap-2 border-b border-danger/30 bg-danger/10 px-5 py-3 text-sm"
+            >
+              <TriangleAlert className="size-4 shrink-0 text-danger" />
+              {losing} package{losing === 1 ? " is" : "s are"} priced below your cost.
+            </p>
+          )}
+          {selling.length ? (
+            <ul className="divide-y divide-line">
+              {selling.map((item) => (
+                <SellingRow
+                  key={item.id}
+                  item={item}
+                  cycle={cycle}
+                  onEdit={() => setEditing({ id: item.id, open: true })}
+                  onStop={() => setStopping({ id: item.id, open: true })}
+                />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Package}
+              title={sellingTotal && filtered ? "No on-sale package matches" : "Nothing on sale yet"}
+              description={
+                sellingTotal && filtered
+                  ? "Clear the search or filters to see everything you sell."
+                  : "Pick a package from the catalog below and set your price to start selling."
+              }
             />
-          ))}
+          )}
+        </Card>
+      </section>
+
+      <section aria-labelledby="catalog" className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="catalog" className="font-display text-lg font-semibold">
+              Catalog
+            </h2>
+            <p className="text-sm text-muted">
+              Every package, including the ones on sale above. Add one to your shop, or sell a stopped one again.
+            </p>
+          </div>
+          <Chips
+            label="Show"
+            value={show}
+            onChange={setPicked}
+            options={[
+              { value: "all", label: "All", count: countOffer("all") },
+              { value: "selling", label: "Selling", count: countOffer("selling") },
+              { value: "hidden", label: "Stopped", count: countOffer("hidden") },
+              { value: "new", label: "Not added", count: countOffer("new") },
+            ]}
+          />
         </div>
-      )}
+        {offers.length ? (
+          grid(offers)
+        ) : (
+          <NoMatches
+            onReset={() => {
+              filter.reset();
+              setPicked("all");
+              setSearch("");
+            }}
+          />
+        )}
+      </section>
 
       <PackageDialog
         open={Boolean(editing?.open)}
@@ -300,7 +414,7 @@ function Catalog() {
         confirmLabel="Stop selling"
         description={`Customers will no longer see "${stopTarget?.mine?.name ?? ""}". Its name and prices are kept, so you can sell it again any time.`}
       />
-    </section>
+    </div>
   );
 }
 
@@ -326,7 +440,7 @@ export function ProviderPackages() {
       />
       {active ? (
         <div className="space-y-5">
-          <DiscountCard />
+          {/* <DiscountCard /> */}
           <Catalog />
         </div>
       ) : (
