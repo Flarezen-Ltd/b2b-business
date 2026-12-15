@@ -189,8 +189,15 @@ export interface DeployInput {
   cycle: "monthly" | "yearly";
   hostname: string;
   os_image: number;
-  ssh_key?: string;
 }
+
+/** The login of a server. Fetched live each time and never kept anywhere but memory. */
+export interface VmCredentials {
+  username: string;
+  password: string;
+}
+
+export type PowerAction = "boot" | "shutdown" | "restart";
 
 export interface ResellerPackage extends CyclePrices {
   package_id: number;

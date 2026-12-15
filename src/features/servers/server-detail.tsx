@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
+import { ServerActions } from "./server-actions";
 import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, STATUS } from "./parts";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -146,6 +147,8 @@ export function ServerDetail() {
           </CardBody>
         </Card>
       )}
+
+      <ServerActions server={server} />
 
       <div className="grid items-start gap-5 reveal lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">

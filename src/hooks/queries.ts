@@ -103,3 +103,17 @@ export const useServer = (id: number) =>
 /** The list of operating systems rarely changes. */
 export const useOsImages = (enabled = true) =>
   useQuery({ queryKey: qk.osImages, queryFn: serverApi.osImages, enabled, staleTime: 10 * 60_000 });
+
+/**
+ * A server's login. It is fetched only when the customer asks (`refetch`), lives in memory alone
+ * (never in storage), and is dropped a few minutes after the page lets go of it.
+ */
+export const useServerCredentials = (id: number) =>
+  useQuery({
+    queryKey: qk.credentials(id),
+    queryFn: () => serverApi.credentials(id),
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: 2 * 60_000,
+    retry: false,
+  });

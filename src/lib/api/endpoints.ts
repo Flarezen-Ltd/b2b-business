@@ -16,8 +16,10 @@ import type {
   DomainCheck,
   OsImage,
   ResellerPackage,
+  PowerAction,
   User,
   VirtualMachine,
+  VmCredentials,
   WalletBalance,
   WalletTransaction,
 } from "@/types/api";
@@ -94,6 +96,10 @@ export const serverApi = {
   get: (id: number) => request<VirtualMachine>(`reseller/get-vm/${id}`),
   osImages: () => request<OsImage[]>("reseller/list-os-images"),
   deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
+  credentials: (id: number) => request<VmCredentials>(`reseller/get-vm-password/${id}`),
+  resetPassword: (id: number) => post<VmCredentials>(`reseller/reset-vm-password/${id}`),
+  power: (id: number, action: PowerAction) => post<null>(`reseller/power-vm/${id}`, { action }),
+  rebuild: (id: number, os_image: number) => post<VirtualMachine>(`reseller/rebuild-vm/${id}`, { os_image }),
 };
 
 export const packageApi = {

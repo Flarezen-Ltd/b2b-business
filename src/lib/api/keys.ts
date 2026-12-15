@@ -20,4 +20,6 @@ export const qk = {
   servers: ["servers"] as const,
   server: (id: number) => ["servers", id] as const,
   osImages: ["os-images"] as const,
+  /** Outside `servers` on purpose: refreshing the servers must not touch a shown password. */
+  credentials: (id: number) => ["server-credentials", id] as const,
 };
