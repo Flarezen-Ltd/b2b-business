@@ -69,7 +69,7 @@ browser used in `X-Forwarded-Host`.
 **DNS:** point `b2b-dash.metrovps.art` and `portals.metrovps.art` (A records) at this server.
 Resellers add a CNAME from their domain to `portals.metrovps.art` (shown in **DNS records**).
 
-**On the server:**
+**On the server, once:** clone this repository to `~/b2b-business`, then in that folder:
 
 ```bash
 cp .env.example .env            # set the production values (see the comments)
@@ -77,12 +77,27 @@ docker compose up -d --build
 docker compose ps               # portal: healthy, caddy: running
 docker compose logs -f caddy    # certificates being obtained
 
-# after changing the Caddyfile
-docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+# after changing the Caddyfile (a reload misses it when git has replaced the file)
+docker compose restart caddy
 ```
 
 Keep the `caddy_data` volume: it holds the certificates, and losing it can hit Let's Encrypt's rate
 limits.
+
+**Automatic deployment:** every push or merge to `staging` runs `.github/workflows/cd.yml`, which
+connects to the server over SSH, pulls `staging` in `~/b2b-business`, and builds and starts the
+containers there. It needs these GitHub repository secrets:
+
+| Secret            | Value                                                                        |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `SSH_HOST`        | server host name or IP                                                       |
+| `SSH_USER`        | server user that owns `~/b2b-business`                                       |
+| `SSH_PRIVATE_KEY` | key without a passphrase; its public key is in that user's `authorized_keys` |
+| `SSH_KNOWN_HOSTS` | output of `ssh-keyscan <SSH_HOST>`                                           |
+
+That user must be able to run `docker` without `sudo` and `git pull` without a password (use a
+read-only GitHub deploy key). Don't edit tracked files on the server: the pull can fail. There is no
+automatic rollback; to undo a release, revert its merge on `staging`.
 
 **The API decides what a host is.** `provider/*` only works for the host the API has configured as its
 platform host; any other value gets 403. Check which one it accepts:
@@ -115,8 +130,9 @@ Commit new work to `dev`. When it is ready, open a pull request from `dev` into 
 is tested there, one from `staging` into `main`. Keep all three branches: don't press **Delete branch**
 after merging. Before starting new work, run `git pull origin staging` on `dev`.
 
-**CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types, build and a
-Docker image build. There is no automatic deployment.
+**CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types and build.
+**CD** (`.github/workflows/cd.yml`) deploys to the server when `staging` changes; the Docker image is
+built there (see [Deploying](#deploying)).
 
 ## Structure
 

@@ -1,0 +1,40 @@
+name: CD
+
+on:
+  push:
+    branches: [staging]
+
+permissions: {}
+
+# One deployment at a time; never stop one halfway.
+concurrency:
+  group: cd-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to the VM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Pull, build and start on the VM
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Caddy restarts because git replaces the mounted Caddyfile, which a reload would not see.
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" '
+            set -e
+            cd ~/b2b-business
+            git checkout staging
+            git pull --ff-only origin staging
+            docker compose up -d --build --wait
+            docker compose restart caddy
+            docker image prune -f
+          '
