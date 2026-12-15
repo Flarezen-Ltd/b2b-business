@@ -49,7 +49,7 @@ export const config = {
   matcher: [
     {
       // `bff` is excluded so uploads aren't buffered (and truncated) by the proxy.
-      source: "/((?!bff|media|_next/static|_next/image|brand|icon.png|robots.txt).*)",
+      source: "/((?!bff|media|_next/static|_next/image|brand|screens|icon.png|robots.txt).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
