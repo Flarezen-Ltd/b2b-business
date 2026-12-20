@@ -344,7 +344,7 @@ export const PORTAL: LandingContent = {
   security: [
     { icon: MailCheck, title: "Verified by email", text: "A one-time code confirms new accounts." },
     { icon: ShieldCheck, title: "Protected sessions", text: "Your sign-in is kept in secure, HTTP-only cookies." },
-    { icon: KeyRound, title: "Easy recovery", text: "Reset a forgotten password with an emailed code." },
+    { icon: KeyRound, title: "Easy recovery", text: "Reset a forgotten password with a code sent by SMS or email." },
     { icon: ReceiptText, title: "Traceable payments", text: "Each deposit has its own transaction ID and status." },
   ],
   faq: [

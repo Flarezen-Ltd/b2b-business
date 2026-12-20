@@ -42,6 +42,8 @@ const auth = (role: Role, audience: Audience) => {
     rule("POST", `${base}/login`, audience, { sensitive: true, issues: role }),
     rule("POST", `${base}/logout`, audience, { role, logout: true }),
     rule("GET", `${base}/get-profile`, audience, { role }),
+    rule("POST", `${base}/send-email-otp`, audience, { role }),
+    rule("POST", `${base}/verify-email`, audience, { role }),
     rule("POST", `${base}/update-profile`, audience, { role }),
     // Ends every session and answers with fresh tokens for this device.
     rule("POST", `${base}/change-password`, audience, {
@@ -77,6 +79,7 @@ export const ROUTES: RouteRule[] = [
   owner("GET", "get-brand"),
   owner("POST", "set-domain"),
   owner("POST", "verify-domain"),
+  owner("POST", "set-slug"),
   owner("POST", "update-branding"),
   owner("POST", "deposit-funds"),
   owner("GET", "get-balance"),

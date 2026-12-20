@@ -19,9 +19,10 @@ import { VerifyStep } from "./verify-step";
 export function LoginForm({ role }: { role: Role }) {
   const next = safeNext(role, useSearchParams().get("next"));
   const enter = useEnterPortal(role);
-  /** Set when the account still has to verify its email. */
+  /** Set when the account still has to verify its phone: the number the code was sent to. */
   const [unverified, setUnverified] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [sentCode, setSentCode] = useState(true);
   const {
     register,
     handleSubmit,
@@ -38,11 +39,20 @@ export function LoginForm({ role }: { role: Role }) {
       await authApi.login(role, values);
       enter(next);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "email_not_verified") {
-        const email = values.identifier.includes("@") ? values.identifier : "";
+      if (e instanceof ApiError && e.code === "phone_not_verified") {
+        const phone = typeof e.details.phone === "string" ? e.details.phone : "";
+        if (!phone) {
+          // Nothing to send a code to: only staff can add a number to the account.
+          setFormError("Your account has no phone number yet. Please contact support to add one, then sign in again.");
+          return;
+        }
         // Best effort: the verify screen offers "send a new code" if this fails.
-        if (email) await authApi.resendOtp(role, email).catch(() => {});
-        setUnverified(email);
+        const sent = await authApi.resendOtp(role, phone).then(
+          () => true,
+          () => false,
+        );
+        setSentCode(sent);
+        setUnverified(phone);
         return;
       }
       setFormError(applyApiErrors(e, setError, ["identifier", "password"]));
@@ -51,7 +61,13 @@ export function LoginForm({ role }: { role: Role }) {
 
   if (unverified !== null) {
     return (
-      <VerifyStep role={role} email={unverified} onVerified={() => enter(next)} onBack={() => setUnverified(null)} />
+      <VerifyStep
+        role={role}
+        phone={unverified}
+        justSent={sentCode}
+        onVerified={() => enter(next)}
+        onBack={() => setUnverified(null)}
+      />
     );
   }
 
@@ -64,9 +80,10 @@ export function LoginForm({ role }: { role: Role }) {
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={formError} />
         <TextField
-          label="Email or phone"
+          label="Phone or email"
+          hint="Use your phone number. Email works once you have verified it in your profile."
           autoComplete="username"
-          placeholder="you@company.com"
+          placeholder="01712345678"
           required
           error={errors.identifier?.message}
           {...register("identifier")}

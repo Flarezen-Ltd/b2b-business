@@ -42,16 +42,21 @@ export interface RegisterInput {
 
 export const authApi = {
   register: (role: Role, body: RegisterInput) => authPost(role, "register", body),
-  verifyOtp: (role: Role, body: { email: string; code: string }) => authPost(role, "verify-otp", body),
-  resendOtp: (role: Role, email: string) => authPost(role, "resend-otp", { email }),
+  /** The code goes to the phone by SMS. Verifying it also signs the user in. */
+  verifyOtp: (role: Role, body: { phone: string; code: string }) => authPost(role, "verify-otp", body),
+  resendOtp: (role: Role, phone: string) => authPost(role, "resend-otp", { phone }),
+  /** Emails a code to the profile email (one per 60 seconds). */
+  sendEmailOtp: (role: Role) => authPost(role, "send-email-otp"),
+  verifyEmail: (role: Role, code: string) => authPost<User>(role, "verify-email", { code }),
   login: (role: Role, body: { identifier: string; password: string }) => authPost(role, "login", body),
   logout: (role: Role) => authPost(role, "logout"),
   me: (role: Role) => request<User>(`${AUTH_BASE[role]}/get-profile`),
   updateProfile: (role: Role, form: FormData) => authPost<User>(role, "update-profile", form),
   changePassword: (role: Role, body: { current_password: string; new_password: string }) =>
     authPost(role, "change-password", body),
-  forgotPassword: (role: Role, email: string) => authPost(role, "forgot-password", { email }),
-  resetPassword: (role: Role, body: { email: string; code: string; new_password: string }) =>
+  /** `identifier` is a phone (code by SMS) or a verified email (code by email). */
+  forgotPassword: (role: Role, identifier: string) => authPost(role, "forgot-password", { identifier }),
+  resetPassword: (role: Role, body: { identifier: string; code: string; new_password: string }) =>
     authPost(role, "reset-password", body),
 };
 
@@ -75,6 +80,8 @@ export const brandApi = {
   setDomain: (hostname: string) => post<Domain>("provider/set-domain", { hostname }),
   verifyDomain: () => post<DomainCheck>("provider/verify-domain"),
   updateBranding: (form: FormData) => post("provider/update-branding", form),
+  /** Changes the free portal address. The old one stops working at once. */
+  setSlug: (slug: string) => post("provider/set-slug", { slug }),
 };
 
 /** Resellers' own wallet lives under `provider/`, their customers' under `reseller/`. */

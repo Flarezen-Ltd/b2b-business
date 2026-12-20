@@ -7,6 +7,8 @@ export interface User {
   avatar?: string | null;
   type: "staff" | "reseller" | "customer";
   email_verified_at: string | null;
+  /** Set by the SMS code at signup. Signing in needs it. */
+  phone_verified_at: string | null;
 }
 
 export type Area = "reseller" | "portal" | null;
@@ -76,6 +78,9 @@ export interface DomainCheck extends Domain {
 export interface Brand {
   domain: Domain | null;
   branding: Branding;
+  /** The free portal address: `{slug}.portals.…`. Absent on an API that predates slugs. */
+  slug?: string | null;
+  slug_host?: string | null;
 }
 
 export type DepositStatus = "pending" | "completed" | "failed" | "cancelled";

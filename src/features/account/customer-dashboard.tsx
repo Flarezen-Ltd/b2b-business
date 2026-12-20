@@ -20,8 +20,8 @@ export function CustomerDashboard() {
   const checks = user
     ? [
         { done: Boolean(user.full_name), missing: "your name" },
+        { done: Boolean(user.phone_verified_at), missing: "a verified phone" },
         { done: Boolean(user.email_verified_at), missing: "a verified email" },
-        { done: Boolean(user.phone), missing: "a phone number" },
         { done: Boolean(user.avatar), missing: "a profile picture" },
       ]
     : [];
@@ -87,10 +87,10 @@ export function CustomerDashboard() {
         <StatTile
           href="/customer/account"
           icon={ShieldCheck}
-          label="Email"
-          value={!user ? "…" : user.email_verified_at ? "Verified" : "Unverified"}
-          hint={user?.email ?? ""}
-          tone={user?.email_verified_at ? "success" : "warning"}
+          label="Phone"
+          value={!user ? "…" : user.phone_verified_at ? "Verified" : "Unverified"}
+          hint={user?.phone ?? ""}
+          tone={user?.phone_verified_at ? "success" : "warning"}
         />
       </div>
 

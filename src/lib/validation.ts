@@ -6,10 +6,22 @@ export const PASSWORD_HINT = "At least 8 characters, with a letter and a number.
 
 const fullName = z.string().trim().min(2, "Enter your full name").max(150, "Name is too long");
 
+/** Spaces, dashes and brackets are dropped, so `+880 1712-345678` and `01712345678` both work. */
+const cleanPhone = (v: string) => v.replace(/[\s\-()]/g, "");
+
+/** Required: it is how the account is verified and signed into. */
 const phone = z
   .string()
-  .transform((v) => v.replace(/[\s-]/g, ""))
-  .pipe(z.string().regex(/^(\+?\d{8,15})?$/, "Enter a valid phone number, e.g. 01712345678"));
+  .transform(cleanPhone)
+  .pipe(
+    z
+      .string()
+      .min(1, "Enter your phone number")
+      .regex(/^\+?\d{8,15}$/, "Enter a valid phone number, e.g. 01712345678"),
+  );
+
+/** A phone number, or an email address. */
+const identifier = z.string().trim().min(3, "Enter your phone number or email");
 
 const newPassword = z
   .string()
@@ -81,7 +93,24 @@ const deployServer = z.object({
     ),
 });
 
+/** Words the API keeps for itself; it refuses them too, this only saves a round trip. */
+export const RESERVED_SLUGS = ["www", "api", "admin", "app", "dash", "mail", "portals", "static", "media"] as const;
+
+/** The free portal address: `{slug}.portals.…`. */
+const slug = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Use at least 3 characters")
+    .max(40, "Use at most 40 characters")
+    .regex(/^[a-z0-9-]+$/, "Use only lowercase letters, numbers and hyphens")
+    .regex(/^[a-z0-9].*[a-z0-9]$/, "Start and end with a letter or number")
+    .refine((v) => !(RESERVED_SLUGS as readonly string[]).includes(v), "That name is reserved. Try another one."),
+});
+
 export const schemas = {
+  slug,
   packageSettings,
   deployServer,
   deposit: z.object({
@@ -89,7 +118,7 @@ export const schemas = {
     gateway_ref: z.string().trim().min(1, "Enter your payment reference").max(100, "Maximum 100 characters"),
   }),
   login: z.object({
-    identifier: z.string().trim().min(3, "Enter your email or phone number"),
+    identifier: z.string().trim().min(3, "Enter your phone number or email"),
     password: z.string().min(1, "Enter your password"),
   }),
   register: z.object({
@@ -98,9 +127,10 @@ export const schemas = {
     phone,
     password: newPassword,
   }),
-  verify: z.object({ email, code }),
+  verify: z.object({ phone, code }),
+  emailCode: z.object({ code }),
   profile: z.object({ full_name: fullName, phone }),
-  forgotPassword: z.object({ email }),
+  forgotPassword: z.object({ identifier }),
   resetPassword: z
     .object({
       code,

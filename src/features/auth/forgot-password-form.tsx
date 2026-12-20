@@ -19,19 +19,24 @@ import { PASSWORD_HINT, schemas } from "@/lib/validation";
 import { AuthHeading } from "./auth-heading";
 
 // The API never says whether the account exists, so neither does this.
-const SENT = "If an account exists for that email, a reset code is on its way.";
+const SENT = "If we found that account, a reset code is on its way.";
+
+/** A phone loses its spaces and dashes; an email is only trimmed. */
+const tidy = (value: string) => (value.includes("@") ? value.trim() : value.replace(/[\s\-()]/g, ""));
+
+const isEmail = (value: string) => value.includes("@");
 
 export function ForgotPasswordForm({ role }: { role: Role }) {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [sent, setSent] = useState(false);
-  // One email per 60 seconds per account.
+  // One code per 60 seconds per account.
   const cooldown = useCooldown();
 
   const send = async (to: string) => {
     await authApi.forgotPassword(role, to);
     toast.success(SENT);
     cooldown.start(60);
-    setEmail(to);
+    setIdentifier(to);
     setSent(true);
   };
 
@@ -44,7 +49,7 @@ export function ForgotPasswordForm({ role }: { role: Role }) {
           className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"
         >
           <ArrowLeft className="size-4" />
-          Use another email
+          Use another phone or email
         </button>
       ) : (
         <Link
@@ -56,15 +61,21 @@ export function ForgotPasswordForm({ role }: { role: Role }) {
         </Link>
       )}
       {sent ? (
-        <ResetStep role={role} email={email} cooldown={cooldown.left} onResend={() => send(email)} />
+        <ResetStep role={role} identifier={identifier} cooldown={cooldown.left} onResend={() => send(identifier)} />
       ) : (
-        <EmailStep defaultEmail={email} onSend={send} />
+        <IdentifierStep defaultValue={identifier} onSend={send} />
       )}
     </>
   );
 }
 
-function EmailStep({ defaultEmail, onSend }: { defaultEmail: string; onSend: (email: string) => Promise<void> }) {
+function IdentifierStep({
+  defaultValue,
+  onSend,
+}: {
+  defaultValue: string;
+  onSend: (identifier: string) => Promise<void>;
+}) {
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -73,31 +84,33 @@ function EmailStep({ defaultEmail, onSend }: { defaultEmail: string; onSend: (em
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schemas.forgotPassword),
-    defaultValues: { email: defaultEmail },
+    defaultValues: { identifier: defaultValue },
   });
 
-  const submit = handleSubmit(async ({ email }) => {
+  const submit = handleSubmit(async ({ identifier }) => {
     setFormError(null);
     try {
-      await onSend(email);
+      await onSend(tidy(identifier));
     } catch (e) {
-      setFormError(applyApiErrors(e, setError, ["email"]));
+      setFormError(applyApiErrors(e, setError, ["identifier"]));
     }
   });
 
   return (
     <>
-      <AuthHeading title="Forgot your password?" subtitle="We'll email you a 6-digit code to set a new one." />
+      <AuthHeading
+        title="Forgot your password?"
+        subtitle="Enter your phone number and we'll text you a 6-digit code. If your email is verified, you can use it instead."
+      />
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={formError} />
         <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          placeholder="you@company.com"
+          label="Phone or verified email"
+          autoComplete="username"
+          placeholder="01712345678"
           required
-          error={errors.email?.message}
-          {...register("email")}
+          error={errors.identifier?.message}
+          {...register("identifier")}
         />
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
           Send code
@@ -109,13 +122,13 @@ function EmailStep({ defaultEmail, onSend }: { defaultEmail: string; onSend: (em
 
 interface ResetProps {
   role: Role;
-  email: string;
+  identifier: string;
   /** Seconds until another code may be requested. */
   cooldown: number;
   onResend: () => Promise<void>;
 }
 
-function ResetStep({ role, email, cooldown, onResend }: ResetProps) {
+function ResetStep({ role, identifier, cooldown, onResend }: ResetProps) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
@@ -133,7 +146,7 @@ function ResetStep({ role, email, cooldown, onResend }: ResetProps) {
   const submit = handleSubmit(async ({ code, new_password }) => {
     setFormError(null);
     try {
-      await authApi.resetPassword(role, { email, code, new_password });
+      await authApi.resetPassword(role, { identifier, code, new_password });
       toast.success("Password updated. Sign in with your new password.");
       router.replace(ROLE_LOGIN[role]);
     } catch (e) {
@@ -154,7 +167,10 @@ function ResetStep({ role, email, cooldown, onResend }: ResetProps) {
 
   return (
     <>
-      <AuthHeading title="Set a new password" subtitle={`Enter the code sent to ${email}. It expires in 10 minutes.`} />
+      <AuthHeading
+        title="Set a new password"
+        subtitle={`Enter the code we sent ${isEmail(identifier) ? "by email" : "by SMS"} to ${identifier}. It expires in 10 minutes.`}
+      />
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={formError} />
         <Controller
