@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { CSSProperties } from "react";
@@ -9,19 +9,23 @@ import { getSite } from "@/lib/server/site";
 import { contrastOn } from "@/lib/utils/format";
 import "./globals.css";
 
-const inter = Inter({
+// Self-hosted (variable, latin): the build and the first paint never depend on Google Fonts being reachable.
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
-const outfit = Outfit({
+const outfit = localFont({
+  src: "./fonts/outfit-latin-wght-normal.woff2",
   variable: "--font-outfit",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
-const mono = JetBrains_Mono({
+const mono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-mono-face",
-  subsets: ["latin"],
+  weight: "100 800",
   display: "swap",
 });
 
