@@ -280,7 +280,7 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
             </Button>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        <main id="main" className="w-full min-w-0 px-4 py-6 sm:px-6 lg:py-8">
           {/* Keyed so that every page plays its entrance. */}
           <div key={pathname} className="animate-fade-up [animation-fill-mode:backwards]">
             {children}

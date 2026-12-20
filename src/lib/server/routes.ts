@@ -13,6 +13,8 @@ export interface RouteRule {
   /** A successful response carries JWTs that are moved into httpOnly cookies. */
   issues?: Role;
   logout?: boolean;
+  /** Query parameters passed on to the API; any other is dropped. */
+  query?: readonly string[];
 }
 
 const rule = (
@@ -84,6 +86,8 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "approve-customer-deposit/\\d{1,18}"),
   owner("POST", "reject-customer-deposit/\\d{1,18}"),
   owner("GET", "get-discount"),
+  owner("GET", "list-customer-vms"),
+  rule("GET", "provider/get-sales-report", "provider", { role: "provider", query: ["start", "end"] }),
   owner("GET", "list-packages"),
   owner("POST", "enable-package"),
   owner("POST", "update-package/\\d{1,18}"),
@@ -98,6 +102,8 @@ export const ROUTES: RouteRule[] = [
   customer("GET", "list-os-images"),
   customer("GET", "list-vms"),
   customer("GET", "get-vm/\\d{1,18}"),
+  customer("GET", "get-vm-status/\\d{1,18}"),
+  customer("POST", "cancel-vm/\\d{1,18}"),
   customer("POST", "deploy-vm"),
   customer("GET", "get-vm-password/\\d{1,18}"),
   customer("POST", "reset-vm-password/\\d{1,18}"),

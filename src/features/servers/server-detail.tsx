@@ -99,7 +99,9 @@ export function ServerDetail() {
               ? "bg-success"
               : status === "suspended" || status === "failed"
                 ? "bg-danger"
-                : "bg-brand-gradient",
+                : status === "cancelled"
+                  ? "bg-line"
+                  : "bg-brand-gradient",
             isSettingUp(status) && "animate-pulse",
           )}
         />
@@ -211,7 +213,7 @@ export function ServerDetail() {
                   </span>
                 </Row>
                 <Row label="Billing cycle">{CYCLE_LABEL[server.cycle] ?? server.cycle}</Row>
-                {status !== "failed" && (
+                {status !== "failed" && status !== "cancelled" && (
                   <Row label={status === "suspended" ? "Renewal was due" : "Next renewal"}>
                     <span className="block">{formatDate(server.next_due_at, false)}</span>
                     <span className="inline-flex items-center gap-1 text-xs font-normal text-muted">

@@ -20,12 +20,13 @@ import type { ServerStatus, VirtualMachine } from "@/types/api";
 import { DeployDialog } from "./deploy-dialog";
 import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, SpecChips, STATUS } from "./parts";
 
-type Show = "all" | "running" | "setting-up" | "attention";
+type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
 
 const GROUP: Record<Exclude<Show, "all">, (status: ServerStatus) => boolean> = {
   running: (s) => s === "active",
   "setting-up": isSettingUp,
   attention: (s) => s === "suspended" || s === "failed",
+  cancelled: (s) => s === "cancelled",
 };
 
 function ServerCard({ server }: { server: VirtualMachine }) {
@@ -35,7 +36,9 @@ function ServerCard({ server }: { server: VirtualMachine }) {
       ? "bg-success"
       : status === "suspended" || status === "failed"
         ? "bg-danger"
-        : "bg-brand-gradient";
+        : status === "cancelled"
+          ? "bg-line"
+          : "bg-brand-gradient";
 
   return (
     <article
@@ -98,7 +101,11 @@ function ServerCard({ server }: { server: VirtualMachine }) {
           {status !== "failed" && (
             <p className="flex items-center gap-1 text-xs text-muted">
               <CalendarClock className="size-3" aria-hidden />
-              {isSettingUp(status) ? "Billing starts now" : `Renews ${dueIn(server.next_due_at)}`}
+              {status === "cancelled"
+                ? "Will not renew"
+                : isSettingUp(status)
+                  ? "Billing starts now"
+                  : `Renews ${dueIn(server.next_due_at)}`}
             </p>
           )}
         </div>
@@ -205,6 +212,9 @@ export function ServersView() {
               { value: "running", label: "Running", count: count("running") },
               { value: "setting-up", label: "Setting up", count: count("setting-up") },
               { value: "attention", label: "Needs attention", count: count("attention") },
+              ...(count("cancelled")
+                ? [{ value: "cancelled" as const, label: "Cancelled", count: count("cancelled") }]
+                : []),
             ]}
           />
           {visible.length ? (

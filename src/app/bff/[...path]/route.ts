@@ -30,6 +30,8 @@ async function handle(req: NextRequest, ctx: RouteContext<"/bff/[...path]">) {
   if (req.method !== "GET" && !csrfOk(req)) return fail(403, "Cross-site request blocked.", "csrf");
 
   const ip = clientIp(req);
+  // Only endpoints that document query parameters get them (see `query` in the route rules).
+  const query = rule.query ? sanitizeQuery(req.nextUrl.searchParams, rule.query) : "";
   // Without a client IP everyone shares one bucket, so it has to be far roomier.
   const limit = rule.sensitive
     ? rateLimit(`auth:${ip ?? "all"}`, ip ? 20 : 300, 60_000)
@@ -65,7 +67,7 @@ async function handle(req: NextRequest, ctx: RouteContext<"/bff/[...path]">) {
 
   const apiDomain = apiHost(rule.audience, requestHost(req.headers));
   const call = (token: string | undefined) =>
-    upstreamFetch(apiDomain, `/api/${path}`, {
+    upstreamFetch(apiDomain, `/api/${path}${query}`, {
       method: req.method,
       headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers,
       body: body?.byteLength ? body : undefined,
@@ -121,6 +123,17 @@ async function renew(role: Role, apiDomain: string, refresh: string, client: Rec
   } | null;
   if (!res.ok || !payload?.data?.access) throw new Error(`Token refresh failed with ${res.status}`);
   return payload.data.access;
+}
+
+/** Keeps only the documented parameters, so nothing else can be smuggled to the API. */
+function sanitizeQuery(params: URLSearchParams, allowed: readonly string[]) {
+  const out = new URLSearchParams();
+  for (const name of allowed) {
+    const value = params.get(name);
+    if (value && value.length <= 40) out.set(name, value);
+  }
+  const text = out.toString();
+  return text ? `?${text}` : "";
 }
 
 /** Turns the API's answer into what the browser is allowed to see. */

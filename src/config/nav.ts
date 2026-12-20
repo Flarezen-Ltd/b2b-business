@@ -1,4 +1,14 @@
-import { Building2, Globe2, LayoutDashboard, Package, Server, UserCog, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  Globe2,
+  LayoutDashboard,
+  Package,
+  Server,
+  TrendingUp,
+  UserCog,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import type { Role } from "@/lib/auth/roles";
 
 export interface NavItem {
@@ -23,6 +33,8 @@ export const NAV: Record<Role, NavItem[]> = {
       countsDeposits: true,
     },
     { href: "/provider/packages", label: "Packages", icon: Package, needsActiveCompany: true },
+    { href: "/provider/servers", label: "Customer servers", icon: Server, needsActiveCompany: true },
+    { href: "/provider/sales", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
     {
       href: "/provider/brand",
       label: "Brand & domain",

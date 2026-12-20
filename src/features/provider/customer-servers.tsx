@@ -1,0 +1,259 @@
+"use client";
+
+import { AlertTriangle, CalendarClock, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/chips";
+import { CopyButton } from "@/components/ui/copy-button";
+import { TextField } from "@/components/ui/fields";
+import { Skeleton } from "@/components/ui/spinner";
+import { StatTile } from "@/components/ui/stat-tile";
+import { EmptyState, ErrorState } from "@/components/ui/states";
+import { useCustomerServers } from "@/hooks/queries";
+import { CYCLE_UNIT } from "@/features/packages/parts";
+import { dueIn, isSettingUp, OsIcon, ServerStatusBadge } from "@/features/servers/parts";
+import { cn } from "@/lib/utils/cn";
+import { formatDate } from "@/lib/utils/format";
+import { formatPrice, toFine } from "@/lib/utils/money";
+import type { CustomerVm, ServerStatus } from "@/types/api";
+import { ActiveGate } from "./active-gate";
+
+type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
+
+const GROUP: Record<Exclude<Show, "all">, (status: ServerStatus) => boolean> = {
+  running: (s) => s === "active",
+  "setting-up": isSettingUp,
+  attention: (s) => s === "suspended" || s === "failed",
+  cancelled: (s) => s === "cancelled",
+};
+
+function Margin({ server }: { server: CustomerVm }) {
+  const margin = toFine(server.price) - toFine(server.cost);
+  return (
+    <span
+      className={cn(
+        "text-xs font-semibold tabular-nums",
+        margin < 0 ? "text-danger" : margin > 0 ? "text-success" : "text-muted",
+      )}
+      title="What the customer pays minus what you pay MetroVPS, per cycle"
+    >
+      {formatPrice(margin, { signed: true })}
+    </span>
+  );
+}
+
+function Row({ server }: { server: CustomerVm }) {
+  const { status } = server;
+  return (
+    <tr className="border-t border-line transition-colors hover:bg-surface-2/40">
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <OsIcon src={server.os_icon} label={server.os_label} className="size-10" />
+          <div className="min-w-0">
+            <p className="break-all font-medium leading-tight">{server.hostname}</p>
+            <p className="truncate text-xs text-muted">
+              {server.name} · {server.vcpu} vCPU · {server.memory_gb} GB · {server.storage_gb} GB
+            </p>
+          </div>
+        </div>
+      </td>
+      <td className="px-4 py-3.5">
+        <p className="font-medium leading-tight">{server.customer.full_name}</p>
+        <a
+          href={`mailto:${server.customer.email}`}
+          className="break-all text-xs text-muted transition-colors hover:text-brand-ink"
+        >
+          {server.customer.email}
+        </a>
+      </td>
+      <td className="px-4 py-3.5">
+        <ServerStatusBadge status={status} />
+      </td>
+      <td className="px-4 py-3.5">
+        {server.ip_address ? (
+          <span className="inline-flex items-center gap-1">
+            <span className="font-mono text-xs">{server.ip_address}</span>
+            <CopyButton value={server.ip_address} label="IP address" />
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        )}
+      </td>
+      <td className="px-4 py-3.5 text-right tabular-nums">
+        <p className="font-semibold">
+          {formatPrice(toFine(server.price))}
+          <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[server.cycle]}</span>
+        </p>
+        <p className="text-xs text-muted">Cost {formatPrice(toFine(server.cost))}</p>
+        <Margin server={server} />
+      </td>
+      <td className="px-4 py-3.5 text-right text-xs">
+        {status === "cancelled" || status === "failed" ? (
+          <span className="text-muted">—</span>
+        ) : (
+          <>
+            <p className="font-medium">{formatDate(server.next_due_at, false)}</p>
+            <p className="inline-flex items-center gap-1 text-muted">
+              <CalendarClock className="size-3" aria-hidden /> {dueIn(server.next_due_at)}
+            </p>
+          </>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function Body() {
+  const servers = useCustomerServers();
+  const [show, setShow] = useState<Show>("all");
+  const [search, setSearch] = useState("");
+  const items = useMemo(() => servers.data ?? [], [servers.data]);
+
+  const stats = useMemo(
+    () => ({
+      running: items.filter((s) => s.status === "active").length,
+      customers: new Set(items.map((s) => s.customer.id)).size,
+      attention: items.filter((s) => GROUP.attention(s.status)).length,
+    }),
+    [items],
+  );
+
+  if (servers.isPending) {
+    return (
+      <div className="space-y-5" aria-busy="true" aria-label="Loading servers">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-36" />
+          ))}
+        </div>
+        <Skeleton className="h-80" />
+      </div>
+    );
+  }
+  if (!servers.data) {
+    return (
+      <Card>
+        <ErrorState error={servers.error} onRetry={() => servers.refetch()} />
+      </Card>
+    );
+  }
+  if (!items.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={ServerIcon}
+          title="No customer servers yet"
+          description="When your customers deploy servers from your portal, they show up here with what you earn on each."
+        />
+      </Card>
+    );
+  }
+
+  const count = (key: Show) => (key === "all" ? items.length : items.filter((s) => GROUP[key](s.status)).length);
+  const query = search.trim().toLowerCase();
+  const visible = items.filter(
+    (s) =>
+      (show === "all" || GROUP[show](s.status)) &&
+      (!query ||
+        `${s.hostname} ${s.name} ${s.ip_address ?? ""} ${s.customer.full_name} ${s.customer.email}`
+          .toLowerCase()
+          .includes(query)),
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 stagger sm:gap-4 xl:grid-cols-4">
+        <StatTile icon={ServerIcon} label="Servers" value={String(items.length)} hint="Ordered by your customers" />
+        <StatTile icon={Zap} label="Running" value={String(stats.running)} hint="Online right now" tone="success" />
+        <StatTile icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
+        <StatTile
+          icon={AlertTriangle}
+          label="Needs attention"
+          value={String(stats.attention)}
+          hint={stats.attention ? "Suspended or failed" : "All good"}
+          tone={stats.attention ? "danger" : "neutral"}
+        />
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Chips
+            label="Filter by state"
+            value={show}
+            onChange={setShow}
+            options={[
+              { value: "all", label: "All", count: count("all") },
+              { value: "running", label: "Running", count: count("running") },
+              { value: "setting-up", label: "Setting up", count: count("setting-up") },
+              { value: "attention", label: "Needs attention", count: count("attention") },
+              { value: "cancelled", label: "Cancelled", count: count("cancelled") },
+            ]}
+          />
+          <div className="relative lg:w-72">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            />
+            <TextField
+              type="search"
+              aria-label="Search servers"
+              placeholder="Hostname, customer or IP"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-10 pl-9"
+            />
+          </div>
+        </div>
+        {visible.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[56rem] text-left text-sm">
+              <caption className="sr-only">Servers ordered by your customers, newest first</caption>
+              <thead className="text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Server
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Customer
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    IP address
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Price · cost · margin
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Renewal
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="stagger">
+                {visible.map((server) => (
+                  <Row key={server.id} server={server} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState icon={Search} title="Nothing matches" description="Try another filter or search." />
+        )}
+      </Card>
+      {servers.isError && (
+        <p role="alert" className="text-center text-xs text-danger">
+          We couldn&apos;t refresh this list. Showing what we had.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function CustomerServers() {
+  return (
+    <ActiveGate title="Customer servers" description="Every server your customers ordered, and what you earn on each.">
+      <Body />
+    </ActiveGate>
+  );
+}
