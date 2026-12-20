@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -60,6 +61,8 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
         setRemovePicture(false);
         reset({ full_name: updated.full_name, phone: updated.phone ?? "" }, { keepDirtyValues: false });
         qc.setQueryData(qk.me(role), updated);
+        if (!updated.phone_verified_at)
+          toast.info("Verify your new phone number below, or you can't sign in next time.");
       },
       onError: (e) => {
         setPictureError(e instanceof ApiError ? e.fieldErrors.avatar : undefined);
@@ -109,10 +112,12 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
             {...register("full_name")}
           />
           <TextField
-            label="Phone (optional)"
+            label="Phone"
             type="tel"
             autoComplete="tel"
             placeholder="01712345678"
+            hint="Required. If you change it, you verify the new number before your next sign-in."
+            required
             error={errors.phone?.message}
             {...register("phone")}
           />

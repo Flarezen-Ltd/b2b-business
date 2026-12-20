@@ -31,12 +31,12 @@ export function RegisterForm({ role }: { role: Role }) {
     defaultValues: { full_name: "", email: "", phone: "", password: "" },
   });
 
-  const submit = handleSubmit(async ({ phone, ...values }) => {
+  const submit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await authApi.register(role, { ...values, ...(phone ? { phone } : {}) });
-      toast.success("We've emailed you a verification code.");
-      setSentTo(values.email);
+      await authApi.register(role, values);
+      toast.success("We've sent a verification code by SMS.");
+      setSentTo(values.phone);
     } catch (e) {
       setFormError(applyApiErrors(e, setError, FIELDS));
     }
@@ -44,7 +44,7 @@ export function RegisterForm({ role }: { role: Role }) {
 
   // The form state lives above this branch, so "Back" keeps what was typed.
   if (sentTo)
-    return <VerifyStep role={role} email={sentTo} onVerified={() => enter()} onBack={() => setSentTo(null)} />;
+    return <VerifyStep role={role} phone={sentTo} onVerified={() => enter()} onBack={() => setSentTo(null)} />;
 
   return (
     <>
@@ -66,21 +66,24 @@ export function RegisterForm({ role }: { role: Role }) {
           {...register("full_name")}
         />
         <TextField
+          label="Phone"
+          type="tel"
+          autoComplete="tel"
+          placeholder="01712345678"
+          hint="We send a verification code to this number by SMS."
+          required
+          error={errors.phone?.message}
+          {...register("phone")}
+        />
+        <TextField
           label="Email"
           type="email"
           autoComplete="email"
           placeholder="you@company.com"
+          hint="Used for notices. You can verify it later from your profile."
           required
           error={errors.email?.message}
           {...register("email")}
-        />
-        <TextField
-          label="Phone (optional)"
-          type="tel"
-          autoComplete="tel"
-          placeholder="01712345678"
-          error={errors.phone?.message}
-          {...register("phone")}
         />
         <PasswordField
           label="Password"

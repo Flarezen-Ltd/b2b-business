@@ -9,12 +9,15 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { useBrandSettings, useCompany } from "@/hooks/queries";
 import { BrandingCard } from "./branding-card";
 import { DomainCard } from "./domain-card";
+import { PortalCard } from "./portal-card";
 
 export function BrandView() {
   const company = useCompany();
   const active = company.data?.status === "active";
   const brand = useBrandSettings(active);
-  const header = <PageHeader title="Brand & domain" description="Make the customer portal yours." />;
+  const header = (
+    <PageHeader title="Brand & domain" description="Your portal address, your own domain and your branding." />
+  );
 
   if (company.isPending) return <PageSkeleton />;
   if (company.isError) return <ErrorState error={company.error} onRetry={() => company.refetch()} />;
@@ -42,8 +45,18 @@ export function BrandView() {
     <>
       {header}
       <div className="space-y-5 stagger">
+        {(brand.data.slug !== undefined || brand.data.slug_host !== undefined) && (
+          <PortalCard
+            slug={brand.data.slug ?? null}
+            slugHost={brand.data.slug_host ?? null}
+            domain={brand.data.domain}
+          />
+        )}
         <DomainCard domain={brand.data.domain} />
-        <BrandingCard branding={brand.data.branding ?? {}} hostname={brand.data.domain?.hostname} />
+        <BrandingCard
+          branding={brand.data.branding ?? {}}
+          hostname={brand.data.domain?.hostname ?? brand.data.slug_host ?? undefined}
+        />
       </div>
     </>
   );

@@ -4,13 +4,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly fieldErrors: FieldErrors;
+  /** The `errors` object as the API sent it, for values that are not messages (e.g. a null phone). */
+  readonly details: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string, fieldErrors: FieldErrors = {}) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    fieldErrors: FieldErrors = {},
+    details: Record<string, unknown> = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.details = details;
   }
 }
 
@@ -33,8 +42,10 @@ export function parseApiError(status: number, payload: unknown): ApiError {
   };
   const fieldErrors: FieldErrors = {};
   let code: string | undefined;
+  let details: Record<string, unknown> = {};
 
   if (body.errors && typeof body.errors === "object") {
+    details = body.errors as Record<string, unknown>;
     for (const [key, value] of Object.entries(body.errors)) {
       if (key === "code" && typeof value === "string") code = value;
       else if (asText(value)) fieldErrors[key] = asText(value);
@@ -47,7 +58,7 @@ export function parseApiError(status: number, payload: unknown): ApiError {
   if (first && (!message || /^invalid input/i.test(message))) message = first;
   if (!message) message = GENERIC[status] ?? "Something went wrong. Please try again.";
 
-  return new ApiError(message, status, code, fieldErrors);
+  return new ApiError(message, status, code, fieldErrors, details);
 }
 
 export function errorMessage(err: unknown): string {

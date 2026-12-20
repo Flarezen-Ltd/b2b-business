@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieName, cookiesSecure } from "@/lib/auth/cookies";
 import type { Role } from "@/lib/auth/roles";
+import { portalRedirect } from "@/lib/server/portal-redirect";
+import { requestHost } from "@/lib/server/upstream";
 
 const PROTECTED = /^\/(provider|customer)\/(?!login$|register$|forgot-password$).+/;
 
@@ -22,8 +24,20 @@ function csp(nonce: string): string {
   ].join("; ");
 }
 
-export function proxy(request: NextRequest) {
+/** The same page on the portal's own domain. */
+function customDomainUrl(request: NextRequest, target: string) {
   const { pathname, search } = request.nextUrl;
+  const local = /\.localhost$/i.test(target);
+  const port = local ? (/:(\d+)$/.exec(requestHost(request.headers))?.[1] ?? "") : "";
+  return `${local ? "http" : "https"}://${target}${port ? `:${port}` : ""}${pathname}${search}`;
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
+  // A portal's free `{slug}` address hands over to its custom domain once that is verified.
+  const target = await portalRedirect(requestHost(request.headers));
+  if (target) return NextResponse.redirect(customDomainUrl(request, target), 308);
 
   // Optimistic gate only: real authorisation always happens at the API.
   const match = pathname.match(PROTECTED);

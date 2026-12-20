@@ -78,8 +78,8 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
   return (
     <Card>
       <CardHeader
-        title="Portal domain"
-        description="The address your customers will visit."
+        title="Custom domain"
+        description="Optional. Once verified, your free portal address sends visitors here."
         action={domain && <StatusBadge status={domain.status} />}
       />
       <CardBody className="space-y-5">
@@ -156,7 +156,7 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
         onClose={() => setPendingHost(null)}
         onConfirm={() => pendingHost && save.mutate(pendingHost)}
         title="Change your portal domain?"
-        description={`You'll need new DNS records for ${pendingHost}, and the portal won't work until it's verified again.`}
+        description={`You'll need new DNS records for ${pendingHost}, and visitors won't be sent to it until it's verified again. Your free portal address keeps working meanwhile.`}
         confirmLabel="Change domain"
         loading={save.isPending}
       />

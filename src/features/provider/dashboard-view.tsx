@@ -14,20 +14,9 @@ import { useBrandSettings, useCompany, useDocuments, useMe } from "@/hooks/queri
 import { cn } from "@/lib/utils/cn";
 import { STAGE_INFO } from "@/lib/utils/company";
 import { greeting } from "@/lib/utils/greeting";
+import { portalUrl } from "@/lib/utils/portal";
 import { PackagesPrompt } from "@/features/packages/packages-prompt";
 import { WalletStrip } from "@/features/wallet/wallet-strip";
-
-/**
- * A `*.localhost` portal (development) is served on the same port as this console. A real domain is
- * served by the reverse proxy over https, so it takes no port.
- */
-function portalUrl(hostname: string) {
-  if (/(^|\.)localhost$/i.test(hostname)) {
-    const { port } = window.location;
-    return `http://${hostname}${port ? `:${port}` : ""}`;
-  }
-  return `https://${hostname}`;
-}
 
 export function ProviderDashboard() {
   const { data: user } = useMe("provider");
@@ -43,7 +32,9 @@ export function ProviderDashboard() {
   const domain = brand.data?.domain;
   const branding = brand.data?.branding;
   const submitted = stage === "review" || stage === "active" || stage === "suspended";
-  const live = stage === "active" && domain?.status === "verified";
+  // The free `{slug}` address works as soon as the company is active; a verified domain replaces it.
+  const portalHost = domain?.status === "verified" ? domain.hostname : (brand.data?.slug_host ?? null);
+  const live = stage === "active" && Boolean(portalHost);
 
   const company_ = "/provider/company";
   const brand_ = "/provider/brand";
@@ -118,12 +109,12 @@ export function ProviderDashboard() {
         </h1>
         <p className="mt-2 max-w-xl break-words text-sm text-muted">
           {live
-            ? `Customers can sign up at ${domain.hostname}.`
+            ? `Customers can sign up at ${portalHost}.`
             : (info?.text ?? "Create your company to begin verification.")}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {live ? (
-            <ButtonLink href={portalUrl(domain.hostname)} target="_blank" rel="noopener noreferrer" prefetch={false}>
+            <ButtonLink href={portalUrl(portalHost!)} target="_blank" rel="noopener noreferrer" prefetch={false}>
               Open portal <ArrowRight className="size-4" />
             </ButtonLink>
           ) : (

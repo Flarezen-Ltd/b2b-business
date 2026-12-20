@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Mail, Phone, UserRound } from "lucide-react";
+import { BadgeCheck, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -13,15 +13,21 @@ export function ProfileCard({ role }: { role: Role }) {
   const { data: user } = useMe(role);
   if (!user) return <Skeleton className="h-64 rounded-2xl" />;
 
-  const verified = Boolean(user.email_verified_at);
+  // Signing in goes by the phone, so that is what "verified" means for the account.
+  const verified = Boolean(user.phone_verified_at);
   const rows = [
     { icon: UserRound, label: "Full name", value: user.full_name },
     { icon: Mail, label: "Email", value: user.email },
     { icon: Phone, label: "Phone", value: user.phone || "Not provided" },
     {
+      icon: ShieldCheck,
+      label: "Phone verified",
+      value: user.phone_verified_at ? formatDate(user.phone_verified_at) : "Not verified",
+    },
+    {
       icon: BadgeCheck,
       label: "Email verified",
-      value: verified ? formatDate(user.email_verified_at) : "Not verified",
+      value: user.email_verified_at ? formatDate(user.email_verified_at) : "Not verified",
     },
   ];
 
@@ -31,7 +37,7 @@ export function ProfileCard({ role }: { role: Role }) {
         title="Your details"
         description={
           <Link href={`/${role}/account`} className="font-semibold text-brand-ink hover:underline">
-            Edit profile
+            {verified ? "Edit profile" : "Verify your phone"}
           </Link>
         }
         action={
