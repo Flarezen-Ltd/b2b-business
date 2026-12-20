@@ -143,7 +143,18 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
               </button>
             ))}
           </div>
-          <FileField label="Logo" rule={FILE_RULES.logo} file={logo} error={logoError} onChange={setLogo} />
+          <FileField
+            label="Logo"
+            rule={FILE_RULES.logo}
+            file={logo}
+            error={logoError}
+            onChange={setLogo}
+            guide={[
+              "Wide logo, ratio 7.5 : 1 (e.g. 1500 × 200 px)",
+              "At least 900 × 120 px · transparent background",
+              "Crop tight: no empty margin around the artwork",
+            ]}
+          />
           <Button type="submit" className="w-full" loading={save.isPending} disabled={!isDirty && !logo}>
             Save branding
           </Button>
