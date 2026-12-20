@@ -68,9 +68,6 @@ const packageSettings = z
   });
 
 const HOSTNAME_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
-const SSH_PUBLIC_KEY =
-  /^(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+={0,3}(?: \S.*)?$/;
-
 /** What a customer types when they deploy a server. The plan, cycle and OS are picked, not typed. */
 const deployServer = z.object({
   hostname: z
@@ -81,14 +78,6 @@ const deployServer = z.object({
     .refine(
       (v) => v.split(".").every((label) => HOSTNAME_LABEL.test(label)),
       "Use letters, numbers and hyphens, with dots between parts, like web1.example.com",
-    ),
-  ssh_key: z
-    .string()
-    .trim()
-    .max(8192, "That key is too long")
-    .refine(
-      (v) => v === "" || SSH_PUBLIC_KEY.test(v),
-      "Paste a single public key, starting with ssh-ed25519 or ssh-rsa",
     ),
 });
 

@@ -159,7 +159,7 @@ export interface OsImage {
   icon: string;
 }
 
-export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed";
+export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
 
 export interface VirtualMachine {
   id: number;
@@ -189,8 +189,70 @@ export interface DeployInput {
   cycle: "monthly" | "yearly";
   hostname: string;
   os_image: number;
-  ssh_key?: string;
 }
+
+/** The login of a server. Fetched live each time and never kept anywhere but memory. */
+export interface VmCredentials {
+  username: string;
+  password: string;
+}
+
+/** Read live from the hypervisor, so it can be slow or fail. */
+export interface VmStatus {
+  is_running: boolean;
+  /** True while another action is in progress. */
+  is_busy: boolean;
+  os_name: string | null;
+  os_kernel: string | null;
+  additional_ipv4: string[];
+  nat_ip: string | null;
+}
+
+/** A server as its reseller sees it: with what they paid for it and who owns it. */
+export interface CustomerVm extends VirtualMachine {
+  /** What the reseller pays MetroVPS for the current cycle. */
+  cost: string;
+  customer: { id: number; full_name: string; email: string };
+}
+
+export interface SalesTotals {
+  sales: number;
+  revenue: string;
+  total_cost: string;
+  profit: string;
+}
+
+export interface SalesPlan {
+  plan_id: number;
+  plan: string;
+  orders: number;
+  renewals: number;
+  revenue: string;
+  total_cost: string;
+  profit: string;
+}
+
+export interface SalesOrder {
+  vm_id: number;
+  hostname: string;
+  plan: string;
+  status: ServerStatus;
+  customer_name: string;
+  customer_email: string;
+  payments: number;
+  last_charged_at: string;
+  revenue: string;
+  total_cost: string;
+  profit: string;
+}
+
+export interface SalesReport {
+  totals: SalesTotals;
+  plans: SalesPlan[];
+  orders: SalesOrder[];
+}
+
+export type PowerAction = "boot" | "shutdown" | "restart";
 
 export interface ResellerPackage extends CyclePrices {
   package_id: number;

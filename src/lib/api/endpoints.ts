@@ -5,6 +5,7 @@ import type {
   Company,
   CompanyDocument,
   CustomerDeposit,
+  CustomerVm,
   CustomerPackage,
   CyclePrices,
   Deposit,
@@ -16,8 +17,12 @@ import type {
   DomainCheck,
   OsImage,
   ResellerPackage,
+  SalesReport,
+  PowerAction,
   User,
   VirtualMachine,
+  VmCredentials,
+  VmStatus,
   WalletBalance,
   WalletTransaction,
 } from "@/types/api";
@@ -94,6 +99,24 @@ export const serverApi = {
   get: (id: number) => request<VirtualMachine>(`reseller/get-vm/${id}`),
   osImages: () => request<OsImage[]>("reseller/list-os-images"),
   deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
+  credentials: (id: number) => request<VmCredentials>(`reseller/get-vm-password/${id}`),
+  resetPassword: (id: number) => post<VmCredentials>(`reseller/reset-vm-password/${id}`),
+  power: (id: number, action: PowerAction) => post<null>(`reseller/power-vm/${id}`, { action }),
+  rebuild: (id: number, body: { os_image: number; hostname?: string }) =>
+    post<VirtualMachine>(`reseller/rebuild-vm/${id}`, body),
+  status: (id: number) => request<VmStatus>(`reseller/get-vm-status/${id}`),
+  cancel: (id: number) => post<VirtualMachine>(`reseller/cancel-vm/${id}`),
+};
+
+export const salesApi = {
+  customerServers: () => request<CustomerVm[]>("provider/list-customer-vms"),
+  report: (range: { start?: string; end?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (range.start) params.set("start", range.start);
+    if (range.end) params.set("end", range.end);
+    const query = params.toString();
+    return request<SalesReport>(`provider/get-sales-report${query ? `?${query}` : ""}`);
+  },
 };
 
 export const packageApi = {

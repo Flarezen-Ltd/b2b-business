@@ -289,7 +289,7 @@ export const PORTAL: LandingContent = {
     {
       icon: ServerCog,
       title: "Watch every server",
-      text: "See its status, IP address and next renewal, with live progress while it is set up.",
+      text: "See its status, IP and next renewal. Start, restart or shut it down, see its login, reset the password or rebuild it.",
     },
     { icon: Wallet, title: "Manage your wallet", text: "Add funds and follow the status of every deposit." },
     { icon: ReceiptText, title: "See your history", text: "Search your transactions and track your balance." },

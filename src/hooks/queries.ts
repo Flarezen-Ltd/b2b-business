@@ -1,7 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { authApi, brandApi, companyApi, packageApi, serverApi, walletApi } from "@/lib/api/endpoints";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { authApi, brandApi, companyApi, packageApi, salesApi, serverApi, walletApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 import type { Role } from "@/lib/auth/roles";
@@ -14,23 +16,54 @@ export const useMe = (role: Role) =>
     retry: false,
   });
 
-export const useCompany = (enabled = true) =>
-  useQuery({
+/** How often a pending decision is checked for. Only runs while the tab is visible. */
+const REVIEW_POLL_MS = 5_000;
+
+/** Everything the review outcome unlocks or changes on screen. */
+const AFTER_REVIEW: readonly (readonly unknown[])[] = [qk.documents, qk.brand, qk.catalog, ["wallet", "provider"]];
+
+export const useCompany = (enabled = true) => {
+  const qc = useQueryClient();
+  const query = useQuery({
     queryKey: qk.company,
     queryFn: companyApi.get,
     enabled,
-    // Pick up the reviewer's decision without a manual reload.
-    refetchInterval: (query) => (query.state.data?.stage === "review" ? 30_000 : false),
+    refetchOnWindowFocus: true,
+    // Waiting on the reviewer: pick the decision up by itself, without a page reload.
+    refetchInterval: (q) => {
+      const stage = q.state.data?.stage;
+      return stage === "documents" || stage === "review" ? REVIEW_POLL_MS : false;
+    },
   });
 
+  const status = query.data?.status;
+  const previous = useRef(status);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = status;
+    if (!before || before === status) return;
+    AFTER_REVIEW.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+    // Several components read this query; the id keeps it to one message.
+    if (status === "active")
+      toast.success("Your company was approved. Everything is unlocked.", { id: "company-status" });
+    else if (status === "suspended") toast.error("Your company was suspended.", { id: "company-status" });
+  }, [status, qc]);
+
+  return query;
+};
+
+/**
+ * While a document waits for its review, it is re-read every few seconds, so an approval or a
+ * rejection appears the moment it happens. File links are temporary signed URLs, so they never go stale.
+ */
 export const useDocuments = (enabled: boolean) =>
   useQuery({
     queryKey: qk.documents,
     queryFn: companyApi.documents,
     enabled,
-    // File links are temporary signed URLs, so don't let them go stale.
     staleTime: 0,
     refetchOnWindowFocus: true,
+    refetchInterval: (q) => (q.state.data?.some((d) => d.status === "pending") ? REVIEW_POLL_MS : false),
   });
 
 export const useDocumentTypes = (enabled: boolean) =>
@@ -103,3 +136,51 @@ export const useServer = (id: number) =>
 /** The list of operating systems rarely changes. */
 export const useOsImages = (enabled = true) =>
   useQuery({ queryKey: qk.osImages, queryFn: serverApi.osImages, enabled, staleTime: 10 * 60_000 });
+
+/**
+ * A server's login. It is fetched only when the customer asks (`refetch`), lives in memory alone
+ * (never in storage), and is dropped a few minutes after the page lets go of it.
+ */
+export const useServerCredentials = (id: number) =>
+  useQuery({
+    queryKey: qk.credentials(id),
+    queryFn: () => serverApi.credentials(id),
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: 2 * 60_000,
+    retry: false,
+  });
+
+/** Live state of a running server: slow and fallible, so it never blocks the page. */
+export const useVmStatus = (id: number, enabled: boolean) =>
+  useQuery({
+    queryKey: qk.vmStatus(id),
+    queryFn: () => serverApi.status(id),
+    enabled: enabled && id > 0,
+    retry: false,
+    staleTime: 5_000,
+    refetchOnWindowFocus: true,
+    // Faster while a power action is still working through.
+    refetchInterval: (query) => (query.state.data?.is_busy ? 3_000 : 20_000),
+  });
+
+export const useCustomerServers = (enabled = true) =>
+  useQuery({
+    queryKey: qk.customerServers,
+    queryFn: salesApi.customerServers,
+    enabled,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.some((s) => SETTING_UP.has(s.status)) ? SERVER_POLL.pending : SERVER_POLL.idle,
+  });
+
+export const useSalesReport = (range: { start?: string; end?: string }, enabled = true) =>
+  useQuery({
+    queryKey: qk.sales(range.start, range.end),
+    queryFn: () => salesApi.report(range),
+    enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    placeholderData: (previous) => previous,
+  });

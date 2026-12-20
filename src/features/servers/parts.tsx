@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- OS logos come from the provider's CDN */
-import { AlertTriangle, Check, Cpu, HardDrive, Loader2, MemoryStick, PauseCircle, Server, X } from "lucide-react";
+import { AlertTriangle, Ban, Check, Cpu, HardDrive, Loader2, MemoryStick, PauseCircle, Server, X } from "lucide-react";
 import { useState } from "react";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
@@ -29,6 +29,11 @@ export const STATUS: Record<ServerStatus, StatusInfo> = {
     text: "Your wallet did not cover the renewal. Add funds to bring it back.",
   },
   failed: { label: "Failed", tone: "danger", text: "We could not set this server up. Please contact support." },
+  cancelled: {
+    label: "Cancelled",
+    tone: "neutral",
+    text: "This server was cancelled. It is switched off and will not renew.",
+  },
 };
 
 export const isSettingUp = (status: ServerStatus) => status === "pending" || status === "provisioning";
@@ -49,6 +54,8 @@ export function ServerStatusBadge({ status }: { status: ServerStatus }) {
         <PauseCircle className="size-3" aria-hidden />
       ) : status === "failed" ? (
         <AlertTriangle className="size-3" aria-hidden />
+      ) : status === "cancelled" ? (
+        <Ban className="size-3" aria-hidden />
       ) : (
         <span className="size-1.5 rounded-full bg-current" aria-hidden />
       )}
@@ -105,7 +112,7 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
   const failed = status === "failed";
   // A suspended server was running once, so every step is behind it.
   const current = status === "pending" ? 0 : status === "provisioning" ? 1 : failed ? 1 : 2;
-  const done = status === "active" || status === "suspended";
+  const done = status === "active" || status === "suspended" || status === "cancelled";
 
   return (
     <ol className={cn("flex items-center", className)} aria-label="Setup progress">

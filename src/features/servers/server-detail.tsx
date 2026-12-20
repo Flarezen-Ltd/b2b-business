@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
+import { ServerActions } from "./server-actions";
 import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, STATUS } from "./parts";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -98,7 +99,9 @@ export function ServerDetail() {
               ? "bg-success"
               : status === "suspended" || status === "failed"
                 ? "bg-danger"
-                : "bg-brand-gradient",
+                : status === "cancelled"
+                  ? "bg-line"
+                  : "bg-brand-gradient",
             isSettingUp(status) && "animate-pulse",
           )}
         />
@@ -146,6 +149,8 @@ export function ServerDetail() {
           </CardBody>
         </Card>
       )}
+
+      <ServerActions server={server} />
 
       <div className="grid items-start gap-5 reveal lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
@@ -208,7 +213,7 @@ export function ServerDetail() {
                   </span>
                 </Row>
                 <Row label="Billing cycle">{CYCLE_LABEL[server.cycle] ?? server.cycle}</Row>
-                {status !== "failed" && (
+                {status !== "failed" && status !== "cancelled" && (
                   <Row label={status === "suspended" ? "Renewal was due" : "Next renewal"}>
                     <span className="block">{formatDate(server.next_due_at, false)}</span>
                     <span className="inline-flex items-center gap-1 text-xs font-normal text-muted">

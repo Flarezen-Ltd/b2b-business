@@ -355,10 +355,26 @@
       pointer;
     cursor: var(--cursor-arrow);
   }
-  html:not(.dark) :is(a[href], summary, select:enabled) {
+  /* Dark mode: the same cursors, inverted (white with a black outline). */
+  html.dark {
+    --cursor-arrow:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 2v17l4.5-4 3 7 3.5-1.5-3-6.8h6z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+        4 2,
+      default;
+    --cursor-text:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round'%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='black' stroke-width='4'/%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
+        12 12,
+      text;
+    --cursor-hand:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M8 3.5a1.75 1.75 0 0 1 3.5 0V10q1.5-1.2 3 .3q1.6-.9 2.8.7q2.2-.8 2.2 1.700V16c0 3.500-2.500 6-6 6h-1.500c-2.500 0-4-1-5.500-3.200L3.500 14.500c-.8-1.500 1-2.800 2.300-1.600L8 15z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+        10 2,
+      pointer;
+    cursor: var(--cursor-arrow);
+  }
+  html :is(a[href], summary, select:enabled) {
     cursor: var(--cursor-hand);
   }
-  html:not(.dark)
+  html
     :is(
       textarea,
       input:not(
@@ -384,9 +400,48 @@
   }
 }
 
-/* Unlayered so it wins over the cursor-pointer utility. */
-html:not(.dark) .cursor-pointer:not(:disabled) {
-  cursor: var(--cursor-hand);
+/*
+ * Everything a mouse can act on shows a hand, in both themes. Unlayered so it wins over the
+ * utilities and the base layer. `--cursor-hand` is only defined in light mode (a black hand with a
+ * white outline); dark mode falls back to the system pointer.
+ */
+:is(
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"])),
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  input:is(
+    [type="checkbox"],
+    [type="radio"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"],
+    [type="file"],
+    [type="color"],
+    [type="range"]
+  ),
+  .cursor-pointer
+):not(:disabled, [aria-disabled="true"]) {
+  cursor: var(--cursor-hand, pointer);
+}
+
+input[type="file"]::file-selector-button {
+  cursor: var(--cursor-hand, pointer);
+}
+
+/* Controls that can't be used right now say so. */
+:is(button, select, input, textarea, [role="button"], [role="tab"]):is(:disabled, [aria-disabled="true"]),
+label:has(:disabled) {
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

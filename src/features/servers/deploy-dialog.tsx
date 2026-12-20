@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, KeyRound, Rocket, Search, TriangleAlert, Wallet } from "lucide-react";
+import { Check, Rocket, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { Dialog } from "@/components/ui/dialog";
-import { FormError, TextareaField, TextField } from "@/components/ui/fields";
+import { FormError, TextField } from "@/components/ui/fields";
 import { Skeleton } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
@@ -25,7 +25,7 @@ import { formatMoney, formatPrice, toFine, toMinor } from "@/lib/utils/money";
 import { schemas, CYCLES } from "@/lib/validation";
 import type { CustomerPackage, DeployInput, OsImage } from "@/types/api";
 import { CYCLE_LABEL, CYCLE_UNIT, PROCESSOR_LABEL, REGION_LABEL, type Cycle } from "@/features/packages/parts";
-import { OsIcon } from "./parts";
+import { OsPicker } from "./os-picker";
 
 interface Props {
   open: boolean;
@@ -113,8 +113,6 @@ function DeployForm({
   const [picked, setPicked] = useState<number | null>(packageId ?? null);
   const [cyclePicked, setCyclePicked] = useState<Cycle>("monthly");
   const [osId, setOsId] = useState<number | null>(null);
-  const [family, setFamily] = useState("all");
-  const [search, setSearch] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ plan?: string; os?: string }>({});
 
@@ -130,13 +128,6 @@ function DeployForm({
   const currency = balance.data?.currency ?? "BDT";
   const short = have !== null && cost > have;
 
-  const families = useMemo(() => [...new Set((images.data ?? []).map((i) => i.family))].sort(), [images.data]);
-  const visibleImages = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return (images.data ?? []).filter(
-      (i) => (family === "all" || i.family === family) && (!q || i.label.toLowerCase().includes(q)),
-    );
-  }, [images.data, family, search]);
   const os: OsImage | undefined = images.data?.find((i) => i.value === osId);
 
   const {
@@ -146,7 +137,7 @@ function DeployForm({
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schemas.deployServer),
-    defaultValues: { hostname: "", ssh_key: "" },
+    defaultValues: { hostname: "" },
   });
 
   const ready = Boolean(plan && price !== null && images.data?.length && have !== null && !short);
@@ -162,7 +153,7 @@ function DeployForm({
       router.push(`/customer/servers/${server.id}`);
     },
     onError: (e) => {
-      const message = applyApiErrors(e, setError, ["hostname", "ssh_key"]);
+      const message = applyApiErrors(e, setError, ["hostname"]);
       const unsure = !(e instanceof ApiError) || e.status >= 500;
       setFormError(
         message && unsure
@@ -193,7 +184,6 @@ function DeployForm({
       cycle,
       hostname: values.hostname.trim().toLowerCase(),
       os_image: os.value,
-      ...(values.ssh_key ? { ssh_key: values.ssh_key } : {}),
     });
   });
 
@@ -301,75 +291,18 @@ function DeployForm({
       </Step>
 
       <Step n={2} title="Choose an operating system">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-48 flex-1 sm:max-w-xs">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-            />
-            <TextField
-              type="search"
-              aria-label="Search operating systems"
-              placeholder="Search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-10 pl-9"
-            />
-          </div>
-          {families.length > 1 && (
-            <Chips
-              label="Family"
-              value={family}
-              onChange={setFamily}
-              options={[{ value: "all", label: "All" }, ...families.map((f) => ({ value: f, label: f }))]}
-            />
-          )}
-        </div>
-        {visibleImages.length ? (
-          <div
-            role="radiogroup"
-            aria-label="Operating system"
-            className="grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
-          >
-            {visibleImages.map((image) => {
-              const selected = image.value === osId;
-              return (
-                <button
-                  key={image.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => {
-                    setOsId(image.value);
-                    setMissing((m) => ({ ...m, os: undefined }));
-                  }}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all",
-                    selected
-                      ? "border-brand-1 bg-brand-1/10"
-                      : "border-line hover:-translate-y-0.5 hover:border-brand-1/50",
-                  )}
-                >
-                  <OsIcon src={image.icon} label={image.family} className="size-10" />
-                  <span className="min-w-0 flex-1 text-sm leading-snug">{image.label}</span>
-                  {selected && <Check className="size-4 shrink-0 animate-pop text-brand-ink" />}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted">
-            No operating system matches your search.
-          </p>
-        )}
-        {missing.os && (
-          <p role="alert" className="text-xs text-danger">
-            {missing.os}
-          </p>
-        )}
+        <OsPicker
+          images={images.data ?? []}
+          value={osId}
+          error={missing.os}
+          onChange={(value) => {
+            setOsId(value);
+            setMissing((m) => ({ ...m, os: undefined }));
+          }}
+        />
       </Step>
 
-      <Step n={3} title="Name it and add a key">
+      <Step n={3} title="Name it">
         <TextField
           label="Hostname"
           placeholder="web1.example.com"
@@ -381,20 +314,6 @@ function DeployForm({
           error={errors.hostname?.message}
           {...register("hostname")}
         />
-        <TextareaField
-          label="SSH public key (optional)"
-          placeholder="ssh-ed25519 AAAA… you@laptop"
-          autoComplete="off"
-          spellCheck={false}
-          rows={3}
-          className="font-mono text-xs"
-          error={errors.ssh_key?.message}
-          hint="Installed on the server so you can log in without a password."
-          {...register("ssh_key")}
-        />
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <KeyRound className="size-3.5 shrink-0" aria-hidden /> Never paste a private key.
-        </p>
       </Step>
 
       <section
