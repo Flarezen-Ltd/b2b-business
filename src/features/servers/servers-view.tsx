@@ -57,7 +57,7 @@ function ServerRow({ server }: { server: VirtualMachine }) {
           <OsIcon src={server.os_icon} label={server.os_label} className="size-9" />
           <div className="min-w-0">
             <Link
-              href={`/customer/servers/${server.id}`}
+              href={`/servers/${server.id}`}
               className="font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
             >
               {server.hostname}

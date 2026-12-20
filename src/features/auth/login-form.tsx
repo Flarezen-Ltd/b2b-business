@@ -95,7 +95,7 @@ export function LoginForm({ role }: { role: Role }) {
           {...register("password")}
         />
         <div className="-mt-1 text-right">
-          <Link href={`/${role}/forgot-password`} className="text-sm font-medium text-primary hover:underline">
+          <Link href={`/forgot-password`} className="text-sm font-medium text-primary hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -105,7 +105,7 @@ export function LoginForm({ role }: { role: Role }) {
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         No account yet?{" "}
-        <Link href={`/${role}/register`} className="font-semibold text-primary hover:underline">
+        <Link href={`/register`} className="font-semibold text-primary hover:underline">
           Create one
         </Link>
       </p>

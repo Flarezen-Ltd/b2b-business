@@ -42,10 +42,10 @@ export function Landing() {
           </nav>
           <nav aria-label="Primary" className="flex shrink-0 items-center gap-2 justify-self-end">
             <ThemeToggle />
-            <ButtonLink href={`/${page.role}/login`} size="sm" variant="outline">
+            <ButtonLink href={`/login`} size="sm" variant="outline">
               Sign in
             </ButtonLink>
-            <ButtonLink href={`/${page.role}/register`} size="sm" className="hidden sm:inline-flex">
+            <ButtonLink href={`/register`} size="sm" className="hidden sm:inline-flex">
               {page.cta}
             </ButtonLink>
           </nav>
@@ -71,10 +71,10 @@ export function Landing() {
             </StaggerItem>
             <StaggerItem>
               <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <ButtonLink href={`/${page.role}/register`} size="lg">
+                <ButtonLink href={`/register`} size="lg">
                   {page.cta} <ArrowRight />
                 </ButtonLink>
-                <ButtonLink href={`/${page.role}/login`} size="lg" variant="outline">
+                <ButtonLink href={`/login`} size="lg" variant="outline">
                   I have an account
                 </ButtonLink>
               </div>
@@ -128,7 +128,7 @@ export function Landing() {
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{page.closing}</h2>
               <p className="mt-2 text-muted-foreground">{page.closingText}</p>
             </div>
-            <ButtonLink href={`/${page.role}/register`} size="lg" className="shrink-0">
+            <ButtonLink href={`/register`} size="lg" className="shrink-0">
               {page.cta} <ArrowRight />
             </ButtonLink>
           </Reveal>
@@ -146,7 +146,7 @@ export function Landing() {
                 {label}
               </a>
             ))}
-            <Link href={`/${page.role}/login`} className="hover:text-foreground">
+            <Link href={`/login`} className="hover:text-foreground">
               Sign in
             </Link>
           </nav>

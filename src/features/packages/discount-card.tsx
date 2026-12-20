@@ -49,7 +49,7 @@ export function DiscountCard() {
         <CardDescription>{`Based on ${formatMoney(toMinor(data.cumulative_deposit))} of approved deposits`}</CardDescription>
         <CardAction>
           {
-            <Link href="/provider/wallet?add=1" className="text-sm font-semibold text-primary hover:underline">
+            <Link href="/wallet?add=1" className="text-sm font-semibold text-primary hover:underline">
               Add funds
             </Link>
           }

@@ -10,7 +10,7 @@ export function PackagesPrompt() {
   if (!catalog.data?.length || catalog.data.some((p) => p.mine?.is_enabled)) return null;
   return (
     <Link
-      href="/provider/packages"
+      href="/packages"
       className="group mb-6 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:bg-primary/10"
     >
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">

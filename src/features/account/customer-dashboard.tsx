@@ -64,29 +64,17 @@ export function CustomerDashboard() {
       <WalletStrip role="customer" />
 
       <Stagger className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard href="/packages" icon={Package} label="Packages" value="Browse plans" hint="Specs and prices" />
         <StatCard
-          href="/customer/packages"
-          icon={Package}
-          label="Packages"
-          value="Browse plans"
-          hint="Specs and prices"
-        />
-        <StatCard
-          href="/customer/servers"
+          href="/servers"
           icon={Server}
           label="Servers"
           value={servers.data ? `${servers.data.filter((v) => v.status === "active").length} running` : "Your servers"}
           hint={servers.data ? `${servers.data.length} in total` : "Deploy and manage"}
         />
+        <StatCard href="/account" icon={UserCog} label="Profile" value="Edit details" hint="Name, phone and picture" />
         <StatCard
-          href="/customer/account"
-          icon={UserCog}
-          label="Profile"
-          value="Edit details"
-          hint="Name, phone and picture"
-        />
-        <StatCard
-          href="/customer/account"
+          href="/account"
           icon={ShieldCheck}
           label="Phone"
           value={!user ? null : user.phone_verified_at ? "Verified" : "Unverified"}

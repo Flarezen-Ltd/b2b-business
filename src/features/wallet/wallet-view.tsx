@@ -51,7 +51,7 @@ export function ProviderWallet(props: Omit<Props, "role">) {
             icon={Lock}
             title="Available after approval"
             description="Once your company is verified and active, you can add funds and approve customer deposits."
-            action={<ButtonLink href="/provider/company">Go to company</ButtonLink>}
+            action={<ButtonLink href="/company">Go to company</ButtonLink>}
           />
         </Card>
       </>

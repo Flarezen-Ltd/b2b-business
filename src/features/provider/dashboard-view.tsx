@@ -48,8 +48,8 @@ export function ProviderDashboard() {
   const portalHost = domain?.status === "verified" ? domain.hostname : (brand.data?.slug_host ?? null);
   const live = stage === "active" && Boolean(portalHost);
 
-  const company_ = "/provider/company";
-  const brand_ = "/provider/brand";
+  const company_ = "/company";
+  const brand_ = "/brand";
   const steps = [
     {
       icon: Building2,

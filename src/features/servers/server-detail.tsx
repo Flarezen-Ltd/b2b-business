@@ -46,7 +46,7 @@ export function ServerDetail() {
 
   const back = (
     <Link
-      href="/customer/servers"
+      href="/servers"
       className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
       <ArrowLeft className="size-4" /> All servers
@@ -62,7 +62,7 @@ export function ServerDetail() {
             icon={Network}
             title="Server not found"
             description="It may have been removed, or it belongs to another account."
-            action={<ButtonLink href="/customer/servers">Go to servers</ButtonLink>}
+            action={<ButtonLink href="/servers">Go to servers</ButtonLink>}
           />
         </Card>
       </>
@@ -140,7 +140,7 @@ export function ServerDetail() {
                 : "Tell our team the server number and we will look into it."}
             </p>
             {status === "suspended" ? (
-              <ButtonLink href="/customer/wallet">Add funds</ButtonLink>
+              <ButtonLink href="/wallet">Add funds</ButtonLink>
             ) : (
               mail && <ButtonLink href={mail}>Contact support</ButtonLink>
             )}

@@ -152,7 +152,7 @@ function DeployForm({
     onSuccess: (server) => {
       toast.success(`${server.hostname} is being set up.`);
       onClose();
-      router.push(`/customer/servers/${server.id}`);
+      router.push(`/servers/${server.id}`);
     },
     onError: (e) => {
       const message = applyApiErrors(e, setError, ["hostname"]);
@@ -357,7 +357,7 @@ function DeployForm({
           >
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
             <span>You need {formatMoney(cost - have, currency)} more.</span>
-            <Link href="/customer/wallet" className="font-semibold underline" onClick={onClose}>
+            <Link href="/wallet" className="font-semibold underline" onClick={onClose}>
               Add funds
             </Link>
           </p>

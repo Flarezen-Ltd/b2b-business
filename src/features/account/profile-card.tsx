@@ -37,7 +37,7 @@ export function ProfileCard({ role }: { role: Role }) {
         <CardTitle>Your details</CardTitle>
         <CardDescription>
           {
-            <Link href={`/${role}/account`} className="font-semibold text-primary hover:underline">
+            <Link href={`/account`} className="font-semibold text-primary hover:underline">
               {verified ? "Edit profile" : "Verify your phone"}
             </Link>
           }

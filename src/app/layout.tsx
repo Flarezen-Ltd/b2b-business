@@ -12,6 +12,8 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();
+  // A host the API doesn't know shows nothing of the platform.
+  if (!site.area) return { title: "Site not found", icons: { icon: "data:," } };
   // Tenant portals get their own icon (or none), never the platform's.
   const icon = site.favicon ?? site.logo ?? (site.area === "portal" ? "data:," : "/icon.png");
   return {

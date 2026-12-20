@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -131,19 +131,22 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
       />
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-muted-foreground">Quick prices:</span>
+        <span className="text-muted-foreground">Price at cost plus:</span>
         {MARKUPS.map((percent) => (
           <Button
             key={percent}
             variant="outline"
             size="sm"
+            className="gap-0.5 tabular-nums"
+            aria-label={`Cost plus ${percent}%`}
             onClick={() =>
               fill((cycle) =>
                 item.cost[cycle] === null ? null : toInput((toFine(item.cost[cycle]) * (100 + percent)) / 100),
               )
             }
           >
-            Cost +{percent}%
+            <Plus className="size-3" aria-hidden />
+            {percent}%
           </Button>
         ))}
         <Button variant="outline" size="sm" onClick={() => fill((cycle) => item[`price_${cycle}`])}>

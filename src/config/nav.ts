@@ -26,28 +26,28 @@ export interface NavItem {
 
 export const NAV: Record<Role, NavItem[]> = {
   provider: [
-    { href: "/provider/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/provider/company", group: "Business", label: "Company & KYB", icon: Building2 },
-    { href: "/provider/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
-    { href: "/provider/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
-    { href: "/provider/servers", group: "Sell", label: "Orders", icon: ShoppingCart, needsActiveCompany: true },
-    { href: "/provider/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
+    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/company", group: "Business", label: "Company & KYB", icon: Building2 },
+    { href: "/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
+    { href: "/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
+    { href: "/servers", group: "Sell", label: "Orders", icon: ShoppingCart, needsActiveCompany: true },
+    { href: "/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
     {
-      href: "/provider/wallet",
+      href: "/wallet",
       group: "Billing",
       label: "Funds & wallet",
       icon: Wallet,
       needsActiveCompany: true,
       countsDeposits: true,
     },
-    { href: "/provider/account", group: "Settings", label: "Account", icon: UserCog },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
   customer: [
-    { href: "/customer/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/customer/packages", group: "Services", label: "Packages", icon: Package },
-    { href: "/customer/servers", group: "Services", label: "Servers", icon: Server },
-    { href: "/customer/wallet", group: "Billing", label: "Wallet", icon: Wallet },
-    { href: "/customer/account", group: "Settings", label: "Account", icon: UserCog },
+    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/packages", group: "Services", label: "Packages", icon: Package },
+    { href: "/servers", group: "Services", label: "Servers", icon: Server },
+    { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
 };
 

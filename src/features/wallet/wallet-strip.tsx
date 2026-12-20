@@ -13,7 +13,7 @@ export function WalletStrip({ role }: { role: Role }) {
   const balance = useBalance(role);
   const requests = useCustomerDeposits(role === "provider");
   const waiting = requests.data?.filter((d) => d.status === "pending") ?? [];
-  const href = `/${role}/wallet`;
+  const href = `/wallet`;
 
   return (
     <div className="mb-6">

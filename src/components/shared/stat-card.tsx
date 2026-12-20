@@ -34,6 +34,8 @@ export function StatCard({
   tone?: Tone;
 }) {
   const interactive = Boolean(href || onClick);
+  // "1 running": the count stands out, the words after it read as its label.
+  const lead = value?.match(/^(\d[\d,.]*)(?:\s+(\D.*))?$/);
   const content = (
     <Card className={cn("h-full gap-3 p-5", interactive && "transition-colors group-hover:bg-accent/50")}>
       <div className="flex items-center justify-between gap-3">
@@ -46,8 +48,15 @@ export function StatCard({
         {value === null ? (
           <Skeleton className="h-8 w-28" />
         ) : (
-          <p title={value} className="truncate text-2xl font-semibold tracking-tight tabular-nums">
-            {value}
+          <p title={value} className="flex min-w-0 items-baseline gap-1.5">
+            {lead ? (
+              <>
+                <span className="text-3xl font-bold tracking-tight tabular-nums">{lead[1]}</span>
+                {lead[2] && <span className="truncate text-sm font-medium text-muted-foreground">{lead[2]}</span>}
+              </>
+            ) : (
+              <span className="truncate text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+            )}
           </p>
         )}
         {hint && (

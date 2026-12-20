@@ -31,7 +31,7 @@ export function BrandView() {
             icon={Lock}
             title="Available after approval"
             description="Once your company is verified and active, you can connect a domain and add your branding."
-            action={<ButtonLink href="/provider/company">Go to company</ButtonLink>}
+            action={<ButtonLink href="/company">Go to company</ButtonLink>}
           />
         </Card>
       </>

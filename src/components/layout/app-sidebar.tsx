@@ -65,7 +65,7 @@ export function AppSidebar({
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader className="gap-3">
         <Link
-          href={`/${role}/dashboard`}
+          href={`/dashboard`}
           onClick={close}
           aria-label="Dashboard home"
           className="flex h-8 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
@@ -165,7 +165,7 @@ export function AppSidebar({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href={`/${role}/account`} onClick={close}>
+                  <Link href={`/account`} onClick={close}>
                     <UserCog />
                     Account settings
                   </Link>

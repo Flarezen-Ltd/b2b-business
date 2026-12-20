@@ -2,7 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeftRight,
   CircleStop,
+  Cpu,
+  HardDrive,
+  MemoryStick,
   Flame,
   Lock,
   MoreHorizontal,
@@ -17,7 +21,7 @@ import {
 import { useState } from "react";
 import { ButtonLink } from "@/components/shared/button-link";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { CardSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { CardGridSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -33,7 +37,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useCompany } from "@/features/provider/queries";
@@ -67,7 +70,7 @@ const STATUS: Record<Exclude<Show, "all">, { label: string; tone: Tone }> = {
   new: { label: "Not added", tone: "brand" },
 };
 
-function PackageRow({
+function PackageCard({
   item,
   cycle,
   onEdit,
@@ -84,69 +87,91 @@ function PackageRow({
   const cost = item.cost[cycle];
   const mine = item.mine?.[`price_${cycle}`] ?? null;
   const margin = mine !== null && cost !== null ? toFine(mine) - toFine(cost) : null;
+  const specs = [
+    { icon: Cpu, text: `${item.vcpu} vCPU` },
+    { icon: MemoryStick, text: `${item.memory_gb} GB RAM` },
+    { icon: HardDrive, text: `${item.storage_gb} GB NVMe` },
+    { icon: ArrowLeftRight, text: `${item.bandwidth_gb.toLocaleString("en-IN")} GB` },
+  ];
 
   return (
-    <TableRow>
-      <TableCell className="min-w-64 py-3">
-        <div className="flex items-center gap-2">
-          <span className="font-medium">{title}</span>
-          {item.is_popular && <Flame className="size-3.5 text-warning" aria-label="Popular" />}
+    <Card
+      className={cn(
+        "gap-0 py-0 transition-colors hover:border-foreground/20",
+        state === "selling" && "border-primary/40 ring-1 ring-primary/20",
+      )}
+    >
+      <div className="space-y-5 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-1.5 font-semibold">
+              <span className="truncate">{title}</span>
+              {item.is_popular && <Flame className="size-3.5 shrink-0 text-warning" aria-label="Popular" />}
+            </h3>
+            {item.mine && item.mine.name !== item.name ? (
+              <p className="truncate text-xs text-muted-foreground">Catalog: {item.name}</p>
+            ) : null}
+          </div>
+          {state !== "new" && (
+            <ToneBadge tone={STATUS[state].tone} dot className="shrink-0">
+              {STATUS[state].label}
+            </ToneBadge>
+          )}
         </div>
-        {item.mine && item.mine.name !== item.name && (
-          <p className="text-xs text-muted-foreground">Catalog: {item.name}</p>
-        )}
-        <div className="mt-1.5">
-          <PackageTags item={item} />
-        </div>
-      </TableCell>
-      <TableCell className="text-muted-foreground">
-        {item.vcpu} vCPU · {item.memory_gb} GB · {item.storage_gb} GB NVMe
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
+
         {list === null || cost === null ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <>
-            <p className="font-medium">{formatPrice(toFine(cost))}</p>
-            <p className="text-xs text-muted-foreground">
-              <span className="line-through">{formatPrice(toFine(list))}</span>{" "}
-              <span className="text-success">−{formatPercent(item.discount)}</span>
+          <p className="py-3 text-sm text-muted-foreground">Not offered with {cycle} billing.</p>
+        ) : state === "new" || mine === null ? (
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Your cost</p>
+            <p className="flex items-baseline gap-1">
+              <span className="text-3xl font-bold tracking-tight tabular-nums">{formatPrice(toFine(cost))}</span>
+              <span className="text-sm text-muted-foreground">/{CYCLE_UNIT[cycle]}</span>
             </p>
-          </>
-        )}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
-        {mine === null ? (
-          <span className="text-muted-foreground">—</span>
+            <p className="mt-1 flex items-center gap-2 text-xs">
+              <span className="text-muted-foreground line-through tabular-nums">{formatPrice(toFine(list))}</span>
+              <span className="rounded-full bg-success/10 px-1.5 py-0.5 font-medium text-success">
+                −{formatPercent(item.discount)}
+              </span>
+            </p>
+          </div>
         ) : (
-          <span className="font-semibold">
-            {formatPrice(toFine(mine))}
-            <span className="text-xs font-normal text-muted-foreground">/{CYCLE_UNIT[cycle]}</span>
-          </span>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Your price</p>
+            <p className="flex items-baseline gap-1">
+              <span className="text-3xl font-bold tracking-tight tabular-nums">{formatPrice(toFine(mine))}</span>
+              <span className="text-sm text-muted-foreground">/{CYCLE_UNIT[cycle]}</span>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+              Cost {formatPrice(toFine(cost))} ·{" "}
+              <span className={cn("font-medium", margin! < 0 ? "text-destructive" : "text-success")}>
+                {margin! < 0 ? "Loss" : "Margin"} {formatPrice(margin!, { signed: true })}
+              </span>
+            </p>
+          </div>
         )}
-      </TableCell>
-      <TableCell
-        className={cn(
-          "text-right font-medium tabular-nums",
-          margin === null ? "text-muted-foreground" : margin < 0 ? "text-destructive" : "text-success",
-        )}
-      >
-        {margin === null ? "—" : formatPrice(margin, { signed: true })}
-      </TableCell>
-      <TableCell>
-        <ToneBadge tone={STATUS[state].tone} dot>
-          {STATUS[state].label}
-        </ToneBadge>
-      </TableCell>
-      <TableCell className="text-right">
+
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+          {specs.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-2 text-muted-foreground">
+              <Icon className="size-4 shrink-0" aria-hidden />
+              <span className="truncate text-foreground">{text}</span>
+            </li>
+          ))}
+        </ul>
+
+        <PackageTags item={item} />
+      </div>
+
+      <div className="mt-auto flex gap-2 border-t p-4">
         {state === "selling" ? (
-          <div className="flex justify-end gap-1">
-            <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
+          <>
+            <Button variant="outline" className="flex-1" onClick={onEdit} aria-label={`Edit ${title}`}>
               <Pencil /> Edit
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${title}`}>
+                <Button variant="outline" size="icon" aria-label={`More actions for ${title}`}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -156,19 +181,19 @@ function PackageRow({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
+          </>
         ) : (
           <Button
-            size="sm"
+            className="flex-1"
             variant={state === "new" ? "default" : "outline"}
             onClick={onEdit}
             aria-label={`Sell ${title}`}
           >
-            <Plus /> {state === "hidden" ? "Sell again" : "Sell"}
+            <Plus /> {state === "hidden" ? "Sell again" : "Sell this package"}
           </Button>
         )}
-      </TableCell>
-    </TableRow>
+      </div>
+    </Card>
   );
 }
 
@@ -196,7 +221,7 @@ function Catalog() {
     return (
       <div className="space-y-5" role="status" aria-label="Loading packages">
         <StatGridSkeleton count={3} className="xl:grid-cols-3" />
-        <CardSkeleton rows={6} />
+        <CardGridSkeleton count={6} />
       </div>
     );
   }
@@ -311,32 +336,17 @@ function Catalog() {
         </div>
 
         {rows.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">Package</TableHead>
-                <TableHead>Specs</TableHead>
-                <TableHead className="text-right">Your cost</TableHead>
-                <TableHead className="text-right">Your price</TableHead>
-                <TableHead className="text-right">Margin</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-4 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4">
-              {rows.map((item) => (
-                <PackageRow
-                  key={item.id}
-                  item={item}
-                  cycle={cycle}
-                  onEdit={() => setEditing({ id: item.id, open: true })}
-                  onStop={() => setStopping({ id: item.id, open: true })}
-                />
-              ))}
-            </TableBody>
-          </Table>
+          <div className="grid gap-4 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {rows.map((item) => (
+              <PackageCard
+                key={item.id}
+                item={item}
+                cycle={cycle}
+                onEdit={() => setEditing({ id: item.id, open: true })}
+                onStop={() => setStopping({ id: item.id, open: true })}
+              />
+            ))}
+          </div>
         ) : (
           <NoMatches
             onReset={() => {
@@ -383,7 +393,7 @@ export function ProviderPackages() {
         description="Choose what your customers can buy, under your own names and prices."
         actions={
           active && (
-            <ButtonLink href="/provider/wallet" variant="outline">
+            <ButtonLink href="/wallet" variant="outline">
               <Wallet className="size-4" /> Wallet
             </ButtonLink>
           )
@@ -397,7 +407,7 @@ export function ProviderPackages() {
             icon={Lock}
             title="Available after approval"
             description="Once your company is verified and active, you can choose packages and set your prices."
-            action={<ButtonLink href="/provider/company">Go to company</ButtonLink>}
+            action={<ButtonLink href="/company">Go to company</ButtonLink>}
           />
         </Card>
       )}

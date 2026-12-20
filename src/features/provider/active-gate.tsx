@@ -37,7 +37,7 @@ export function ActiveGate({
             icon={Lock}
             title="Available after approval"
             description="Once your company is verified and active, this page shows up with your live data."
-            action={<ButtonLink href="/provider/company">Go to company</ButtonLink>}
+            action={<ButtonLink href="/company">Go to company</ButtonLink>}
           />
         </Card>
       )}

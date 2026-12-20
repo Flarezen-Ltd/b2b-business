@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieName, cookiesSecure } from "@/lib/auth/cookies";
 import type { Role } from "@/lib/auth/roles";
-import { portalRedirect } from "@/lib/server/portal-redirect";
-import { requestHost } from "@/lib/server/upstream";
+import { env } from "@/lib/server/env";
+import { siteRoute } from "@/lib/server/site-route";
+import { isLoopback, requestHost } from "@/lib/server/upstream";
 
-const PROTECTED = /^\/(provider|customer)\/(?!login$|register$|forgot-password$).+/;
+const PUBLIC = new Set(["/", "/login", "/register", "/forgot-password"]);
+const ROLE: Record<"reseller" | "portal", Role> = { reseller: "provider", portal: "customer" };
 
 function csp(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
@@ -24,26 +26,39 @@ function csp(nonce: string): string {
   ].join("; ");
 }
 
-/** The same page on the portal's own domain. */
-function customDomainUrl(request: NextRequest, target: string) {
-  const { pathname, search } = request.nextUrl;
-  const local = /\.localhost$/i.test(target);
-  const port = local ? (/:(\d+)$/.exec(requestHost(request.headers))?.[1] ?? "") : "";
-  return `${local ? "http" : "https"}://${target}${port ? `:${port}` : ""}${pathname}${search}`;
+/** The same path on another host, keeping the dev port for *.localhost names. */
+function hostUrl(request: NextRequest, target: string, pathname = request.nextUrl.pathname) {
+  const local = /\.localhost(:\d+)?$/i.test(target);
+  const port = local && !/:\d+$/.test(target) ? (/:(\d+)$/.exec(requestHost(request.headers))?.[1] ?? "") : "";
+  return `${local ? "http" : "https"}://${target}${port ? `:${port}` : ""}${pathname}${request.nextUrl.search}`;
 }
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const host = requestHost(request.headers);
 
-  // A portal's free `{slug}` address hands over to its custom domain once that is verified.
-  const target = await portalRedirect(requestHost(request.headers));
-  if (target) return NextResponse.redirect(customDomainUrl(request, target), 308);
+  // Plain localhost is no site of its own: developers land on the platform's dashboard host.
+  if (isLoopback(host) && !env.TENANT_HOST_OVERRIDE) return NextResponse.redirect(hostUrl(request, env.PLATFORM_HOST));
 
-  // Optimistic gate only: real authorisation always happens at the API.
-  const match = pathname.match(PROTECTED);
-  if (match && !request.cookies.has(cookieName(match[1] as Role, "access"))) {
+  // Links from before the area left the URL.
+  const legacy = pathname.match(/^\/(?:provider|customer)(\/.*)?$/);
+  if (legacy) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${match[1]}/login`;
+    url.pathname = legacy[1] ?? "/";
+    return NextResponse.redirect(url, 308);
+  }
+
+  const site = await siteRoute(host);
+  if (!site)
+    return new NextResponse("This site is temporarily unavailable. Please try again shortly.", { status: 503 });
+  // A portal's free `{slug}` address hands over to its custom domain once that is verified.
+  if (site.redirect) return NextResponse.redirect(hostUrl(request, site.redirect), 308);
+
+  const role = site.area ? ROLE[site.area] : null;
+  // Optimistic gate only: real authorisation always happens at the API.
+  if (role && !PUBLIC.has(pathname) && !request.cookies.has(cookieName(role, "access"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   }
@@ -54,20 +69,14 @@ export async function proxy(request: NextRequest) {
   headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", policy);
 
-  const response = NextResponse.next({ request: { headers } });
+  // The host decides the app: `/login` is the reseller console's on the dashboard host, a portal's elsewhere.
+  const url = request.nextUrl.clone();
+  url.pathname = !role ? "/unknown-site" : pathname === "/" ? "/" : `/${role}${pathname}`;
+  const response = NextResponse.rewrite(url, { request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
 export const config = {
-  matcher: [
-    {
-      // `bff` is excluded so uploads aren't buffered (and truncated) by the proxy.
-      source: "/((?!bff|media|_next/static|_next/image|brand|screens|icon.png|robots.txt).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: ["/((?!bff|media|_next/static|_next/image|brand/|screens/|icon.png|robots.txt).*)"],
 };
