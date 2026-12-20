@@ -26,8 +26,8 @@ export function Landing() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
-          <Link href="/" aria-label={`${name} home`} className="min-w-0">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" aria-label={`${name} home`} className="min-w-0 justify-self-start">
             <Logo />
           </Link>
           <nav
@@ -40,7 +40,7 @@ export function Landing() {
               </a>
             ))}
           </nav>
-          <nav aria-label="Primary" className="flex shrink-0 items-center gap-2">
+          <nav aria-label="Primary" className="flex shrink-0 items-center gap-2 justify-self-end">
             <ThemeToggle />
             <ButtonLink href={`/${page.role}/login`} size="sm" variant="outline">
               Sign in

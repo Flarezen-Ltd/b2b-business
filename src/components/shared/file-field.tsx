@@ -1,32 +1,44 @@
 "use client";
 
-import { FileText, UploadCloud, X } from "lucide-react";
+/* eslint-disable @next/next/no-img-element -- previews are blob: or API-hosted URLs */
+import { FileText, ImageIcon, X } from "lucide-react";
 import { useId, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { useObjectUrl } from "@/hooks/use-object-url";
 import { cn } from "@/lib/utils/cn";
 import { fileError, type FileRule } from "@/lib/validation";
 
-/** Click or drag-and-drop file picker that validates type and size before upload. */
+const size = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+/** A file row with a preview, picked by button or drag-and-drop, checked for type and size before upload. */
 export function FileField({
   label,
   rule,
   file,
   onChange,
   error,
-  guide,
+  hint,
+  current,
+  dark,
 }: {
   label: string;
   rule: FileRule;
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
-  /** Extra requirements shown with the format, e.g. the size and shape to upload. */
-  guide?: string[];
+  hint?: string;
+  /** The saved file's URL, previewed until a new one is picked. */
+  current?: string | null;
+  /** Preview on a dark background. */
+  dark?: boolean;
 }) {
   const id = useId();
   const [localError, setLocalError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const picked = useObjectUrl(file?.type.startsWith("image/") ? file : null);
+  const preview = picked ?? (file ? null : current);
   const message = localError ?? error;
 
   const pick = (next: File | null) => {
@@ -43,60 +55,63 @@ export function FileField({
 
   return (
     <Field data-invalid={message ? true : undefined} className="gap-2">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="relative">
-        <label
-          htmlFor={id}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={drop}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={drop}
+        className={cn(
+          "flex items-center gap-4 rounded-lg border bg-card p-3 transition-colors has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+          dragging && "border-dashed border-primary bg-primary/5",
+          message && "border-destructive",
+        )}
+      >
+        <span
           className={cn(
-            "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-dashed bg-muted/30 px-4 py-5 text-center transition-colors hover:bg-muted/60 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
-            dragging && "border-primary bg-primary/5",
-            message && "border-destructive",
+            "grid shrink-0 place-items-center overflow-hidden rounded-md border text-muted-foreground",
+            "size-12",
+            dark ? "bg-neutral-900" : "bg-muted/50",
           )}
         >
-          <span className="mb-1 grid size-9 place-items-center rounded-md border bg-background text-muted-foreground">
-            {file ? <FileText className="size-4" /> : <UploadCloud className="size-4" />}
-          </span>
-          <span className="max-w-full text-sm font-medium break-all">
-            {file ? file.name : "Choose a file or drag it here"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
-          </span>
-          {guide && (
-            <ul className="space-y-0.5 text-xs text-muted-foreground">
-              {guide.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+          {preview ? (
+            <img src={preview} alt="" className="size-full object-contain p-1.5" />
+          ) : file ? (
+            <FileText className="size-5" />
+          ) : (
+            <ImageIcon className="size-5 opacity-60" />
           )}
-          <input
-            id={id}
-            type="file"
-            accept={rule.extensions.map((e) => `.${e}`).join(",")}
-            className="sr-only"
-            onChange={(e) => {
-              pick(e.target.files?.[0] ?? null);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        {file && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => pick(null)}
-            aria-label="Remove file"
-            className="absolute top-2 right-2"
-          >
-            <X />
+        </span>
+        <div className="min-w-0 flex-1">
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <p className="truncate text-xs text-muted-foreground">{file ? `${file.name} · ${size(file.size)}` : hint}</p>
+          <p className="text-xs text-muted-foreground/80">
+            {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button variant="outline" size="sm" asChild>
+            <label htmlFor={id} className="cursor-pointer">
+              {file || current ? "Replace" : "Upload"}
+            </label>
           </Button>
-        )}
+          {file && (
+            <Button variant="ghost" size="icon-sm" onClick={() => pick(null)} aria-label={`Remove ${file.name}`}>
+              <X />
+            </Button>
+          )}
+        </div>
+        <input
+          id={id}
+          type="file"
+          accept={rule.extensions.map((e) => `.${e}`).join(",")}
+          className="sr-only"
+          onChange={(e) => {
+            pick(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
       </div>
       {message && <FieldError role="alert">{message}</FieldError>}
     </Field>

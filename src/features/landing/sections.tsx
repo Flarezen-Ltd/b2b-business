@@ -44,7 +44,7 @@ export function ItemGrid({ items, className }: { items: readonly Item[]; classNa
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-60px" }}
-      className={cn("grid gap-4", className)}
+      className={cn("grid auto-rows-fr gap-4", className)}
     >
       {items.map((item) => (
         <motion.li key={item.title} variants={rise} whileHover={{ y: -3 }}>
@@ -82,11 +82,15 @@ export function Guide({ steps }: { steps: LandingContent["guide"] }) {
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-60px" }}
-      className="relative space-y-4 before:absolute before:top-4 before:bottom-4 before:left-4 before:w-px before:bg-border"
+      className="space-y-4"
     >
       {steps.map((step, i) => (
-        <motion.li key={step.title} variants={rise} className="relative flex gap-4">
-          <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border bg-background text-sm font-medium">
+        <motion.li
+          key={step.title}
+          variants={rise}
+          className="relative flex gap-4 after:absolute after:top-[43px] after:-bottom-[59px] after:left-4 after:w-px after:bg-border last:after:hidden"
+        >
+          <span className="relative z-10 mt-[27px] grid size-8 shrink-0 place-items-center rounded-full border bg-background text-sm font-medium">
             {i + 1}
           </span>
           <Card className="min-w-0 flex-1 gap-3 p-5">

@@ -6,9 +6,6 @@ import { useEffect, useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
 import { cn } from "@/lib/utils/cn";
 
-/** Width and height of the platform's own logo files (2531 x 339), shared by every portal's logo. */
-export const LOGO_BOX = "aspect-[2531/339]";
-
 const trimmed = new Map<string, Promise<string | null>>();
 
 /**
@@ -84,13 +81,19 @@ export function Logo({ className }: { className?: string }) {
   const darkArtwork = useCroppedLogo(area === "portal" ? logoDark : null);
 
   if (area === "portal") {
-    // The same box as the platform's logo, whatever shape the upload is; the artwork fills all of it.
     if (logo) {
       const dark = logoDark && (darkArtwork ?? logoDark);
       return (
-        <span className={cn("inline-flex h-8 max-w-full items-center", LOGO_BOX, className)}>
-          <img src={artwork ?? logo} alt={name} className={cn("size-full object-fill", dark && "dark:hidden")} />
-          {dark && <img src={dark} alt={name} className="hidden size-full object-fill dark:block" />}
+        <span className={cn("inline-flex h-8 max-w-full items-center gap-2.5", className)}>
+          <img
+            src={artwork ?? logo}
+            alt=""
+            className={cn("aspect-square h-full rounded-md object-contain", dark && "dark:hidden")}
+          />
+          {dark && (
+            <img src={dark} alt="" className="hidden aspect-square h-full rounded-md object-contain dark:block" />
+          )}
+          <span className="truncate text-base font-semibold tracking-tight">{name}</span>
         </span>
       );
     }
@@ -123,7 +126,7 @@ export function Logo({ className }: { className?: string }) {
 
 /** Square mark for the collapsed sidebar. */
 export function LogoMark({ className }: { className?: string }) {
-  const { name, area } = useBrand();
+  const { name, area, logo, logoDark } = useBrand();
   if (area !== "portal") {
     return (
       <Image
@@ -133,6 +136,14 @@ export function LogoMark({ className }: { className?: string }) {
         height={512}
         className={cn("size-9 object-contain", className)}
       />
+    );
+  }
+  if (logo) {
+    return (
+      <span className={cn("grid size-9 place-items-center", className)}>
+        <img src={logo} alt={name} className={cn("size-full object-contain", logoDark && "dark:hidden")} />
+        {logoDark && <img src={logoDark} alt={name} className="hidden size-full object-contain dark:block" />}
+      </span>
     );
   }
   return (

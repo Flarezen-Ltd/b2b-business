@@ -90,6 +90,7 @@ function UploadForm({ category }: { category: DocumentCategory }) {
       </SelectField>
       <FileField
         label="File"
+        hint="A clear scan or photo of the whole document"
         rule={FILE_RULES.document}
         file={file}
         error={fieldErrors.file ?? missing.file}

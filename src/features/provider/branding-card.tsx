@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LOGO_BOX, useCroppedLogo } from "@/components/shared/logo";
+import { useCroppedLogo } from "@/components/shared/logo";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { FormError, TextField } from "@/components/shared/fields";
 import { FileField } from "@/components/shared/file-field";
@@ -17,7 +17,6 @@ import { brandApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import { qk } from "@/lib/api/keys";
-import { cn } from "@/lib/utils/cn";
 import { contrastOn, isHexColor, resolveAsset } from "@/lib/utils/format";
 import { FILE_RULES, schemas } from "@/lib/validation";
 import type { Branding } from "@/types/api";
@@ -159,12 +158,8 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             file={logo}
             error={fileErrors.logo}
             onChange={pickFile("logo")}
-            guide={[
-              "For light backgrounds",
-              "Wide logo, ratio 7.5 : 1 (e.g. 1500 × 200 px)",
-              "At least 900 × 120 px · transparent background",
-              "Crop tight: no empty margin around the artwork",
-            ]}
+            hint="Square, at least 256 × 256 px, transparent background"
+            current={resolveAsset(branding.logo)}
           />
           <FileField
             label="Dark mode logo"
@@ -172,7 +167,9 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             file={files.logo_dark ?? null}
             error={fileErrors.logo_dark}
             onChange={pickFile("logo_dark")}
-            guide={["For dark backgrounds; the light logo is used if empty", "Same size and shape as the light logo"]}
+            hint="Square, like the light logo; that one is used if empty"
+            current={resolveAsset(branding.logo_dark)}
+            dark
           />
           <FileField
             label="Favicon"
@@ -180,7 +177,8 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             file={files.favicon ?? null}
             error={fileErrors.favicon}
             onChange={pickFile("favicon")}
-            guide={["Browser tab icon", "Square, at least 64 × 64 px"]}
+            hint="Browser tab icon, square, at least 64 × 64 px"
+            current={resolveAsset(branding.favicon)}
           />
           <Button
             type="submit"
@@ -207,8 +205,9 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             <div className="h-1.5 transition-colors duration-500" style={{ background: swatch }} />
             <div className="space-y-3 p-6">
               {logoSrc ? (
-                <span className={cn("flex h-8 max-w-full", LOGO_BOX)}>
-                  <img src={logoSrc} alt="" className="size-full object-fill" />
+                <span className="flex h-10 items-center gap-2.5">
+                  <img src={logoSrc} alt="" className="aspect-square h-full object-contain" />
+                  <span className="truncate text-lg font-semibold">{name || "Your portal"}</span>
                 </span>
               ) : (
                 <p className="text-xl font-semibold">{name || "Your portal"}</p>

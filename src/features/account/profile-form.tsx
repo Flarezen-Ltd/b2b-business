@@ -98,6 +98,7 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
           </div>
           <FileField
             label="New picture"
+            hint="A square photo works best"
             rule={FILE_RULES.avatar}
             file={picture}
             error={pictureError}
