@@ -75,19 +75,26 @@ export function useCroppedLogo(src: string | null) {
 }
 
 /**
- * A portal shows its uploaded logo, or its name. The platform always uses the bundled files:
- * the API holds only one logo, and the platform needs one for each theme.
+ * A portal shows its uploaded logos (light, and dark when given), or its name. The platform always
+ * uses its bundled files.
  */
 export function Logo({ className, onDark }: { className?: string; onDark?: boolean }) {
-  const { logo, name, area } = useBrand();
+  const { logo, logoDark, name, area } = useBrand();
   const artwork = useCroppedLogo(area === "portal" ? logo : null);
+  const darkArtwork = useCroppedLogo(area === "portal" ? logoDark : null);
 
   if (area === "portal") {
     // The same box as the platform's logo, whatever shape the upload is; the artwork fills all of it.
     if (logo) {
+      const dark = logoDark && (darkArtwork ?? logoDark);
       return (
         <span className={cn("inline-flex h-8 max-w-full items-center", LOGO_BOX, className)}>
-          <img src={artwork ?? logo} alt={name} className="size-full object-fill" />
+          {(!onDark || !dark) && (
+            <img src={artwork ?? logo} alt={name} className={cn("size-full object-fill", dark && "dark:hidden")} />
+          )}
+          {dark && (
+            <img src={dark} alt={name} className={cn("size-full object-fill", !onDark && "hidden dark:block")} />
+          )}
         </span>
       );
     }

@@ -25,11 +25,15 @@ import type { Branding } from "@/types/api";
 const DEFAULT_COLOR = "#0066ff";
 const PRESETS = ["#0066ff", "#7c3aed", "#db2777", "#ea580c", "#059669", "#0f766e"];
 const FIELDS = ["portal_name", "support_email", "brand_color"] as const;
+const FILES = ["logo", "logo_dark", "favicon"] as const;
+type FileKey = (typeof FILES)[number];
 
 export function BrandingCard({ branding, hostname }: { branding: Branding; hostname?: string }) {
   const qc = useQueryClient();
-  const [logo, setLogo] = useState<File | null>(null);
-  const [logoError, setLogoError] = useState<string>();
+  const [files, setFiles] = useState<Partial<Record<FileKey, File | null>>>({});
+  const [fileErrors, setFileErrors] = useState<Partial<Record<FileKey, string>>>({});
+  const logo = files.logo ?? null;
+  const pickFile = (key: FileKey) => (file: File | null) => setFiles((f) => ({ ...f, [key]: file }));
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -65,22 +69,25 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
 
   const submit = handleSubmit((values) => {
     setFormError(null);
-    setLogoError(undefined);
+    setFileErrors({});
     // Partial update: only send what actually changed.
     const form = new FormData();
     for (const key of FIELDS) {
       if (dirtyFields[key] && !(key === "brand_color" && !values[key])) form.set(key, values[key]);
     }
-    if (logo) form.set("logo", logo);
+    for (const key of FILES) {
+      const file = files[key];
+      if (file) form.set(key, file);
+    }
     save.mutate(form, {
       onSuccess: async () => {
-        setLogo(null);
+        setFiles({});
         reset(values);
         await qc.invalidateQueries({ queryKey: qk.brand });
       },
       onError: (e) => {
-        setLogoError(e instanceof ApiError ? e.fieldErrors.logo : undefined);
-        setFormError(applyApiErrors(e, setError, [...FIELDS, "logo"]));
+        if (e instanceof ApiError) setFileErrors(e.fieldErrors);
+        setFormError(applyApiErrors(e, setError, [...FIELDS, ...FILES]));
       },
     });
   });
@@ -144,18 +151,40 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             ))}
           </div>
           <FileField
-            label="Logo"
+            label="Light mode logo"
             rule={FILE_RULES.logo}
             file={logo}
-            error={logoError}
-            onChange={setLogo}
+            error={fileErrors.logo}
+            onChange={pickFile("logo")}
             guide={[
+              "For light backgrounds",
               "Wide logo, ratio 7.5 : 1 (e.g. 1500 × 200 px)",
               "At least 900 × 120 px · transparent background",
               "Crop tight: no empty margin around the artwork",
             ]}
           />
-          <Button type="submit" className="w-full" loading={save.isPending} disabled={!isDirty && !logo}>
+          <FileField
+            label="Dark mode logo"
+            rule={FILE_RULES.logo}
+            file={files.logo_dark ?? null}
+            error={fileErrors.logo_dark}
+            onChange={pickFile("logo_dark")}
+            guide={["For dark backgrounds; the light logo is used if empty", "Same size and shape as the light logo"]}
+          />
+          <FileField
+            label="Favicon"
+            rule={FILE_RULES.favicon}
+            file={files.favicon ?? null}
+            error={fileErrors.favicon}
+            onChange={pickFile("favicon")}
+            guide={["Browser tab icon", "Square, at least 64 × 64 px"]}
+          />
+          <Button
+            type="submit"
+            className="w-full"
+            loading={save.isPending}
+            disabled={!isDirty && !FILES.some((key) => files[key])}
+          >
             Save branding
           </Button>
         </form>

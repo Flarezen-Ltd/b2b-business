@@ -176,6 +176,7 @@ export interface FileRule {
 export const FILE_RULES = {
   document: { extensions: ["pdf", "jpg", "jpeg", "png"], maxMB: 10 },
   logo: { extensions: ["svg", "png"], maxMB: 1 },
+  favicon: { extensions: ["ico", "png", "svg"], maxMB: 1 },
   avatar: { extensions: ["jpg", "jpeg", "png", "webp"], maxMB: 2 },
 } as const satisfies Record<string, FileRule>;
 

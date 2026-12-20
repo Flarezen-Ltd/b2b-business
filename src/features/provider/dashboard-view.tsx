@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/states";
 import { StatTile } from "@/components/ui/stat-tile";
 import { useBrandSettings, useCompany, useDocuments, useMe } from "@/hooks/queries";
 import { cn } from "@/lib/utils/cn";
-import { STAGE_INFO } from "@/lib/utils/company";
+import { kybChecklist, STAGE_INFO } from "@/lib/utils/company";
 import { greeting } from "@/lib/utils/greeting";
 import { portalUrl } from "@/lib/utils/portal";
 import { PackagesPrompt } from "@/features/packages/packages-prompt";
@@ -49,8 +49,8 @@ export function ProviderDashboard() {
     {
       icon: FileUp,
       title: "Upload documents",
-      text: "Passport, national ID or trade licence.",
-      done: submitted || docs.some((d) => d.status !== "rejected"),
+      text: "NID or passport, plus your trade licence.",
+      done: submitted || kybChecklist(docs).every((item) => item.done),
       href: company_,
     },
     {
@@ -68,23 +68,25 @@ export function ProviderDashboard() {
       href: company_,
     },
     {
-      icon: Globe2,
-      title: "Connect your domain",
-      text: "Add the DNS records and verify.",
-      done: domain?.status === "verified",
-      href: brand_,
-    },
-    {
       icon: Palette,
       title: "Add your branding",
       text: "Name, logo, colour and support email.",
       done: Boolean(branding?.logo || branding?.portal_name),
       href: brand_,
     },
+    {
+      icon: Globe2,
+      title: "Connect your domain (optional)",
+      text: "Your free portal address already works.",
+      done: domain?.status === "verified",
+      href: brand_,
+      isOptional: true,
+    },
   ];
-  const completed = steps.filter((s) => s.done).length;
-  const current = steps.findIndex((s) => !s.done);
-  const percent = Math.round((completed / steps.length) * 100);
+  const required = steps.filter((s) => !s.isOptional);
+  const completed = required.filter((s) => s.done).length;
+  const current = steps.findIndex((s) => !s.done && !s.isOptional);
+  const percent = Math.round((completed / required.length) * 100);
   const info = stage ? STAGE_INFO[stage] : null;
 
   const approved = docs.filter((d) => d.status === "approved").length;
@@ -171,7 +173,7 @@ export function ProviderDashboard() {
       </div>
 
       <Card className="reveal">
-        <CardHeader title="Setup journey" description={`${completed} of ${steps.length} steps complete`} />
+        <CardHeader title="Setup journey" description={`${completed} of ${required.length} steps complete`} />
         <CardBody>
           <div aria-hidden className="mb-5 flex gap-1.5">
             {steps.map((step, i) => (

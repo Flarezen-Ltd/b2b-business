@@ -15,7 +15,7 @@ import { useAppMutation } from "@/hooks/use-app-mutation";
 import { companyApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/keys";
 import { cn } from "@/lib/utils/cn";
-import { STAGE_INFO } from "@/lib/utils/company";
+import { kybChecklist, STAGE_INFO } from "@/lib/utils/company";
 import { formatDate } from "@/lib/utils/format";
 import { CreateCompany } from "./create-company";
 import { DocumentsPanel } from "./documents-panel";
@@ -84,7 +84,8 @@ export function CompanyView() {
 
   const { stage } = company.data;
   const canSubmit = stage === "documents";
-  const hasUsableDocument = documents.data?.some((d) => d.status !== "rejected") ?? false;
+  const checklist = kybChecklist(documents.data ?? []);
+  const missing = checklist.filter((item) => !item.done);
 
   return (
     <>
@@ -106,11 +107,15 @@ export function CompanyView() {
           </div>
           {canSubmit && (
             <div className="shrink-0">
-              <Button className="w-full" disabled={!hasUsableDocument} onClick={() => setConfirming(true)}>
+              <Button className="w-full" disabled={missing.length > 0} onClick={() => setConfirming(true)}>
                 <Send className="size-4" />
                 Submit for review
               </Button>
-              {!hasUsableDocument && <p className="mt-1.5 text-center text-xs text-muted">Upload a document first</p>}
+              {missing.length > 0 && (
+                <p className="mt-1.5 text-center text-xs text-muted">
+                  Still needed: {missing.map((item) => item.label).join(", ")}
+                </p>
+              )}
             </div>
           )}
         </CardBody>
