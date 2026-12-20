@@ -50,7 +50,7 @@ const POWER: Record<
     label: "Start",
     icon: Play,
     text: "Turn the server on",
-    done: "Start queued. The server will be online shortly.",
+    done: "Start queued. The server will be running shortly.",
     tone: "text-success bg-success/10",
   },
   restart: {

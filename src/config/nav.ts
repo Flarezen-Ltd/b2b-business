@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Package,
   Server,
+  ShoppingCart,
   TrendingUp,
   UserCog,
   Wallet,
@@ -29,7 +30,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/provider/company", group: "Business", label: "Company & KYB", icon: Building2 },
     { href: "/provider/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
     { href: "/provider/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
-    { href: "/provider/servers", group: "Sell", label: "Customer servers", icon: Server, needsActiveCompany: true },
+    { href: "/provider/servers", group: "Sell", label: "Orders", icon: ShoppingCart, needsActiveCompany: true },
     { href: "/provider/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
     {
       href: "/provider/wallet",

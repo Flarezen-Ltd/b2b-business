@@ -139,7 +139,7 @@ function Body() {
       <Card>
         <EmptyState
           icon={ServerIcon}
-          title="No customer servers yet"
+          title="No orders yet"
           description="When your customers deploy servers from your portal, they show up here with what you earn on each."
         />
       </Card>
@@ -161,7 +161,7 @@ function Body() {
     <div className="space-y-5">
       <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={ServerIcon} label="Servers" value={String(items.length)} hint="Ordered by your customers" />
-        <StatCard icon={Zap} label="Running" value={String(stats.running)} hint="Online right now" tone="success" />
+        <StatCard icon={Zap} label="Running" value={String(stats.running)} hint="Up and running now" tone="success" />
         <StatCard icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
         <StatCard
           icon={AlertTriangle}
@@ -249,7 +249,7 @@ function Body() {
 
 export function CustomerServers() {
   return (
-    <ActiveGate title="Customer servers" description="Every server your customers ordered, and what you earn on each.">
+    <ActiveGate title="Orders" description="Every server your customers ordered, and what you earn on each.">
       <Body />
     </ActiveGate>
   );

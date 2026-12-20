@@ -1,12 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- OS logos come from the provider's CDN */
-import { AlertTriangle, Ban, Check, Cpu, HardDrive, Loader2, MemoryStick, PauseCircle, Server, X } from "lucide-react";
+import { AlertTriangle, Ban, Check, Loader2, PauseCircle, Server, X } from "lucide-react";
 import { useState } from "react";
 import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils/cn";
 import { resolveAsset } from "@/lib/utils/format";
-import type { ServerStatus, VirtualMachine } from "@/types/api";
+import type { ServerStatus } from "@/types/api";
 
 interface StatusInfo {
   label: string;
@@ -22,7 +22,7 @@ export const STATUS: Record<ServerStatus, StatusInfo> = {
     tone: "brand",
     text: "We are building your server. This usually takes a few minutes.",
   },
-  active: { label: "Running", tone: "success", text: "Your server is online." },
+  active: { label: "Running", tone: "success", text: "Your server is running." },
   suspended: {
     label: "Suspended",
     tone: "danger",
@@ -99,10 +99,10 @@ export function OsIcon({
 const STEPS = [
   { label: "Order placed", at: "pending" },
   { label: "Building", at: "provisioning" },
-  { label: "Online", at: "active" },
+  { label: "Running", at: "active" },
 ] as const;
 
-/** Queued → building → online, with the current step pulsing. */
+/** Queued → building → running, with the current step pulsing. */
 export function BuildProgress({ status, className }: { status: ServerStatus; className?: string }) {
   const failed = status === "failed";
   // A suspended server was running once, so every step is behind it.
@@ -163,27 +163,6 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
         );
       })}
     </ol>
-  );
-}
-
-export function SpecChips({ server }: { server: VirtualMachine }) {
-  const specs = [
-    { icon: Cpu, text: `${server.vcpu} vCPU` },
-    { icon: MemoryStick, text: `${server.memory_gb} GB` },
-    { icon: HardDrive, text: `${server.storage_gb} GB` },
-  ];
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {specs.map(({ icon: Icon, text }) => (
-        <li
-          key={text}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-        >
-          <Icon className="size-3.5" aria-hidden />
-          {text}
-        </li>
-      ))}
-    </ul>
   );
 }
 

@@ -1,20 +1,41 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Flame, Lock, Package, Pencil, Plus, Search, TriangleAlert, Wallet } from "lucide-react";
+import {
+  CircleStop,
+  Flame,
+  Lock,
+  MoreHorizontal,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Store,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import { useState } from "react";
-import { ToneBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/shared/button-link";
-import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/shared/chips";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { TextField } from "@/components/shared/fields";
+import { CardSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { Stagger } from "@/components/shared/motion";
 import { PageHeader } from "@/components/shared/page-header";
-import { PageSkeleton } from "@/components/shared/loading";
+import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
+import { ToneBadge, type Tone } from "@/components/shared/status-badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppMutation } from "@/hooks/use-app-mutation";
-import { useCatalog } from "./queries";
 import { useCompany } from "@/features/provider/queries";
 import { packageApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/keys";
@@ -23,21 +44,9 @@ import { formatPrice, toFine } from "@/lib/utils/money";
 import { CYCLES } from "@/lib/validation";
 import type { CatalogPackage } from "@/types/api";
 import { formatPercent } from "./discount-card";
-// import { DiscountCard } from "./discount-card";
 import { PackageDialog } from "./package-dialog";
-import {
-  CYCLE_UNIT,
-  CycleSwitch,
-  NoMatches,
-  PackageFilters,
-  PackageGridSkeleton,
-  PackageSpecs,
-  PackageTags,
-  PROCESSOR_LABEL,
-  REGION_LABEL,
-  usePackageFilter,
-  type Cycle,
-} from "./parts";
+import { CYCLE_UNIT, CycleSwitch, NoMatches, PackageFilters, PackageTags, usePackageFilter, type Cycle } from "./parts";
+import { useCatalog } from "./queries";
 
 type Show = "all" | "selling" | "hidden" | "new";
 
@@ -52,7 +61,13 @@ const atLoss = (p: CatalogPackage) =>
     return price !== null && p.cost[cycle] !== null && toFine(price) < toFine(p.cost[cycle]);
   });
 
-function CatalogCard({
+const STATUS: Record<Exclude<Show, "all">, { label: string; tone: Tone }> = {
+  selling: { label: "Selling", tone: "success" },
+  hidden: { label: "Stopped", tone: "neutral" },
+  new: { label: "Not added", tone: "brand" },
+};
+
+function PackageRow({
   item,
   cycle,
   onEdit,
@@ -64,161 +79,96 @@ function CatalogCard({
   onStop: () => void;
 }) {
   const state = stateOf(item);
+  const title = item.mine?.name ?? item.name;
   const list = item[`price_${cycle}`];
   const cost = item.cost[cycle];
   const mine = item.mine?.[`price_${cycle}`] ?? null;
   const margin = mine !== null && cost !== null ? toFine(mine) - toFine(cost) : null;
-  const title = item.mine?.name ?? item.name;
 
   return (
-    <article
-      aria-label={title}
-      className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-colors hover:border-foreground/20",
-        state === "selling" ? "border-primary/45" : "border-border",
-      )}
-    >
-      {state === "selling" && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />}
-      <div className="flex-1 space-y-4 p-5">
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="min-w-0 break-words text-lg font-semibold tracking-tight">{title}</h3>
-            {item.is_popular && (
-              <ToneBadge tone="warning" className="shrink-0">
-                <Flame className="size-3" aria-hidden /> Popular
-              </ToneBadge>
-            )}
-          </div>
-          {item.mine && <p className="text-xs text-muted-foreground">Catalog: {item.name}</p>}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <PackageTags item={item} />
-            {state === "selling" && (
-              <ToneBadge tone="success" dot>
-                Selling
-              </ToneBadge>
-            )}
-            {state === "hidden" && <ToneBadge dot>Stopped</ToneBadge>}
-          </div>
+    <TableRow>
+      <TableCell className="min-w-64 py-3">
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{title}</span>
+          {item.is_popular && <Flame className="size-3.5 text-warning" aria-label="Popular" />}
         </div>
-
-        <PackageSpecs item={item} />
-
-        {/* Keyed so the figures replay their entrance when the billing cycle changes. */}
-        <dl key={cycle} className="space-y-1.5 rounded-xl bg-muted/50 p-3.5 text-sm">
-          {list === null ? (
-            <p className="text-muted-foreground">Not available for {cycle} billing.</p>
-          ) : (
-            <>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">List price</dt>
-                <dd className="tabular-nums text-muted-foreground line-through">{formatPrice(toFine(list))}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt>
-                  Your cost <span className="text-xs text-success">−{formatPercent(item.discount)}</span>
-                </dt>
-                <dd className="font-semibold tabular-nums">{cost === null ? "—" : formatPrice(toFine(cost))}</dd>
-              </div>
-              {item.mine && (
-                <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5">
-                  <dt>Your price</dt>
-                  <dd className="text-right">
-                    <span className="block text-lg font-semibold tabular-nums">
-                      {mine === null ? (
-                        <span className="text-sm font-normal text-muted-foreground">Not offered</span>
-                      ) : (
-                        <>
-                          {formatPrice(toFine(mine))}
-                          <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
-                        </>
-                      )}
-                    </span>
-                    {margin !== null && (
-                      <span className={cn("text-xs font-medium", margin < 0 ? "text-destructive" : "text-success")}>
-                        {margin < 0 ? "Loss " : "Margin "}
-                        {formatPrice(margin, { signed: true })}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              )}
-            </>
-          )}
-        </dl>
-      </div>
-
-      <div className="flex gap-2 border-t border-border p-4">
-        {state === "selling" ? (
-          <>
-            <Button variant="outline" className="flex-1" onClick={onEdit} aria-label={`Edit ${title}`}>
-              <Pencil className="size-3.5" /> Edit
-            </Button>
-            <Button variant="destructive-soft" onClick={onStop} aria-label={`Stop selling ${title}`}>
-              Stop selling
-            </Button>
-          </>
+        {item.mine && item.mine.name !== item.name && (
+          <p className="text-xs text-muted-foreground">Catalog: {item.name}</p>
+        )}
+        <div className="mt-1.5">
+          <PackageTags item={item} />
+        </div>
+      </TableCell>
+      <TableCell className="text-muted-foreground">
+        {item.vcpu} vCPU · {item.memory_gb} GB · {item.storage_gb} GB NVMe
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {list === null || cost === null ? (
+          <span className="text-muted-foreground">—</span>
         ) : (
-          <Button className="flex-1" onClick={onEdit} aria-label={`Sell ${title}`}>
-            <Plus className="size-4" /> {state === "hidden" ? "Sell again" : "Sell this package"}
+          <>
+            <p className="font-medium">{formatPrice(toFine(cost))}</p>
+            <p className="text-xs text-muted-foreground">
+              <span className="line-through">{formatPrice(toFine(list))}</span>{" "}
+              <span className="text-success">−{formatPercent(item.discount)}</span>
+            </p>
+          </>
+        )}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {mine === null ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <span className="font-semibold">
+            {formatPrice(toFine(mine))}
+            <span className="text-xs font-normal text-muted-foreground">/{CYCLE_UNIT[cycle]}</span>
+          </span>
+        )}
+      </TableCell>
+      <TableCell
+        className={cn(
+          "text-right font-medium tabular-nums",
+          margin === null ? "text-muted-foreground" : margin < 0 ? "text-destructive" : "text-success",
+        )}
+      >
+        {margin === null ? "—" : formatPrice(margin, { signed: true })}
+      </TableCell>
+      <TableCell>
+        <ToneBadge tone={STATUS[state].tone} dot>
+          {STATUS[state].label}
+        </ToneBadge>
+      </TableCell>
+      <TableCell className="text-right">
+        {state === "selling" ? (
+          <div className="flex justify-end gap-1">
+            <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
+              <Pencil /> Edit
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${title}`}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem variant="destructive" onSelect={onStop}>
+                  <CircleStop /> Stop selling
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            variant={state === "new" ? "default" : "outline"}
+            onClick={onEdit}
+            aria-label={`Sell ${title}`}
+          >
+            <Plus /> {state === "hidden" ? "Sell again" : "Sell"}
           </Button>
         )}
-      </div>
-    </article>
-  );
-}
-
-function SellingRow({
-  item,
-  cycle,
-  onEdit,
-  onStop,
-}: {
-  item: CatalogPackage;
-  cycle: Cycle;
-  onEdit: () => void;
-  onStop: () => void;
-}) {
-  const title = item.mine?.name ?? item.name;
-  const cost = item.cost[cycle];
-  const mine = item.mine?.[`price_${cycle}`] ?? null;
-  const margin = mine !== null && cost !== null ? toFine(mine) - toFine(cost) : null;
-
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-muted/50">
-      <div className="min-w-48 flex-1">
-        <p className="break-words font-semibold">{title}</p>
-        <p className="text-xs text-muted-foreground">
-          {item.vcpu} vCPU · {item.memory_gb} GB RAM · {item.storage_gb} GB NVMe · {PROCESSOR_LABEL[item.processor]} ·{" "}
-          {REGION_LABEL[item.region]}
-        </p>
-      </div>
-      <div key={cycle} className="text-right">
-        {mine === null ? (
-          <p className="text-sm text-muted-foreground">Not offered {cycle}</p>
-        ) : (
-          <>
-            <p className="font-semibold tabular-nums">
-              {formatPrice(toFine(mine))}
-              <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
-            </p>
-            {margin !== null && (
-              <p className={cn("text-xs font-medium", margin < 0 ? "text-destructive" : "text-success")}>
-                {margin < 0 ? "Loss " : "Margin "}
-                {formatPrice(margin, { signed: true })}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
-          <Pencil className="size-3.5" /> Edit
-        </Button>
-        <Button variant="destructive-soft" size="sm" onClick={onStop} aria-label={`Stop selling ${title}`}>
-          Stop selling
-        </Button>
-      </div>
-    </li>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -227,7 +177,6 @@ function Catalog() {
   const catalog = useCatalog();
   const filter = usePackageFilter();
   const [cycle, setCycle] = useState<Cycle>("monthly");
-  // The catalog opens on everything; the on-sale packages already have their own section above.
   const [picked, setPicked] = useState<Show | null>(null);
   const [search, setSearch] = useState("");
   // The ids are kept after closing, so a dialog's text doesn't change while it goes away.
@@ -243,7 +192,14 @@ function Catalog() {
     },
   });
 
-  if (catalog.isPending) return <PackageGridSkeleton />;
+  if (catalog.isPending) {
+    return (
+      <div className="space-y-5" role="status" aria-label="Loading packages">
+        <StatGridSkeleton count={3} className="xl:grid-cols-3" />
+        <CardSkeleton rows={6} />
+      </div>
+    );
+  }
   if (!catalog.data) {
     return (
       <Card>
@@ -253,20 +209,6 @@ function Catalog() {
   }
 
   const items = catalog.data;
-  const show: Show = picked ?? "all";
-  const byId = (id: number | undefined) => items.find((p) => p.id === id);
-  const query = search.trim().toLowerCase();
-  const visible = items.filter(
-    (p) => filter.matches(p) && (!query || `${p.name} ${p.mine?.name ?? ""}`.toLowerCase().includes(query)),
-  );
-  const selling = visible.filter((p) => stateOf(p) === "selling");
-  const offers = visible.filter((p) => show === "all" || stateOf(p) === show);
-  const sellingTotal = items.filter((p) => stateOf(p) === "selling").length;
-  const countOffer = (state: Show) => items.filter((p) => state === "all" || stateOf(p) === state).length;
-  const losing = items.filter(atLoss).length;
-  const stopTarget = byId(stopping?.id);
-  const filtered = visible.length !== items.length;
-
   if (!items.length) {
     return (
       <Card>
@@ -279,72 +221,113 @@ function Catalog() {
     );
   }
 
-  const grid = (list: CatalogPackage[]) => (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {list.map((item) => (
-        <CatalogCard
-          key={item.id}
-          item={item}
-          cycle={cycle}
-          onEdit={() => setEditing({ id: item.id, open: true })}
-          onStop={() => setStopping({ id: item.id, open: true })}
-        />
-      ))}
-    </div>
+  const count = (state: Show) => items.filter((p) => state === "all" || stateOf(p) === state).length;
+  const show: Show = picked ?? (count("selling") ? "selling" : "all");
+  const query = search.trim().toLowerCase();
+  const rows = items.filter(
+    (p) =>
+      (show === "all" || stateOf(p) === show) &&
+      filter.matches(p) &&
+      (!query || `${p.name} ${p.mine?.name ?? ""}`.toLowerCase().includes(query)),
   );
+  const losing = items.filter(atLoss).length;
+  const byId = (id: number | undefined) => items.find((p) => p.id === id);
+  const stopTarget = byId(stopping?.id);
+  const tabs: { value: Show; label: string }[] = [
+    { value: "selling", label: "Selling" },
+    { value: "hidden", label: "Stopped" },
+    { value: "new", label: "Not added" },
+    { value: "all", label: "All" },
+  ];
 
   return (
-    <div className="space-y-8">
-      <Card>
-        <div className="space-y-3 p-4">
-          <div className="relative sm:max-w-xs">
+    <div className="space-y-5">
+      <Stagger className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          icon={Store}
+          label="On sale"
+          value={String(count("selling"))}
+          hint="Customers can order these"
+          tone="success"
+        />
+        <StatCard
+          icon={Package}
+          label="Ready to add"
+          value={String(count("new"))}
+          hint="In the catalog, not in your shop"
+          onClick={() => setPicked("new")}
+        />
+        <StatCard
+          icon={TriangleAlert}
+          label="Below cost"
+          value={String(losing)}
+          hint={losing ? "Raise these prices" : "Every price covers its cost"}
+          tone={losing ? "danger" : "neutral"}
+        />
+      </Stagger>
+
+      {losing > 0 && (
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertDescription>
+            {losing} package{losing === 1 ? " is" : "s are"} priced below what MetroVPS charges you. Edit them to stop
+            losing money on each order.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Card className="gap-0 overflow-hidden py-0">
+        <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Tabs value={show} onValueChange={(v) => setPicked(v as Show)}>
+            <TabsList>
+              {tabs.map((t) => (
+                <TabsTrigger key={t.value} value={t.value}>
+                  {t.label}
+                  <span className="ml-1 rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
+                    {count(t.value)}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <div className="relative lg:w-64">
             <Search
               aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
-            <TextField
+            <Input
               type="search"
               aria-label="Search packages"
-              placeholder="Search by name"
+              placeholder="Search packages"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 pl-9"
+              className="pl-9"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-3">
-            <CycleSwitch value={cycle} onChange={setCycle} />
-            <PackageFilters filter={filter} />
-          </div>
         </div>
-      </Card>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b bg-muted/30 px-4 py-3">
+          <CycleSwitch value={cycle} onChange={setCycle} />
+          <PackageFilters filter={filter} />
+        </div>
 
-      <section aria-labelledby="on-sale">
-        <Card className="overflow-hidden border-primary/40">
-          <span aria-hidden className="block h-1 bg-primary" />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
-            <div>
-              <h2 id="on-sale" className="flex items-center gap-2 text-lg font-semibold">
-                On sale
-                <ToneBadge tone="success" dot>
-                  {sellingTotal} selling
-                </ToneBadge>
-              </h2>
-              <p className="text-sm text-muted-foreground">What your customers can order right now.</p>
-            </div>
-          </div>
-          {losing > 0 && (
-            <p
-              role="status"
-              className="flex items-center gap-2 border-b border-destructive/30 bg-destructive/10 px-5 py-3 text-sm"
-            >
-              <TriangleAlert className="size-4 shrink-0 text-destructive" />
-              {losing} package{losing === 1 ? " is" : "s are"} priced below your cost.
-            </p>
-          )}
-          {selling.length ? (
-            <ul className="divide-y divide-border">
-              {selling.map((item) => (
-                <SellingRow
+        {rows.length ? (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-4">Package</TableHead>
+                <TableHead>Specs</TableHead>
+                <TableHead className="text-right">Your cost</TableHead>
+                <TableHead className="text-right">Your price</TableHead>
+                <TableHead className="text-right">Margin</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="pr-4 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4">
+              {rows.map((item) => (
+                <PackageRow
                   key={item.id}
                   item={item}
                   cycle={cycle}
@@ -352,45 +335,8 @@ function Catalog() {
                   onStop={() => setStopping({ id: item.id, open: true })}
                 />
               ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={Package}
-              title={sellingTotal && filtered ? "No on-sale package matches" : "Nothing on sale yet"}
-              description={
-                sellingTotal && filtered
-                  ? "Clear the search or filters to see everything you sell."
-                  : "Pick a package from the catalog below and set your price to start selling."
-              }
-            />
-          )}
-        </Card>
-      </section>
-
-      <section aria-labelledby="catalog" className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 id="catalog" className="text-lg font-semibold">
-              Catalog
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Every package, including the ones on sale above. Add one to your shop, or sell a stopped one again.
-            </p>
-          </div>
-          <Chips
-            label="Show"
-            value={show}
-            onChange={setPicked}
-            options={[
-              { value: "all", label: "All", count: countOffer("all") },
-              { value: "selling", label: "Selling", count: countOffer("selling") },
-              { value: "hidden", label: "Stopped", count: countOffer("hidden") },
-              { value: "new", label: "Not added", count: countOffer("new") },
-            ]}
-          />
-        </div>
-        {offers.length ? (
-          grid(offers)
+            </TableBody>
+          </Table>
         ) : (
           <NoMatches
             onReset={() => {
@@ -400,7 +346,10 @@ function Catalog() {
             }}
           />
         )}
-      </section>
+        <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+          Showing {rows.length} of {items.length} packages · prices per {CYCLE_UNIT[cycle]}
+        </p>
+      </Card>
 
       <PackageDialog
         open={Boolean(editing?.open)}
@@ -441,10 +390,7 @@ export function ProviderPackages() {
         }
       />
       {active ? (
-        <div className="space-y-5">
-          {/* <DiscountCard /> */}
-          <Catalog />
-        </div>
+        <Catalog />
       ) : (
         <Card>
           <EmptyState
