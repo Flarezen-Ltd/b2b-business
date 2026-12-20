@@ -23,6 +23,8 @@ async function load(host: string): Promise<SiteContext> {
     local: isLocalHost(host),
     name: FALLBACK_NAME,
     logo: null,
+    logoDark: null,
+    favicon: null,
     color: null,
     supportEmail: null,
   };
@@ -39,6 +41,8 @@ async function load(host: string): Promise<SiteContext> {
       // A whitelabel portal must never fall back to the platform's name.
       name: branding?.portal_name || (area === "portal" ? "Customer portal" : FALLBACK_NAME),
       logo: resolveAsset(branding?.logo),
+      logoDark: resolveAsset(branding?.logo_dark),
+      favicon: resolveAsset(branding?.favicon),
       color: isHexColor(branding?.brand_color) ? branding.brand_color : null,
       supportEmail: branding?.support_email || null,
     };

@@ -18,7 +18,16 @@ import { ApiError, errorMessage } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 import { formatDate, resolveAsset, titleCase } from "@/lib/utils/format";
 import { FILE_RULES } from "@/lib/validation";
-import type { CompanyDocument } from "@/types/api";
+import type { CompanyDocument, DocumentCategory } from "@/types/api";
+
+const GROUPS: { category: DocumentCategory; title: string; description: string }[] = [
+  {
+    category: "personal",
+    title: "Personal documents",
+    description: "The owner's NID or passport. Others are optional.",
+  },
+  { category: "business", title: "Business documents", description: "Trade licence required. Others are optional." },
+];
 
 function useRefreshDocuments() {
   const qc = useQueryClient();
@@ -26,8 +35,9 @@ function useRefreshDocuments() {
     Promise.all([qc.invalidateQueries({ queryKey: qk.documents }), qc.invalidateQueries({ queryKey: qk.company })]);
 }
 
-function UploadForm() {
+function UploadForm({ category }: { category: DocumentCategory }) {
   const types = useDocumentTypes(true);
+  const options = types.data?.filter((t) => t.category === category);
   const refresh = useRefreshDocuments();
   const [type, setType] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -72,9 +82,9 @@ function UploadForm() {
         }}
       >
         <option value="">{types.isPending ? "Loading…" : "Choose a type"}</option>
-        {types.data?.map((t) => (
+        {options?.map((t) => (
           <option key={t.value} value={t.value}>
-            {t.label}
+            {t.value === "trade_license" ? `${t.label} (required)` : t.label}
           </option>
         ))}
       </SelectField>
@@ -117,12 +127,16 @@ export function DocumentsPanel() {
   return (
     <div className={canUpload ? "grid items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
       {canUpload && (
-        <Card>
-          <CardHeader title="Add a document" />
-          <CardBody>
-            <UploadForm />
-          </CardBody>
-        </Card>
+        <div className="space-y-5">
+          {GROUPS.map((g) => (
+            <Card key={g.category}>
+              <CardHeader title={g.title} description={g.description} />
+              <CardBody>
+                <UploadForm category={g.category} />
+              </CardBody>
+            </Card>
+          ))}
+        </div>
       )}
 
       <Card>
@@ -141,62 +155,71 @@ export function DocumentsPanel() {
           <EmptyState
             icon={FileText}
             title="No documents yet"
-            description="Upload a passport, national ID or trade licence to get started."
+            description="Upload the owner's NID or passport and your trade licence to get started."
           />
         ) : (
-          <ul className="divide-y divide-line stagger">
-            {documents.data.map((doc) => {
-              const href = resolveAsset(doc.file);
-              return (
-                <li
-                  key={doc.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-surface-2/50"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-1/10 text-brand-ink">
-                    <FileText className="size-5" />
-                  </span>
-                  <div className="min-w-36 flex-1">
-                    <p className="text-sm font-semibold">{label(doc.type)}</p>
-                    <p className="text-xs text-muted">Uploaded {formatDate(doc.created_at)}</p>
-                  </div>
-                  <StatusBadge status={doc.status} />
-                  <div className="flex gap-1">
-                    {href && (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={buttonStyles({
-                          variant: "ghost",
-                          size: "icon",
-                        })}
-                        aria-label={`View ${label(doc.type)}`}
-                        title="View"
+          GROUPS.map((g) => {
+            const docs = documents.data.filter((d) => d.category === g.category);
+            return (
+              <section key={g.category} aria-label={g.title} className="border-t border-line first:border-t-0">
+                <h3 className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h3>
+                {docs.length === 0 && <p className="px-5 py-4 text-sm text-muted">Nothing uploaded yet.</p>}
+                <ul className="divide-y divide-line stagger">
+                  {docs.map((doc) => {
+                    const href = resolveAsset(doc.file);
+                    return (
+                      <li
+                        key={doc.id}
+                        className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-surface-2/50"
                       >
-                        <ExternalLink className="size-4" />
-                      </a>
-                    )}
-                    {doc.status !== "approved" && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setRemoving(doc)}
-                        aria-label={`Delete ${label(doc.type)}`}
-                        title="Delete"
-                      >
-                        <Trash2 className="size-4 text-danger" />
-                      </Button>
-                    )}
-                  </div>
-                  {doc.status === "rejected" && doc.note && (
-                    <p className="w-full break-words rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-xs text-danger">
-                      Reason: {doc.note}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-1/10 text-brand-ink">
+                          <FileText className="size-5" />
+                        </span>
+                        <div className="min-w-36 flex-1">
+                          <p className="text-sm font-semibold">{label(doc.type)}</p>
+                          <p className="text-xs text-muted">Uploaded {formatDate(doc.created_at)}</p>
+                        </div>
+                        <StatusBadge status={doc.status} />
+                        <div className="flex gap-1">
+                          {href && (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={buttonStyles({
+                                variant: "ghost",
+                                size: "icon",
+                              })}
+                              aria-label={`View ${label(doc.type)}`}
+                              title="View"
+                            >
+                              <ExternalLink className="size-4" />
+                            </a>
+                          )}
+                          {doc.status !== "approved" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setRemoving(doc)}
+                              aria-label={`Delete ${label(doc.type)}`}
+                              title="Delete"
+                            >
+                              <Trash2 className="size-4 text-danger" />
+                            </Button>
+                          )}
+                        </div>
+                        {doc.status === "rejected" && doc.note && (
+                          <p className="w-full break-words rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-xs text-danger">
+                            Reason: {doc.note}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })
         )}
       </Card>
 

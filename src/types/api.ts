@@ -17,7 +17,11 @@ export interface Branding {
   portal_name?: string | null;
   support_email?: string | null;
   brand_color?: string | null;
+  /** For light backgrounds. */
   logo?: string | null;
+  /** For dark backgrounds; null means use `logo`. */
+  logo_dark?: string | null;
+  favicon?: string | null;
 }
 
 export interface SiteContext {
@@ -25,6 +29,8 @@ export interface SiteContext {
   local: boolean;
   name: string;
   logo: string | null;
+  logoDark: string | null;
+  favicon: string | null;
   color: string | null;
   supportEmail: string | null;
 }
@@ -43,14 +49,18 @@ export interface Company {
   submitted_at: string | null;
 }
 
+export type DocumentCategory = "personal" | "business";
+
 export interface DocumentType {
   value: string;
   label: string;
+  category: DocumentCategory;
 }
 
 export interface CompanyDocument {
   id: number;
-  type: "passport" | "nid" | "trade_license" | "other";
+  type: "passport" | "nid" | "personal_other" | "trade_license" | "other";
+  category: DocumentCategory;
   file: string;
   status: "pending" | "approved" | "rejected";
   note: string;
@@ -78,7 +88,7 @@ export interface DomainCheck extends Domain {
 export interface Brand {
   domain: Domain | null;
   branding: Branding;
-  /** The free portal address: `{slug}.portals.…`. Absent on an API that predates slugs. */
+  /** The free portal address: `{slug}.portals.…`. */
   slug?: string | null;
   slug_host?: string | null;
 }

@@ -32,7 +32,7 @@ const mono = localFont({
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();
   // Tenant portals get their own icon (or none), never the platform's.
-  const icon = site.logo ?? (site.area === "portal" ? "data:," : "/icon.png");
+  const icon = site.favicon ?? site.logo ?? (site.area === "portal" ? "data:," : "/icon.png");
   return {
     title: { default: site.name, template: `%s · ${site.name}` },
     description:
