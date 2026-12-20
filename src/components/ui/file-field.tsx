@@ -11,10 +11,12 @@ interface Props {
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
+  /** Extra requirements shown with the format, e.g. the size and shape to upload. */
+  guide?: string[];
 }
 
 /** Click or drag-and-drop file picker that validates type and size before upload. */
-export function FileField({ label, rule, file, onChange, error }: Props) {
+export function FileField({ label, rule, file, onChange, error, guide }: Props) {
   const id = useId();
   const [localError, setLocalError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -59,6 +61,13 @@ export function FileField({ label, rule, file, onChange, error }: Props) {
           <span className="text-xs text-muted">
             {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
           </span>
+          {guide && (
+            <ul className="space-y-0.5 text-xs text-muted">
+              {guide.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
           <input
             id={id}
             type="file"
