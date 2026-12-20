@@ -5,12 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { StatusBadge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { CopyButton } from "@/components/ui/copy-button";
-import { ConfirmDialog } from "@/components/ui/dialog";
-import { FormError, TextField } from "@/components/ui/fields";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { CopyButton } from "@/components/shared/copy-button";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FormError, TextField } from "@/components/shared/fields";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { brandApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -22,8 +22,10 @@ import type { Domain, DomainCheck } from "@/types/api";
 function CheckLine({ ok, label }: { ok: boolean; label: string }) {
   const Icon = ok ? CheckCircle2 : XCircle;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${ok ? "text-success" : "text-danger"}`}>
-      <Icon className="size-4 animate-pop" />
+    <span
+      className={`inline-flex items-center gap-1.5 text-sm font-medium ${ok ? "text-success" : "text-destructive"}`}
+    >
+      <Icon className="size-4" />
       {label} {ok ? "found" : "not found yet"}
     </span>
   );
@@ -77,12 +79,12 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
 
   return (
     <Card>
-      <CardHeader
-        title="Custom domain"
-        description="Optional. Once verified, your free portal address sends visitors here."
-        action={domain && <StatusBadge status={domain.status} />}
-      />
-      <CardBody className="space-y-5">
+      <CardHeader>
+        <CardTitle>Custom domain</CardTitle>
+        <CardDescription>Optional. Once verified, your free portal address sends visitors here.</CardDescription>
+        <CardAction>{domain && <StatusBadge status={domain.status} />}</CardAction>
+      </CardHeader>
+      <CardContent className="space-y-5">
         <form onSubmit={submit} noValidate className="space-y-3">
           <FormError message={formError} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -105,22 +107,22 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
           <>
             <div>
               <h4 className="text-sm font-semibold">Add these DNS records</h4>
-              <p className="mb-3 text-xs text-muted">
+              <p className="mb-3 text-xs text-muted-foreground">
                 Create them at your domain provider. Changes can take a while to appear.
               </p>
-              <ul className="space-y-2 stagger">
+              <ul className="space-y-2">
                 {domain.records.map((record) => (
                   <li
                     key={`${record.type}-${record.name}-${record.value}`}
-                    className="grid gap-2 rounded-xl border border-line bg-surface-2/40 p-3 transition-colors hover:border-brand-1/45 sm:grid-cols-[72px_1fr_1fr] sm:items-center"
+                    className="grid gap-2 rounded-xl border bg-muted/40 p-3 transition-colors hover:border-primary/45 sm:grid-cols-[72px_1fr_1fr] sm:items-center"
                   >
-                    <span className="w-fit rounded-md bg-brand-1/12 px-2 py-1 font-mono text-xs font-semibold text-brand-ink">
+                    <span className="w-fit rounded-md bg-primary/12 px-2 py-1 font-mono text-xs font-semibold text-primary">
                       {record.type}
                     </span>
                     {(["name", "value"] as const).map((key) => (
                       <div key={key} className="flex min-w-0 items-center gap-1">
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] uppercase tracking-wide text-muted">{key}</p>
+                          <p className="text-xs uppercase tracking-wide text-muted-foreground">{key}</p>
                           <p className="break-all font-mono text-xs">{record[key] || "—"}</p>
                         </div>
                         {record[key] && <CopyButton value={record[key]} label={`${record.type} ${key}`} />}
@@ -132,24 +134,22 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
             </div>
 
             {checks && (
-              <div role="status" className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-line p-3">
+              <div role="status" className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border p-3">
                 <CheckLine ok={checks.cname_ok} label="CNAME" />
                 <CheckLine ok={checks.txt_ok} label="TXT" />
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted">Last checked: {formatDate(domain.last_checked_at)}</p>
-              <Button variant="secondary" className="group" onClick={() => verify.mutate()} loading={verify.isPending}>
-                {!verify.isPending && (
-                  <RefreshCw className="size-4 transition-transform duration-500 group-hover:rotate-180" />
-                )}
+              <p className="text-xs text-muted-foreground">Last checked: {formatDate(domain.last_checked_at)}</p>
+              <Button variant="outline" className="group" onClick={() => verify.mutate()} loading={verify.isPending}>
+                {!verify.isPending && <RefreshCw className="size-4 transition-transform duration-500" />}
                 Verify DNS
               </Button>
             </div>
           </>
         )}
-      </CardBody>
+      </CardContent>
 
       <ConfirmDialog
         open={pendingHost !== null}

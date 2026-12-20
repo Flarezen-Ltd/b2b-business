@@ -2,12 +2,12 @@
 
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/shared/button-link";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { PageSkeleton } from "@/components/ui/spinner";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { useCompany } from "@/hooks/queries";
+import { PageHeader } from "@/components/shared/page-header";
+import { PageSkeleton } from "@/components/shared/loading";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { useCompany } from "./queries";
 
 /** A console page that only exists once the company has been approved. */
 export function ActiveGate({

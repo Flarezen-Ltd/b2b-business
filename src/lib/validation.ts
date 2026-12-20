@@ -38,7 +38,7 @@ const passwordsMatch = {
 };
 
 /** The API's limits for one deposit. */
-export const DEPOSIT_LIMITS = { min: 10, max: 500_000 };
+const DEPOSIT_LIMITS = { min: 10, max: 500_000 };
 
 const amount = z
   .string()
@@ -94,7 +94,7 @@ const deployServer = z.object({
 });
 
 /** Words the API keeps for itself; it refuses them too, this only saves a round trip. */
-export const RESERVED_SLUGS = ["www", "api", "admin", "app", "dash", "mail", "portals", "static", "media"] as const;
+const RESERVED_SLUGS = ["www", "api", "admin", "app", "dash", "mail", "portals", "static", "media"] as const;
 
 /** The free portal address: `{slug}.portals.…`. */
 const slug = z.object({

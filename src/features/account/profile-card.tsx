@@ -1,17 +1,17 @@
 "use client";
 
+import { CardSkeleton } from "@/components/shared/loading";
 import { BadgeCheck, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/spinner";
-import { useMe } from "@/hooks/queries";
+import { ToneBadge } from "@/components/shared/status-badge";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { useMe } from "./queries";
 import type { Role } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/utils/format";
 
 export function ProfileCard({ role }: { role: Role }) {
   const { data: user } = useMe(role);
-  if (!user) return <Skeleton className="h-64 rounded-2xl" />;
+  if (!user) return <CardSkeleton rows={3} />;
 
   // Signing in goes by the phone, so that is what "verified" means for the account.
   const verified = Boolean(user.phone_verified_at);
@@ -33,37 +33,41 @@ export function ProfileCard({ role }: { role: Role }) {
 
   return (
     <Card>
-      <CardHeader
-        title="Your details"
-        description={
-          <Link href={`/${role}/account`} className="font-semibold text-brand-ink hover:underline">
-            {verified ? "Edit profile" : "Verify your phone"}
-          </Link>
-        }
-        action={
-          <Badge tone={verified ? "success" : "warning"} dot>
-            {verified ? "Verified" : "Unverified"}
-          </Badge>
-        }
-      />
-      <CardBody>
-        <dl className="grid gap-2 stagger sm:grid-cols-2">
+      <CardHeader>
+        <CardTitle>Your details</CardTitle>
+        <CardDescription>
+          {
+            <Link href={`/${role}/account`} className="font-semibold text-primary hover:underline">
+              {verified ? "Edit profile" : "Verify your phone"}
+            </Link>
+          }
+        </CardDescription>
+        <CardAction>
+          {
+            <ToneBadge tone={verified ? "success" : "warning"} dot>
+              {verified ? "Verified" : "Unverified"}
+            </ToneBadge>
+          }
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid gap-2 sm:grid-cols-2">
           {rows.map((row) => (
             <div
               key={row.label}
-              className="group -m-1 flex min-w-0 gap-3 rounded-xl p-3 transition-colors hover:bg-surface-2/60"
+              className="group -m-1 flex min-w-0 gap-3 rounded-xl p-3 transition-colors hover:bg-muted/60"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-1/10 text-brand-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                <row.icon className="size-5" />
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary transition-transform duration-300">
+                <row.icon className="size-4" />
               </span>
               <div className="min-w-0">
-                <dt className="text-xs text-muted">{row.label}</dt>
+                <dt className="text-xs text-muted-foreground">{row.label}</dt>
                 <dd className="break-words text-sm font-medium">{row.value}</dd>
               </div>
             </div>
           ))}
         </dl>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

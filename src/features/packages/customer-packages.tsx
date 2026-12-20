@@ -3,11 +3,11 @@
 import { Mail, PackageOpen, Rocket } from "lucide-react";
 import { useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { useOfferedPackages } from "@/hooks/queries";
+import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { useOfferedPackages } from "./queries";
 import { cn } from "@/lib/utils/cn";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import { DeployDialog } from "@/features/servers/deploy-dialog";
@@ -39,30 +39,30 @@ function PlanCard({
   return (
     <article
       aria-label={item.name}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card spotlight lift"
+      className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs lift"
     >
       <span
         aria-hidden
-        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-brand-gradient transition-transform duration-500 group-hover:scale-x-100"
+        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-500 group-hover:scale-x-100"
       />
       <div className="flex-1 space-y-4 p-5">
         <div>
-          <h3 className="break-words font-display text-xl font-semibold tracking-tight">{item.name}</h3>
+          <h3 className="break-words text-xl font-semibold tracking-tight">{item.name}</h3>
           <div className="mt-2">
             <PackageTags item={item} />
           </div>
         </div>
-        <p key={cycle} className={cn("min-h-10 animate-fade-up", price === null && "text-sm text-muted")}>
+        <p key={cycle} className={cn("min-h-10", price === null && "text-sm text-muted-foreground")}>
           {price === null ? (
             `Not available for ${cycle} billing.`
           ) : (
             <>
-              <span className="font-display text-3xl font-semibold tabular-nums">{formatPrice(toFine(price))}</span>
-              <span className="text-sm text-muted"> /{CYCLE_UNIT[cycle]}</span>
+              <span className="text-3xl font-semibold tabular-nums">{formatPrice(toFine(price))}</span>
+              <span className="text-sm text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
             </>
           )}
         </p>
-        <div className="border-t border-line pt-4">
+        <div className="border-t border-border pt-4">
           <PackageSpecs item={item} />
         </div>
       </div>
@@ -72,7 +72,7 @@ function PlanCard({
             supportEmail && (
               <a
                 href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Pre-order: ${item.name} (${cycle})`)}`}
-                className={cn(buttonStyles({ variant: "secondary" }), "w-full")}
+                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
               >
                 <Mail className="size-4" /> Ask to pre-order
               </a>
@@ -125,7 +125,7 @@ export function CustomerPackages() {
           {!matches.length ? (
             <NoMatches onReset={filter.reset} />
           ) : (
-            <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {matches.map((item) => (
                 <PlanCard
                   key={item.id}

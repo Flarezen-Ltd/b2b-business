@@ -8,8 +8,8 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { FormError, PasswordField, TextField } from "@/components/ui/fields";
-import { OtpInput } from "@/components/ui/otp-input";
+import { FormError, PasswordField, TextField } from "@/components/shared/fields";
+import { OtpInput } from "@/components/shared/otp-input";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { authApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
@@ -46,7 +46,7 @@ export function ForgotPasswordForm({ role }: { role: Role }) {
         <button
           type="button"
           onClick={() => setSent(false)}
-          className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"
+          className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           Use another phone or email
@@ -54,7 +54,7 @@ export function ForgotPasswordForm({ role }: { role: Role }) {
       ) : (
         <Link
           href={ROLE_LOGIN[role]}
-          className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"
+          className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           Back to sign in

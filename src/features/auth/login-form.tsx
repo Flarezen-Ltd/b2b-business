@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { FormError, PasswordField, TextField } from "@/components/ui/fields";
+import { FormError, PasswordField, TextField } from "@/components/shared/fields";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -81,7 +81,6 @@ export function LoginForm({ role }: { role: Role }) {
         <FormError message={formError} />
         <TextField
           label="Phone or email"
-          hint="Use your phone number. Email works once you have verified it in your profile."
           autoComplete="username"
           placeholder="01712345678"
           required
@@ -96,7 +95,7 @@ export function LoginForm({ role }: { role: Role }) {
           {...register("password")}
         />
         <div className="-mt-1 text-right">
-          <Link href={`/${role}/forgot-password`} className="text-sm font-medium text-brand-ink hover:underline">
+          <Link href={`/${role}/forgot-password`} className="text-sm font-medium text-primary hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -104,9 +103,9 @@ export function LoginForm({ role }: { role: Role }) {
           Sign in
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         No account yet?{" "}
-        <Link href={`/${role}/register`} className="font-semibold text-brand-ink hover:underline">
+        <Link href={`/${role}/register`} className="font-semibold text-primary hover:underline">
           Create one
         </Link>
       </p>

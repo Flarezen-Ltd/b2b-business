@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Avatar } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError, TextField } from "@/components/ui/fields";
-import { FileField } from "@/components/ui/file-field";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormError, TextField } from "@/components/shared/fields";
+import { FileField } from "@/components/shared/file-field";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { authApi } from "@/lib/api/endpoints";
@@ -73,19 +73,22 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
 
   return (
     <Card>
-      <CardHeader title="Profile" description="Your name, phone number and picture." />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>Profile</CardTitle>
+        <CardDescription>Your name, phone number and picture.</CardDescription>
+      </CardHeader>
+      <CardContent>
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <div className="flex flex-wrap items-center gap-4">
-            <Avatar
+            <UserAvatar
               src={preview ?? (removePicture ? null : user.avatar)}
               name={user.full_name}
               className="size-16 text-lg"
             />
             <div className="min-w-0">
               <p className="break-all text-sm font-medium">{user.email}</p>
-              <p className="text-xs text-muted">Your email address can&apos;t be changed.</p>
+              <p className="text-xs text-muted-foreground">Your email address can&apos;t be changed.</p>
               {user.avatar && !picture && (
                 <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => setRemovePicture((v) => !v)}>
                   {removePicture ? "Keep current picture" : "Remove picture"}
@@ -125,7 +128,7 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
             Save changes
           </Button>
         </form>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

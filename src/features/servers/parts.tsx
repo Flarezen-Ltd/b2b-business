@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- OS logos come from the provider's CDN */
 import { AlertTriangle, Ban, Check, Cpu, HardDrive, Loader2, MemoryStick, PauseCircle, Server, X } from "lucide-react";
 import { useState } from "react";
-import { Badge, type Tone } from "@/components/ui/badge";
+import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils/cn";
 import { resolveAsset } from "@/lib/utils/format";
 import type { ServerStatus, VirtualMachine } from "@/types/api";
@@ -42,7 +42,7 @@ export const isSettingUp = (status: ServerStatus) => status === "pending" || sta
 export function ServerStatusBadge({ status }: { status: ServerStatus }) {
   const info = STATUS[status] ?? { label: status, tone: "neutral" as Tone };
   return (
-    <Badge tone={info.tone}>
+    <ToneBadge tone={info.tone}>
       {status === "active" ? (
         <span className="relative flex size-2" aria-hidden>
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
@@ -60,7 +60,7 @@ export function ServerStatusBadge({ status }: { status: ServerStatus }) {
         <span className="size-1.5 rounded-full bg-current" aria-hidden />
       )}
       {info.label}
-    </Badge>
+    </ToneBadge>
   );
 }
 
@@ -78,12 +78,7 @@ export function OsIcon({
   const [failed, setFailed] = useState<string | null>(null);
   const ok = url && failed !== url;
   return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-xl border border-line bg-surface-2/60",
-        className ?? "size-11",
-      )}
-    >
+    <span className={cn("grid shrink-0 place-items-center rounded-xl border bg-muted/60", className ?? "size-11")}>
       {ok ? (
         <img
           src={url}
@@ -95,7 +90,7 @@ export function OsIcon({
           className="size-3/5 object-contain"
         />
       ) : (
-        <Server className="size-1/2 text-muted" aria-hidden />
+        <Server className="size-1/2 text-muted-foreground" aria-hidden />
       )}
     </span>
   );
@@ -127,30 +122,32 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
                 className={cn(
                   "relative grid size-7 place-items-center rounded-full border-2 text-xs font-semibold transition-colors duration-500",
                   complete && "border-success bg-success text-white",
-                  now && !bad && "border-brand-1 bg-brand-1/12 text-brand-ink",
-                  bad && "border-danger bg-danger text-white",
-                  !complete && !now && "border-line text-muted",
+                  now && !bad && "border-primary bg-primary/12 text-primary",
+                  bad && "border-destructive bg-destructive text-white",
+                  !complete && !now && "border-border text-muted-foreground",
                 )}
               >
                 {complete ? (
-                  <Check className="size-4 animate-pop" />
+                  <Check className="size-4" />
                 ) : bad ? (
-                  <X className="size-4 animate-pop" />
+                  <X className="size-4" />
                 ) : now ? (
                   <>
-                    <span className="absolute inset-0 animate-pulse-ring rounded-full motion-reduce:animate-none" />
+                    <span className="absolute inset-0 rounded-full motion-reduce:animate-none" />
                     <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                   </>
                 ) : (
                   i + 1
                 )}
               </span>
-              <span className={cn("text-[11px] font-medium", complete || now ? "text-fg" : "text-muted")}>
+              <span
+                className={cn("text-xs font-medium", complete || now ? "text-foreground" : "text-muted-foreground")}
+              >
                 {step.label}
               </span>
             </span>
             {i < STEPS.length - 1 && (
-              <span aria-hidden className="relative mx-2 -mt-5 h-0.5 flex-1 overflow-hidden rounded-full bg-line">
+              <span aria-hidden className="relative mx-2 -mt-5 h-0.5 flex-1 overflow-hidden rounded-full bg-border">
                 <span
                   className={cn(
                     "absolute inset-y-0 left-0 rounded-full bg-success transition-[width] duration-700 ease-out",
@@ -158,7 +155,7 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
                   )}
                 />
                 {now && !failed && (
-                  <span className="absolute inset-y-0 left-0 w-1/3 animate-shimmer bg-brand-gradient opacity-70 motion-reduce:animate-none" />
+                  <span className="absolute inset-y-0 left-0 w-1/3 bg-primary opacity-70 motion-reduce:animate-none" />
                 )}
               </span>
             )}
@@ -180,7 +177,7 @@ export function SpecChips({ server }: { server: VirtualMachine }) {
       {specs.map(({ icon: Icon, text }) => (
         <li
           key={text}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2/70 px-2 py-1 text-xs font-medium text-muted"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1 text-xs font-medium text-muted-foreground"
         >
           <Icon className="size-3.5" aria-hidden />
           {text}

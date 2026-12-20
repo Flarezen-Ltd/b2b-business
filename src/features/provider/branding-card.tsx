@@ -7,10 +7,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LOGO_BOX, useCroppedLogo } from "@/components/ui/logo";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError, TextField } from "@/components/ui/fields";
-import { FileField } from "@/components/ui/file-field";
+import { LOGO_BOX, useCroppedLogo } from "@/components/shared/logo";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormError, TextField } from "@/components/shared/fields";
+import { FileField } from "@/components/shared/file-field";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { brandApi } from "@/lib/api/endpoints";
@@ -94,8 +94,11 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
 
   return (
     <Card>
-      <CardHeader title="Branding" description="How your customer portal looks." />
-      <CardBody className="grid gap-6 lg:grid-cols-2">
+      <CardHeader>
+        <CardTitle>Branding</CardTitle>
+        <CardDescription>How your customer portal looks.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-2">
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <TextField
@@ -132,7 +135,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
                   shouldValidate: true,
                 })
               }
-              className="mt-[23px] h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-line bg-surface-2 p-1"
+              className="mt-[23px] h-11 w-14 shrink-0 cursor-pointer rounded-xl border bg-muted p-1"
             />
           </div>
           <div role="group" aria-label="Colour suggestions" className="flex flex-wrap gap-2">
@@ -143,10 +146,10 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
                 aria-label={`Use ${preset}`}
                 aria-pressed={color.toLowerCase() === preset}
                 onClick={() => setValue("brand_color", preset, { shouldDirty: true, shouldValidate: true })}
-                className="grid size-8 place-items-center rounded-full text-white ring-offset-2 ring-offset-surface transition-transform hover:scale-125 aria-pressed:ring-2 aria-pressed:ring-brand-1"
+                className="grid size-8 place-items-center rounded-full text-white ring-offset-2 ring-offset-surface transition-transform aria-pressed:ring-2 aria-pressed:ring-primary"
                 style={{ background: preset }}
               >
-                {color.toLowerCase() === preset && <Check className="size-4 animate-pop" />}
+                {color.toLowerCase() === preset && <Check className="size-4" />}
               </button>
             ))}
           </div>
@@ -190,16 +193,13 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
         </form>
 
         <div>
-          <p className="mb-1.5 text-[13px] font-medium">Live preview</p>
-          <div
-            aria-hidden
-            className="overflow-hidden rounded-2xl border border-line bg-white text-slate-900 shadow-card"
-          >
+          <p className="mb-1.5 text-xs font-medium">Live preview</p>
+          <div aria-hidden className="overflow-hidden rounded-xl border bg-white text-slate-900 shadow-xs">
             <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-100 px-3 py-2">
               <span className="size-2.5 rounded-full bg-rose-400" />
               <span className="size-2.5 rounded-full bg-amber-400" />
               <span className="size-2.5 rounded-full bg-emerald-400" />
-              <span className="ml-2 flex min-w-0 flex-1 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] text-slate-500">
+              <span className="ml-2 flex min-w-0 flex-1 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-xs text-slate-500">
                 <Lock className="size-3 shrink-0" />
                 <span className="truncate">{hostname ?? "portal.example.com"}</span>
               </span>
@@ -211,7 +211,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
                   <img src={logoSrc} alt="" className="size-full object-fill" />
                 </span>
               ) : (
-                <p className="font-display text-xl font-semibold">{name || "Your portal"}</p>
+                <p className="text-xl font-semibold">{name || "Your portal"}</p>
               )}
               <p className="text-sm font-semibold">Sign in to {name || "your portal"}</p>
               <div className="h-9 rounded-lg border border-slate-200 bg-slate-50" />
@@ -226,7 +226,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             </div>
           </div>
         </div>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

@@ -6,8 +6,8 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/fields";
-import { OtpInput } from "@/components/ui/otp-input";
+import { FormError } from "@/components/shared/fields";
+import { OtpInput } from "@/components/shared/otp-input";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { authApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
@@ -72,13 +72,13 @@ export function VerifyStep({ role, phone, justSent = true, onVerified, onBack }:
       <button
         type="button"
         onClick={onBack}
-        className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
         Back
       </button>
-      <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-brand-1/10 text-brand-ink">
-        <Smartphone className="size-6" />
+      <div className="mb-5 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+        <Smartphone className="size-4" />
       </div>
       <AuthHeading
         title="Check your phone"

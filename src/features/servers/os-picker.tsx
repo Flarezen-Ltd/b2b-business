@@ -2,8 +2,8 @@
 
 import { Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Chips } from "@/components/ui/chips";
-import { TextField } from "@/components/ui/fields";
+import { Chips } from "@/components/shared/chips";
+import { TextField } from "@/components/shared/fields";
 import { cn } from "@/lib/utils/cn";
 import type { OsImage } from "@/types/api";
 import { OsIcon } from "./parts";
@@ -34,7 +34,7 @@ export function OsPicker({
         <div className="relative min-w-48 flex-1 sm:max-w-xs">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <TextField
             type="search"
@@ -71,25 +71,23 @@ export function OsPicker({
                 onClick={() => onChange(image.value)}
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all",
-                  selected
-                    ? "border-brand-1 bg-brand-1/10"
-                    : "border-line hover:-translate-y-0.5 hover:border-brand-1/50",
+                  selected ? "border-primary bg-primary/10" : "border-border hover:border-primary/50",
                 )}
               >
                 <OsIcon src={image.icon} label={image.family} className="size-10" />
                 <span className="min-w-0 flex-1 text-sm leading-snug">{image.label}</span>
-                {selected && <Check className="size-4 shrink-0 animate-pop text-brand-ink" />}
+                {selected && <Check className="size-4 shrink-0 text-primary" />}
               </button>
             );
           })}
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted">
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
           No operating system matches your search.
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}

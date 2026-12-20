@@ -1,16 +1,17 @@
 "use client";
 
+import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
+import { Stagger } from "@/components/shared/motion";
 import { Coins, Download, PiggyBank, Receipt, Search, ShoppingCart, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { TextField } from "@/components/ui/fields";
-import { Skeleton } from "@/components/ui/spinner";
-import { StatTile } from "@/components/ui/stat-tile";
-import { EmptyState, ErrorState } from "@/components/ui/states";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { Chips } from "@/components/shared/chips";
+import { TextField } from "@/components/shared/fields";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ServerStatusBadge } from "@/features/servers/parts";
-import { useSalesReport } from "@/hooks/queries";
+import { useSalesReport } from "./queries";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
@@ -30,7 +31,8 @@ const fromInput = (value: string) => {
   return y && m && d ? new Date(y, m - 1, d).getTime() : NaN;
 };
 
-const PROFIT_TONE = (minor: number) => (minor < 0 ? "text-danger" : minor > 0 ? "text-success" : "text-muted");
+const PROFIT_TONE = (minor: number) =>
+  minor < 0 ? "text-destructive" : minor > 0 ? "text-success" : "text-muted-foreground";
 
 /** A spreadsheet opens a cell starting with = + - @ as a formula, so those are defused. */
 const csvCell = (value: string | number) => {
@@ -82,30 +84,23 @@ function PlanBars({ plans }: { plans: SalesPlan[] }) {
       {plans.map((plan, i) => {
         const profit = toMinor(plan.profit);
         return (
-          <li
-            key={plan.plan_id}
-            className="animate-fade-up [animation-fill-mode:backwards]"
-            style={{ animationDelay: `${i * 70}ms` }}
-          >
+          <li key={plan.plan_id} className="" style={{ animationDelay: `${i * 70}ms` }}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
               <span className="min-w-0 truncate font-medium">{plan.plan}</span>
               <span className={cn("shrink-0 font-semibold tabular-nums", PROFIT_TONE(profit))}>
                 {formatMoney(profit, "BDT", { signed: true })}
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
               <div
-                className={cn(
-                  "h-full origin-left animate-[grow-x_0.8s_ease-out_backwards] rounded-full",
-                  profit < 0 ? "bg-danger" : "bg-brand-gradient",
-                )}
+                className={cn("h-full origin-left rounded-full", profit < 0 ? "bg-destructive" : "bg-primary")}
                 style={{
                   width: `${Math.max(2, (Math.abs(profit) / top) * 100)}%`,
                   animationDelay: `${150 + i * 70}ms`,
                 }}
               />
             </div>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted-foreground">
               {plan.orders} order{plan.orders === 1 ? "" : "s"} · {plan.renewals} renewal
               {plan.renewals === 1 ? "" : "s"} · revenue {formatMoney(toMinor(plan.revenue))} · cost{" "}
               {formatMoney(toMinor(plan.total_cost))}
@@ -129,40 +124,42 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader
-        title="Recent charges"
-        description={`The ${orders.length} servers charged most recently.`}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-56">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-              />
-              <TextField
-                type="search"
-                aria-label="Search charges"
-                placeholder="Server, plan or customer"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setLimit(20);
-                }}
-                className="h-9 pl-9"
-              />
+      <CardHeader>
+        <CardTitle>Recent charges</CardTitle>
+        <CardDescription>{`The ${orders.length} servers charged most recently.`}</CardDescription>
+        <CardAction>
+          {
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-56">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <TextField
+                  type="search"
+                  aria-label="Search charges"
+                  placeholder="Server, plan or customer"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setLimit(20);
+                  }}
+                  className="h-9 pl-9"
+                />
+              </div>
+              <Button variant="outline" size="sm" onClick={() => exportOrders(orders)} disabled={!orders.length}>
+                <Download className="size-3.5" /> Export CSV
+              </Button>
             </div>
-            <Button variant="outline" size="sm" onClick={() => exportOrders(orders)} disabled={!orders.length}>
-              <Download className="size-3.5" /> Export CSV
-            </Button>
-          </div>
-        }
-      />
+          }
+        </CardAction>
+      </CardHeader>
       {matches.length ? (
         <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] text-left text-sm">
               <caption className="sr-only">Servers charged most recently, with revenue, cost and profit</caption>
-              <thead className="text-xs uppercase tracking-wide text-muted">
+              <thead className="text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Server
@@ -188,23 +185,23 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
                 {matches.slice(0, limit).map((o) => {
                   const profit = toMinor(o.profit);
                   return (
-                    <tr key={o.vm_id} className="border-t border-line transition-colors hover:bg-surface-2/40">
+                    <tr key={o.vm_id} className="border-t border-border transition-colors hover:bg-muted/40">
                       <td className="px-4 py-3">
                         <p className="break-all font-medium leading-tight">{o.hostname}</p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           {o.plan} <ServerStatusBadge status={o.status} />
                         </p>
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium leading-tight">{o.customer_name}</p>
-                        <p className="break-all text-xs text-muted">{o.customer_email}</p>
+                        <p className="break-all text-xs text-muted-foreground">{o.customer_email}</p>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         {o.payments}
-                        <p className="text-xs text-muted">{formatDate(o.last_charged_at, false)}</p>
+                        <p className="text-xs text-muted-foreground">{formatDate(o.last_charged_at, false)}</p>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{formatMoney(toMinor(o.revenue))}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-muted">
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                         {formatMoney(toMinor(o.total_cost))}
                       </td>
                       <td className={cn("px-4 py-3 text-right font-semibold tabular-nums", PROFIT_TONE(profit))}>
@@ -217,7 +214,7 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
             </table>
           </div>
           {matches.length > limit && (
-            <div className="border-t border-line p-3 text-center">
+            <div className="border-t border-border p-3 text-center">
               <Button variant="ghost" size="sm" onClick={() => setLimit((n) => n + 20)}>
                 Show more ({matches.length - limit} left)
               </Button>
@@ -278,7 +275,7 @@ function Report() {
             ]}
           />
           {preset === "custom" && (
-            <div className="flex animate-fade-up flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-end gap-3">
               <TextField
                 type="date"
                 label="From"
@@ -297,7 +294,7 @@ function Report() {
           )}
         </div>
         {invalidRange && (
-          <p role="alert" className="border-t border-line px-4 py-2.5 text-sm text-danger">
+          <p role="alert" className="border-t border-border px-4 py-2.5 text-sm text-destructive">
             The end date has to be after the start date.
           </p>
         )}
@@ -305,12 +302,9 @@ function Report() {
 
       {report.isPending ? (
         <div className="space-y-5" aria-busy="true" aria-label="Loading report">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-36" />
-            ))}
-          </div>
-          <Skeleton className="h-72" />
+          <StatGridSkeleton />
+          <CardSkeleton chart />
+          <CardSkeleton rows={4} />
         </div>
       ) : !data || !totals ? (
         <Card>
@@ -321,24 +315,24 @@ function Report() {
           className={cn("space-y-5 transition-opacity", report.isFetching && "opacity-60")}
           aria-busy={report.isFetching}
         >
-          <div className="grid grid-cols-2 gap-3 stagger sm:gap-4 xl:grid-cols-4">
-            <StatTile icon={ShoppingCart} label="Sales" value={String(totals.sales)} hint="Orders and renewals" />
-            <StatTile icon={Coins} label="Revenue" value={formatMoney(revenue)} hint="Paid by your customers" />
-            <StatTile
+          <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <StatCard icon={ShoppingCart} label="Sales" value={String(totals.sales)} hint="Orders and renewals" />
+            <StatCard icon={Coins} label="Revenue" value={formatMoney(revenue)} hint="Paid by your customers" />
+            <StatCard
               icon={Receipt}
               label="Cost"
               value={formatMoney(toMinor(totals.total_cost))}
               hint="Paid to MetroVPS"
               tone="warning"
             />
-            <StatTile
+            <StatCard
               icon={profit < 0 ? TrendingUp : PiggyBank}
               label="Profit"
               value={formatMoney(profit, "BDT", { signed: true })}
               hint={revenue > 0 ? `${margin}% margin` : "No sales in this period"}
               tone={profit < 0 ? "danger" : profit > 0 ? "success" : "neutral"}
             />
-          </div>
+          </Stagger>
 
           {totals.sales === 0 && !data.orders.length ? (
             <Card>
@@ -352,30 +346,25 @@ function Report() {
             <>
               {revenue > 0 && (
                 <Card>
-                  <CardHeader
-                    title="Where the money goes"
-                    description="Each taka your customers paid, split between cost and profit."
-                  />
-                  <CardBody>
+                  <CardHeader>
+                    <CardTitle>Where the money goes</CardTitle>
+                    <CardDescription>Each taka your customers paid, split between cost and profit.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
                     <div
                       role="img"
                       aria-label={`Of ${formatMoney(revenue)} revenue, ${formatMoney(toMinor(totals.total_cost))} was cost and ${formatMoney(profit)} was profit.`}
-                      className="flex h-4 overflow-hidden rounded-full bg-surface-2"
+                      className="flex h-4 overflow-hidden rounded-full bg-muted"
                     >
                       <span
-                        className="h-full origin-left animate-[grow-x_0.9s_ease-out_backwards] bg-warning/70"
+                        className="h-full origin-left bg-warning/70"
                         style={{
                           width: `${Math.min(100, Math.max(0, (toMinor(totals.total_cost) / revenue) * 100))}%`,
                         }}
                       />
-                      <span
-                        className={cn(
-                          "h-full flex-1 origin-left animate-[grow-x_1.1s_ease-out_backwards]",
-                          profit < 0 ? "bg-danger" : "bg-success",
-                        )}
-                      />
+                      <span className={cn("h-full flex-1 origin-left", profit < 0 ? "bg-destructive" : "bg-success")} />
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
+                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="size-2.5 rounded-full bg-warning/70" /> Cost to MetroVPS
                       </span>
@@ -383,22 +372,25 @@ function Report() {
                         <span className="size-2.5 rounded-full bg-success" /> Your profit
                       </span>
                     </div>
-                  </CardBody>
+                  </CardContent>
                 </Card>
               )}
               {data.plans.length > 0 && (
                 <Card>
-                  <CardHeader title="Profit by plan" description="Most profitable first." />
-                  <CardBody>
+                  <CardHeader>
+                    <CardTitle>Profit by plan</CardTitle>
+                    <CardDescription>Most profitable first.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
                     <PlanBars plans={data.plans} />
-                  </CardBody>
+                  </CardContent>
                 </Card>
               )}
               <OrdersTable orders={data.orders} />
             </>
           )}
           {report.isError && (
-            <p role="alert" className="text-center text-xs text-danger">
+            <p role="alert" className="text-center text-xs text-destructive">
               We couldn&apos;t refresh the report. Showing what we had.
             </p>
           )}

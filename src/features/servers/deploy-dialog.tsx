@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSkeleton, CardGridSkeleton } from "@/components/shared/loading";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Rocket, TriangleAlert, Wallet } from "lucide-react";
@@ -9,13 +10,14 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Chips } from "@/components/ui/chips";
-import { Dialog } from "@/components/ui/dialog";
-import { FormError, TextField } from "@/components/ui/fields";
-import { Skeleton } from "@/components/ui/spinner";
-import { ErrorState } from "@/components/ui/states";
+import { Chips } from "@/components/shared/chips";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { FormError, TextField } from "@/components/shared/fields";
+import { ErrorState } from "@/components/shared/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
-import { useBalance, useOfferedPackages, useOsImages } from "@/hooks/queries";
+import { useBalance } from "@/features/wallet/queries";
+import { useOfferedPackages } from "@/features/packages/queries";
+import { useOsImages } from "./queries";
 import { serverApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -43,7 +45,7 @@ export function DeployDialog({ open, onClose, packageId }: Props) {
     if (!busy) onClose();
   };
   return (
-    <Dialog
+    <ModalDialog
       open={open}
       onClose={close}
       title="Deploy a server"
@@ -62,7 +64,7 @@ export function DeployDialog({ open, onClose, packageId }: Props) {
       }
     >
       <DeployForm formId={formId} packageId={packageId} onClose={onClose} onBusy={setBusy} onReady={setCanSubmit} />
-    </Dialog>
+    </ModalDialog>
   );
 }
 
@@ -70,7 +72,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="space-y-3">
       <h3 className="flex items-center gap-2.5 text-sm font-semibold">
-        <span className="grid size-6 place-items-center rounded-full bg-brand-gradient text-xs font-bold text-brand-fg">
+        <span className="grid size-6 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
           {n}
         </span>
         {title}
@@ -190,9 +192,8 @@ function DeployForm({
   if (packages.isPending || images.isPending) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-20" />
+        <FormSkeleton fields={2} />
+        <CardGridSkeleton count={4} className="grid-cols-2 sm:grid-cols-4 xl:grid-cols-4" />
       </div>
     );
   }
@@ -200,7 +201,10 @@ function DeployForm({
   if (images.isError) return <ErrorState error={images.error} onRetry={() => images.refetch()} />;
   if (!plans.length) {
     return (
-      <p role="status" className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+      <p
+        role="status"
+        className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground"
+      >
         There is no plan you can deploy right now. Plans on pre-order can&apos;t be deployed yet.
       </p>
     );
@@ -253,29 +257,29 @@ function DeployForm({
                 className={cn(
                   "relative rounded-xl border p-3.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50",
                   selected
-                    ? "border-brand-1 bg-brand-1/10 shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-1)_18%,transparent)]"
-                    : "border-line hover:-translate-y-0.5 hover:border-brand-1/50",
+                    ? "border-primary bg-primary/10 shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_18%,transparent)]"
+                    : "border-border hover:border-primary/50",
                 )}
               >
                 {selected && (
-                  <span className="absolute right-3 top-3 grid size-5 animate-pop place-items-center rounded-full bg-brand-gradient text-brand-fg">
+                  <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Check className="size-3.5" />
                   </span>
                 )}
                 <span className="block truncate pr-7 font-semibold">{item.name}</span>
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {item.vcpu} vCPU · {item.memory_gb} GB RAM · {item.storage_gb} GB NVMe
                 </span>
-                <span className="block text-xs text-muted">
+                <span className="block text-xs text-muted-foreground">
                   {PROCESSOR_LABEL[item.processor]} · {REGION_LABEL[item.region]}
                 </span>
-                <span className="mt-2 block font-display text-lg font-semibold tabular-nums">
+                <span className="mt-2 block text-lg font-semibold tabular-nums">
                   {value === null ? (
-                    <span className="text-sm font-normal text-muted">Not offered {cycle}</span>
+                    <span className="text-sm font-normal text-muted-foreground">Not offered {cycle}</span>
                   ) : (
                     <>
                       {formatPrice(toFine(value))}
-                      <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[cycle]}</span>
+                      <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
                     </>
                   )}
                 </span>
@@ -284,7 +288,7 @@ function DeployForm({
           })}
         </div>
         {missing.plan && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-xs text-destructive">
             {missing.plan}
           </p>
         )}
@@ -316,33 +320,30 @@ function DeployForm({
         />
       </Step>
 
-      <section
-        aria-label="Order summary"
-        className="space-y-2 rounded-xl border border-line bg-surface-2/40 p-4 text-sm"
-      >
+      <section aria-label="Order summary" className="space-y-2 rounded-xl border bg-muted/40 p-4 text-sm">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {plan?.name ?? "Plan"} · {CYCLE_LABEL[cycle]}
             {os ? ` · ${os.family}` : ""}
           </span>
-          <span className="font-display text-xl font-semibold tabular-nums">
+          <span className="text-xl font-semibold tabular-nums">
             {price === null ? "—" : formatMoney(cost, currency)}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
-          <span className="flex items-center gap-1.5 text-muted">
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+          <span className="flex items-center gap-1.5 text-muted-foreground">
             <Wallet className="size-3.5" aria-hidden /> Wallet balance
           </span>
           <span className="tabular-nums">{have === null ? "…" : formatMoney(have, currency)}</span>
         </div>
         {have !== null && !short && price !== null && (
           <div className="flex items-center justify-between gap-3">
-            <span className="text-muted">After this order</span>
+            <span className="text-muted-foreground">After this order</span>
             <span className="font-semibold tabular-nums">{formatMoney(have - cost, currency)}</span>
           </div>
         )}
         {balance.isError && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-xs text-destructive">
             We couldn&apos;t read your balance.{" "}
             <button type="button" className="underline" onClick={() => balance.refetch()}>
               Try again
@@ -352,7 +353,7 @@ function DeployForm({
         {short && have !== null && (
           <p
             role="alert"
-            className="flex animate-fade-up flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-danger/10 px-3 py-2 text-danger"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-destructive/10 px-3 py-2 text-destructive"
           >
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
             <span>You need {formatMoney(cost - have, currency)} more.</span>
@@ -361,7 +362,7 @@ function DeployForm({
             </Link>
           </p>
         )}
-        <p className="pt-1 text-xs text-muted">
+        <p className="pt-1 text-xs text-muted-foreground">
           It renews automatically at this price every {CYCLE_UNIT[cycle]}. If your balance can&apos;t cover a renewal,
           the server is suspended.
         </p>

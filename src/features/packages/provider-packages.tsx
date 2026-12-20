@@ -3,17 +3,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Flame, Lock, Package, Pencil, Plus, Search, TriangleAlert, Wallet } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ToneBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/shared/button-link";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { ConfirmDialog } from "@/components/ui/dialog";
-import { TextField } from "@/components/ui/fields";
-import { PageHeader } from "@/components/ui/page-header";
-import { PageSkeleton } from "@/components/ui/spinner";
-import { EmptyState, ErrorState } from "@/components/ui/states";
+import { Chips } from "@/components/shared/chips";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { TextField } from "@/components/shared/fields";
+import { PageHeader } from "@/components/shared/page-header";
+import { PageSkeleton } from "@/components/shared/loading";
+import { EmptyState, ErrorState } from "@/components/shared/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
-import { useCatalog, useCompany } from "@/hooks/queries";
+import { useCatalog } from "./queries";
+import { useCompany } from "@/features/provider/queries";
 import { packageApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/keys";
 import { cn } from "@/lib/utils/cn";
@@ -72,44 +74,44 @@ function CatalogCard({
     <article
       aria-label={title}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-card spotlight lift",
-        state === "selling" ? "border-brand-1/45" : "border-line",
+        "group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-colors hover:border-foreground/20",
+        state === "selling" ? "border-primary/45" : "border-border",
       )}
     >
-      {state === "selling" && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />}
+      {state === "selling" && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />}
       <div className="flex-1 space-y-4 p-5">
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="min-w-0 break-words font-display text-lg font-semibold tracking-tight">{title}</h3>
+            <h3 className="min-w-0 break-words text-lg font-semibold tracking-tight">{title}</h3>
             {item.is_popular && (
-              <Badge tone="warning" className="shrink-0">
+              <ToneBadge tone="warning" className="shrink-0">
                 <Flame className="size-3" aria-hidden /> Popular
-              </Badge>
+              </ToneBadge>
             )}
           </div>
-          {item.mine && <p className="text-xs text-muted">Catalog: {item.name}</p>}
+          {item.mine && <p className="text-xs text-muted-foreground">Catalog: {item.name}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <PackageTags item={item} />
             {state === "selling" && (
-              <Badge tone="success" dot>
+              <ToneBadge tone="success" dot>
                 Selling
-              </Badge>
+              </ToneBadge>
             )}
-            {state === "hidden" && <Badge dot>Stopped</Badge>}
+            {state === "hidden" && <ToneBadge dot>Stopped</ToneBadge>}
           </div>
         </div>
 
         <PackageSpecs item={item} />
 
         {/* Keyed so the figures replay their entrance when the billing cycle changes. */}
-        <dl key={cycle} className="animate-fade-up space-y-1.5 rounded-xl bg-surface-2/50 p-3.5 text-sm">
+        <dl key={cycle} className="space-y-1.5 rounded-xl bg-muted/50 p-3.5 text-sm">
           {list === null ? (
-            <p className="text-muted">Not available for {cycle} billing.</p>
+            <p className="text-muted-foreground">Not available for {cycle} billing.</p>
           ) : (
             <>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">List price</dt>
-                <dd className="tabular-nums text-muted line-through">{formatPrice(toFine(list))}</dd>
+                <dt className="text-muted-foreground">List price</dt>
+                <dd className="tabular-nums text-muted-foreground line-through">{formatPrice(toFine(list))}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-3">
                 <dt>
@@ -118,21 +120,21 @@ function CatalogCard({
                 <dd className="font-semibold tabular-nums">{cost === null ? "—" : formatPrice(toFine(cost))}</dd>
               </div>
               {item.mine && (
-                <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
+                <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5">
                   <dt>Your price</dt>
                   <dd className="text-right">
-                    <span className="block font-display text-lg font-semibold tabular-nums">
+                    <span className="block text-lg font-semibold tabular-nums">
                       {mine === null ? (
-                        <span className="text-sm font-normal text-muted">Not offered</span>
+                        <span className="text-sm font-normal text-muted-foreground">Not offered</span>
                       ) : (
                         <>
                           {formatPrice(toFine(mine))}
-                          <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[cycle]}</span>
+                          <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
                         </>
                       )}
                     </span>
                     {margin !== null && (
-                      <span className={cn("text-xs font-medium", margin < 0 ? "text-danger" : "text-success")}>
+                      <span className={cn("text-xs font-medium", margin < 0 ? "text-destructive" : "text-success")}>
                         {margin < 0 ? "Loss " : "Margin "}
                         {formatPrice(margin, { signed: true })}
                       </span>
@@ -145,13 +147,13 @@ function CatalogCard({
         </dl>
       </div>
 
-      <div className="flex gap-2 border-t border-line p-4">
+      <div className="flex gap-2 border-t border-border p-4">
         {state === "selling" ? (
           <>
-            <Button variant="secondary" className="flex-1" onClick={onEdit} aria-label={`Edit ${title}`}>
+            <Button variant="outline" className="flex-1" onClick={onEdit} aria-label={`Edit ${title}`}>
               <Pencil className="size-3.5" /> Edit
             </Button>
-            <Button variant="danger-soft" onClick={onStop} aria-label={`Stop selling ${title}`}>
+            <Button variant="destructive-soft" onClick={onStop} aria-label={`Stop selling ${title}`}>
               Stop selling
             </Button>
           </>
@@ -182,25 +184,25 @@ function SellingRow({
   const margin = mine !== null && cost !== null ? toFine(mine) - toFine(cost) : null;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-surface-2/50">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-muted/50">
       <div className="min-w-48 flex-1">
         <p className="break-words font-semibold">{title}</p>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-foreground">
           {item.vcpu} vCPU · {item.memory_gb} GB RAM · {item.storage_gb} GB NVMe · {PROCESSOR_LABEL[item.processor]} ·{" "}
           {REGION_LABEL[item.region]}
         </p>
       </div>
-      <div key={cycle} className="animate-fade-up text-right">
+      <div key={cycle} className="text-right">
         {mine === null ? (
-          <p className="text-sm text-muted">Not offered {cycle}</p>
+          <p className="text-sm text-muted-foreground">Not offered {cycle}</p>
         ) : (
           <>
-            <p className="font-display font-semibold tabular-nums">
+            <p className="font-semibold tabular-nums">
               {formatPrice(toFine(mine))}
-              <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[cycle]}</span>
+              <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[cycle]}</span>
             </p>
             {margin !== null && (
-              <p className={cn("text-xs font-medium", margin < 0 ? "text-danger" : "text-success")}>
+              <p className={cn("text-xs font-medium", margin < 0 ? "text-destructive" : "text-success")}>
                 {margin < 0 ? "Loss " : "Margin "}
                 {formatPrice(margin, { signed: true })}
               </p>
@@ -209,10 +211,10 @@ function SellingRow({
         )}
       </div>
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
+        <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
           <Pencil className="size-3.5" /> Edit
         </Button>
-        <Button variant="danger-soft" size="sm" onClick={onStop} aria-label={`Stop selling ${title}`}>
+        <Button variant="destructive-soft" size="sm" onClick={onStop} aria-label={`Stop selling ${title}`}>
           Stop selling
         </Button>
       </div>
@@ -278,7 +280,7 @@ function Catalog() {
   }
 
   const grid = (list: CatalogPackage[]) => (
-    <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {list.map((item) => (
         <CatalogCard
           key={item.id}
@@ -298,7 +300,7 @@ function Catalog() {
           <div className="relative sm:max-w-xs">
             <Search
               aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <TextField
               type="search"
@@ -309,7 +311,7 @@ function Catalog() {
               className="h-10 pl-9"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-3">
             <CycleSwitch value={cycle} onChange={setCycle} />
             <PackageFilters filter={filter} />
           </div>
@@ -317,30 +319,30 @@ function Catalog() {
       </Card>
 
       <section aria-labelledby="on-sale">
-        <Card className="overflow-hidden border-brand-1/40">
-          <span aria-hidden className="block h-1 bg-brand-gradient" />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+        <Card className="overflow-hidden border-primary/40">
+          <span aria-hidden className="block h-1 bg-primary" />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
             <div>
-              <h2 id="on-sale" className="flex items-center gap-2 font-display text-lg font-semibold">
+              <h2 id="on-sale" className="flex items-center gap-2 text-lg font-semibold">
                 On sale
-                <Badge tone="success" dot>
+                <ToneBadge tone="success" dot>
                   {sellingTotal} selling
-                </Badge>
+                </ToneBadge>
               </h2>
-              <p className="text-sm text-muted">What your customers can order right now.</p>
+              <p className="text-sm text-muted-foreground">What your customers can order right now.</p>
             </div>
           </div>
           {losing > 0 && (
             <p
               role="status"
-              className="flex items-center gap-2 border-b border-danger/30 bg-danger/10 px-5 py-3 text-sm"
+              className="flex items-center gap-2 border-b border-destructive/30 bg-destructive/10 px-5 py-3 text-sm"
             >
-              <TriangleAlert className="size-4 shrink-0 text-danger" />
+              <TriangleAlert className="size-4 shrink-0 text-destructive" />
               {losing} package{losing === 1 ? " is" : "s are"} priced below your cost.
             </p>
           )}
           {selling.length ? (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-border">
               {selling.map((item) => (
                 <SellingRow
                   key={item.id}
@@ -368,10 +370,10 @@ function Catalog() {
       <section aria-labelledby="catalog" className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="catalog" className="font-display text-lg font-semibold">
+            <h2 id="catalog" className="text-lg font-semibold">
               Catalog
             </h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               Every package, including the ones on sale above. Add one to your shop, or sell a stopped one again.
             </p>
           </div>
@@ -432,7 +434,7 @@ export function ProviderPackages() {
         description="Choose what your customers can buy, under your own names and prices."
         actions={
           active && (
-            <ButtonLink href="/provider/wallet" variant="secondary">
+            <ButtonLink href="/provider/wallet" variant="outline">
               <Wallet className="size-4" /> Wallet
             </ButtonLink>
           )

@@ -1,60 +1,39 @@
-import type { ReactNode } from "react";
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils/cn";
-import { titleCase } from "@/lib/utils/format";
+import { Slot } from "radix-ui";
 
-const tones = {
-  neutral: "bg-surface-2 text-muted border-line",
-  brand: "bg-brand-1/10 text-brand-ink border-brand-1/25",
-  success: "bg-success/10 text-success border-success/25",
-  warning: "bg-warning/10 text-warning border-warning/25",
-  danger: "bg-danger/10 text-danger border-danger/25",
-} as const;
+const badgeVariants = cva(
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        secondary: "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+        destructive:
+          "bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+        outline: "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 [a&]:hover:underline",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
 
-export type Tone = keyof typeof tones;
-
-const STATUS_TONE: Record<string, Tone> = {
-  active: "success",
-  approved: "success",
-  verified: "success",
-  pending: "warning",
-  review: "brand",
-  documents: "warning",
-  rejected: "danger",
-  suspended: "danger",
-  completed: "success",
-  failed: "danger",
-  cancelled: "neutral",
-};
-
-export function Badge({
-  tone = "neutral",
-  children,
-  dot,
+function Badge({
   className,
-}: {
-  tone?: Tone;
-  children: ReactNode;
-  dot?: boolean;
-  className?: string;
-}) {
+  variant = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "span";
+
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        tones[tone],
-        className,
-      )}
-    >
-      {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
-      {children}
-    </span>
+    <Comp data-slot="badge" data-variant={variant} className={cn(badgeVariants({ variant }), className)} {...props} />
   );
 }
 
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
-  return (
-    <Badge tone={STATUS_TONE[status] ?? "neutral"} dot>
-      {label ?? titleCase(status)}
-    </Badge>
-  );
-}
+export { Badge, badgeVariants };

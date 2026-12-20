@@ -6,8 +6,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { PasswordChecklist } from "./password-checklist";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError, PasswordField } from "@/components/ui/fields";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormError, PasswordField } from "@/components/shared/fields";
 import { authApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import type { Role } from "@/lib/auth/roles";
@@ -44,8 +44,11 @@ export function PasswordForm({ role }: { role: Role }) {
 
   return (
     <Card>
-      <CardHeader title="Password" description="Changing it signs you out everywhere else." />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>Password</CardTitle>
+        <CardDescription>Changing it signs you out everywhere else.</CardDescription>
+      </CardHeader>
+      <CardContent>
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <PasswordField
@@ -74,7 +77,7 @@ export function PasswordForm({ role }: { role: Role }) {
             Change password
           </Button>
         </form>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

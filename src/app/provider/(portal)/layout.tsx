@@ -1,5 +1,11 @@
-import { PortalShell } from "@/components/layout/portal-shell";
+import { cookies } from "next/headers";
+import { AppShell } from "@/components/layout/app-shell";
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <PortalShell role="provider">{children}</PortalShell>;
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false";
+  return (
+    <AppShell role="provider" defaultOpen={defaultOpen}>
+      {children}
+    </AppShell>
+  );
 }

@@ -1,15 +1,16 @@
 "use client";
 
+import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
+import { Stagger } from "@/components/shared/motion";
 import { AlertTriangle, CalendarClock, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { CopyButton } from "@/components/ui/copy-button";
-import { TextField } from "@/components/ui/fields";
-import { Skeleton } from "@/components/ui/spinner";
-import { StatTile } from "@/components/ui/stat-tile";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { useCustomerServers } from "@/hooks/queries";
+import { Chips } from "@/components/shared/chips";
+import { CopyButton } from "@/components/shared/copy-button";
+import { TextField } from "@/components/shared/fields";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { useCustomerServers } from "./queries";
 import { CYCLE_UNIT } from "@/features/packages/parts";
 import { dueIn, isSettingUp, OsIcon, ServerStatusBadge } from "@/features/servers/parts";
 import { cn } from "@/lib/utils/cn";
@@ -33,7 +34,7 @@ function Margin({ server }: { server: CustomerVm }) {
     <span
       className={cn(
         "text-xs font-semibold tabular-nums",
-        margin < 0 ? "text-danger" : margin > 0 ? "text-success" : "text-muted",
+        margin < 0 ? "text-destructive" : margin > 0 ? "text-success" : "text-muted-foreground",
       )}
       title="What the customer pays minus what you pay MetroVPS, per cycle"
     >
@@ -45,13 +46,13 @@ function Margin({ server }: { server: CustomerVm }) {
 function Row({ server }: { server: CustomerVm }) {
   const { status } = server;
   return (
-    <tr className="border-t border-line transition-colors hover:bg-surface-2/40">
+    <tr className="border-t border-border transition-colors hover:bg-muted/40">
       <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
           <OsIcon src={server.os_icon} label={server.os_label} className="size-10" />
           <div className="min-w-0">
             <p className="break-all font-medium leading-tight">{server.hostname}</p>
-            <p className="truncate text-xs text-muted">
+            <p className="truncate text-xs text-muted-foreground">
               {server.name} · {server.vcpu} vCPU · {server.memory_gb} GB · {server.storage_gb} GB
             </p>
           </div>
@@ -61,7 +62,7 @@ function Row({ server }: { server: CustomerVm }) {
         <p className="font-medium leading-tight">{server.customer.full_name}</p>
         <a
           href={`mailto:${server.customer.email}`}
-          className="break-all text-xs text-muted transition-colors hover:text-brand-ink"
+          className="break-all text-xs text-muted-foreground transition-colors hover:text-primary"
         >
           {server.customer.email}
         </a>
@@ -76,24 +77,24 @@ function Row({ server }: { server: CustomerVm }) {
             <CopyButton value={server.ip_address} label="IP address" />
           </span>
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted-foreground">—</span>
         )}
       </td>
       <td className="px-4 py-3.5 text-right tabular-nums">
         <p className="font-semibold">
           {formatPrice(toFine(server.price))}
-          <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[server.cycle]}</span>
+          <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[server.cycle]}</span>
         </p>
-        <p className="text-xs text-muted">Cost {formatPrice(toFine(server.cost))}</p>
+        <p className="text-xs text-muted-foreground">Cost {formatPrice(toFine(server.cost))}</p>
         <Margin server={server} />
       </td>
       <td className="px-4 py-3.5 text-right text-xs">
         {status === "cancelled" || status === "failed" ? (
-          <span className="text-muted">—</span>
+          <span className="text-muted-foreground">—</span>
         ) : (
           <>
             <p className="font-medium">{formatDate(server.next_due_at, false)}</p>
-            <p className="inline-flex items-center gap-1 text-muted">
+            <p className="inline-flex items-center gap-1 text-muted-foreground">
               <CalendarClock className="size-3" aria-hidden /> {dueIn(server.next_due_at)}
             </p>
           </>
@@ -121,12 +122,8 @@ function Body() {
   if (servers.isPending) {
     return (
       <div className="space-y-5" aria-busy="true" aria-label="Loading servers">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-36" />
-          ))}
-        </div>
-        <Skeleton className="h-80" />
+        <StatGridSkeleton className="grid-cols-2 gap-3 sm:gap-4" />
+        <CardSkeleton rows={5} />
       </div>
     );
   }
@@ -162,21 +159,21 @@ function Body() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 stagger sm:gap-4 xl:grid-cols-4">
-        <StatTile icon={ServerIcon} label="Servers" value={String(items.length)} hint="Ordered by your customers" />
-        <StatTile icon={Zap} label="Running" value={String(stats.running)} hint="Online right now" tone="success" />
-        <StatTile icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
-        <StatTile
+      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard icon={ServerIcon} label="Servers" value={String(items.length)} hint="Ordered by your customers" />
+        <StatCard icon={Zap} label="Running" value={String(stats.running)} hint="Online right now" tone="success" />
+        <StatCard icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
+        <StatCard
           icon={AlertTriangle}
           label="Needs attention"
           value={String(stats.attention)}
           hint={stats.attention ? "Suspended or failed" : "All good"}
           tone={stats.attention ? "danger" : "neutral"}
         />
-      </div>
+      </Stagger>
 
       <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
           <Chips
             label="Filter by state"
             value={show}
@@ -192,7 +189,7 @@ function Body() {
           <div className="relative lg:w-72">
             <Search
               aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <TextField
               type="search"
@@ -208,7 +205,7 @@ function Body() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-left text-sm">
               <caption className="sr-only">Servers ordered by your customers, newest first</caption>
-              <thead className="text-xs uppercase tracking-wide text-muted">
+              <thead className="text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Server
@@ -230,7 +227,7 @@ function Body() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="stagger">
+              <tbody className="">
                 {visible.map((server) => (
                   <Row key={server.id} server={server} />
                 ))}
@@ -242,7 +239,7 @@ function Body() {
         )}
       </Card>
       {servers.isError && (
-        <p role="alert" className="text-center text-xs text-danger">
+        <p role="alert" className="text-center text-xs text-destructive">
           We couldn&apos;t refresh this list. Showing what we had.
         </p>
       )}

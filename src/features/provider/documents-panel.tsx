@@ -1,17 +1,17 @@
 "use client";
 
+import { ListSkeleton } from "@/components/shared/loading";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FileText, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/dialog";
-import { FormError, SelectField } from "@/components/ui/fields";
-import { FileField } from "@/components/ui/file-field";
-import { Skeleton } from "@/components/ui/spinner";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { useDocuments, useDocumentTypes } from "@/hooks/queries";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FormError, SelectField } from "@/components/shared/fields";
+import { FileField } from "@/components/shared/file-field";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { useDocuments, useDocumentTypes } from "./queries";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { companyApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/errors";
@@ -130,25 +130,27 @@ export function DocumentsPanel() {
         <div className="space-y-5">
           {GROUPS.map((g) => (
             <Card key={g.category}>
-              <CardHeader title={g.title} description={g.description} />
-              <CardBody>
+              <CardHeader>
+                <CardTitle>{g.title}</CardTitle>
+                <CardDescription>{g.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
                 <UploadForm category={g.category} />
-              </CardBody>
+              </CardContent>
             </Card>
           ))}
         </div>
       )}
 
       <Card>
-        <CardHeader
-          title="Your documents"
-          description={documents.data ? `${documents.data.length} uploaded` : undefined}
-        />
+        <CardHeader>
+          <CardTitle>Your documents</CardTitle>
+          <CardDescription>{documents.data ? `${documents.data.length} uploaded` : undefined}</CardDescription>
+        </CardHeader>
         {documents.isPending ? (
-          <CardBody className="space-y-3">
-            <Skeleton className="h-16" />
-            <Skeleton className="h-16" />
-          </CardBody>
+          <CardContent className="space-y-3">
+            <ListSkeleton rows={2} />
+          </CardContent>
         ) : documents.isError ? (
           <ErrorState error={documents.error} onRetry={() => documents.refetch()} />
         ) : documents.data.length === 0 ? (
@@ -161,23 +163,25 @@ export function DocumentsPanel() {
           GROUPS.map((g) => {
             const docs = documents.data.filter((d) => d.category === g.category);
             return (
-              <section key={g.category} aria-label={g.title} className="border-t border-line first:border-t-0">
-                <h3 className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h3>
-                {docs.length === 0 && <p className="px-5 py-4 text-sm text-muted">Nothing uploaded yet.</p>}
-                <ul className="divide-y divide-line stagger">
+              <section key={g.category} aria-label={g.title} className="border-t border-border first:border-t-0">
+                <h3 className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {g.title}
+                </h3>
+                {docs.length === 0 && <p className="px-5 py-4 text-sm text-muted-foreground">Nothing uploaded yet.</p>}
+                <ul className="divide-y divide-border">
                   {docs.map((doc) => {
                     const href = resolveAsset(doc.file);
                     return (
                       <li
                         key={doc.id}
-                        className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-surface-2/50"
+                        className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/50"
                       >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-1/10 text-brand-ink">
-                          <FileText className="size-5" />
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                          <FileText className="size-4" />
                         </span>
                         <div className="min-w-36 flex-1">
                           <p className="text-sm font-semibold">{label(doc.type)}</p>
-                          <p className="text-xs text-muted">Uploaded {formatDate(doc.created_at)}</p>
+                          <p className="text-xs text-muted-foreground">Uploaded {formatDate(doc.created_at)}</p>
                         </div>
                         <StatusBadge status={doc.status} />
                         <div className="flex gap-1">
@@ -186,7 +190,7 @@ export function DocumentsPanel() {
                               href={href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={buttonStyles({
+                              className={buttonVariants({
                                 variant: "ghost",
                                 size: "icon",
                               })}
@@ -204,12 +208,12 @@ export function DocumentsPanel() {
                               aria-label={`Delete ${label(doc.type)}`}
                               title="Delete"
                             >
-                              <Trash2 className="size-4 text-danger" />
+                              <Trash2 className="size-4 text-destructive" />
                             </Button>
                           )}
                         </div>
                         {doc.status === "rejected" && doc.note && (
-                          <p className="w-full break-words rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-xs text-danger">
+                          <p className="w-full break-words rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                             Reason: {doc.note}
                           </p>
                         )}

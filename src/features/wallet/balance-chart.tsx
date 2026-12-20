@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, formatMoneyShort, toMinor } from "@/lib/utils/money";
 import type { WalletTransaction } from "@/types/api";
@@ -72,8 +72,11 @@ export function BalanceChart({ transactions, currency }: { transactions: WalletT
 
   return (
     <Card>
-      <CardHeader title="Balance history" description={`After each of your last ${count} transactions`} />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>Balance history</CardTitle>
+        <CardDescription>{`After each of your last ${count} transactions`}</CardDescription>
+      </CardHeader>
+      <CardContent>
         <div ref={ref} className="relative" style={{ height: HEIGHT }}>
           {width > 0 && (
             <svg
@@ -91,27 +94,27 @@ export function BalanceChart({ transactions, currency }: { transactions: WalletT
             >
               <defs>
                 <linearGradient id="balance-area" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" style={{ stopColor: "var(--brand-ink)", stopOpacity: 0.28 }} />
-                  <stop offset="1" style={{ stopColor: "var(--brand-ink)", stopOpacity: 0 }} />
+                  <stop offset="0" style={{ stopColor: "var(--primary)", stopOpacity: 0.28 }} />
+                  <stop offset="1" style={{ stopColor: "var(--primary)", stopOpacity: 0 }} />
                 </linearGradient>
               </defs>
               {ticks.map((tick) => (
                 <g key={tick}>
-                  <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-line" />
-                  <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px]">
+                  <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-border" />
+                  <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-xs">
                     {formatMoneyShort(tick, currency)}
                   </text>
                 </g>
               ))}
-              <text x={PAD.left} y={HEIGHT - 6} className="fill-muted text-[11px]">
+              <text x={PAD.left} y={HEIGHT - 6} className="fill-muted text-xs">
                 {formatDate(points[0].created_at, false)}
               </text>
-              <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-muted text-[11px]">
+              <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-muted text-xs">
                 {formatDate(points[count - 1].created_at, false)}
               </text>
-              <g className="animate-[wipe_1s_ease-out_backwards]">
+              <g className="">
                 <path d={area} fill="url(#balance-area)" />
-                <path d={line} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-brand-ink" />
+                <path d={line} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-primary" />
               </g>
               {active && (
                 <g>
@@ -123,13 +126,7 @@ export function BalanceChart({ transactions, currency }: { transactions: WalletT
                     strokeDasharray="3 3"
                     className="stroke-muted"
                   />
-                  <circle
-                    cx={at}
-                    cy={y(active.value)}
-                    r="5"
-                    strokeWidth="2"
-                    className="fill-brand-ink stroke-surface"
-                  />
+                  <circle cx={at} cy={y(active.value)} r="5" strokeWidth="2" className="fill-primary stroke-card" />
                 </g>
               )}
             </svg>
@@ -137,19 +134,19 @@ export function BalanceChart({ transactions, currency }: { transactions: WalletT
           {active && (
             <div
               aria-live="polite"
-              className="pointer-events-none absolute top-0 w-48 max-w-full rounded-xl border border-line bg-surface p-3 text-xs shadow-card"
+              className="pointer-events-none absolute top-0 w-48 max-w-full rounded-xl border bg-card p-3 text-xs shadow-xs"
               // Sits beside the crosshair, flipping sides past the middle so it never leaves the card.
               style={{ left: at > width / 2 ? Math.max(0, at - 204) : Math.min(width - 192, at + 12) }}
             >
-              <p className="font-display text-base font-semibold tabular-nums">{formatMoney(active.value, currency)}</p>
+              <p className="text-base font-semibold tabular-nums">{formatMoney(active.value, currency)}</p>
               <p className="mt-0.5 truncate">{active.description}</p>
-              <p className="mt-0.5 text-muted">
+              <p className="mt-0.5 text-muted-foreground">
                 {formatMoney(toMinor(active.amount), currency, { signed: true })} · {formatDate(active.created_at)}
               </p>
             </div>
           )}
         </div>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

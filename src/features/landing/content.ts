@@ -35,7 +35,7 @@ export interface Item {
   text: string;
 }
 
-export interface Step extends Item {
+interface Step extends Item {
   points: readonly string[];
 }
 

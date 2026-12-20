@@ -1,8 +1,8 @@
 "use client";
 
-import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/spinner";
-import { useMe } from "@/hooks/queries";
+import { CardSkeleton } from "@/components/shared/loading";
+import { PageHeader } from "@/components/shared/page-header";
+import { useMe } from "./queries";
 import type { Role } from "@/lib/auth/roles";
 import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
@@ -14,10 +14,14 @@ export function AccountView({ role }: { role: Role }) {
   return (
     <>
       <PageHeader title="Account" description="Manage your profile, verification and password." />
-      <div className="grid items-start gap-5 stagger lg:grid-cols-2">
-        {user ? <ProfileForm role={role} user={user} /> : <Skeleton className="h-96 rounded-2xl" />}
-        <PasswordForm role={role} />
-        {user ? <VerificationCards role={role} user={user} /> : <Skeleton className="h-64 rounded-2xl" />}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          {user ? <ProfileForm role={role} user={user} /> : <CardSkeleton rows={4} />}
+          <PasswordForm role={role} />
+        </div>
+        <div className="flex flex-col gap-5">
+          {user ? <VerificationCards role={role} user={user} /> : <CardSkeleton rows={2} />}
+        </div>
       </div>
     </>
   );

@@ -4,10 +4,10 @@ import { ArrowDownLeft, ArrowUpRight, ReceiptText, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { CopyButton } from "@/components/ui/copy-button";
-import { TextField } from "@/components/ui/fields";
-import { EmptyState } from "@/components/ui/states";
+import { Chips } from "@/components/shared/chips";
+import { CopyButton } from "@/components/shared/copy-button";
+import { TextField } from "@/components/shared/fields";
+import { EmptyState } from "@/components/shared/states";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
@@ -38,7 +38,7 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
 
   return (
     <Card>
-      <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
         <Chips
           label="Filter by direction"
           value={direction}
@@ -55,7 +55,7 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
         <div className="relative sm:w-64">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <TextField
             type="search"
@@ -85,10 +85,10 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
         <>
           {days.map(({ day, rows }) => (
             <section key={day} aria-label={day}>
-              <h3 className="bg-surface-2/50 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
+              <h3 className="bg-muted/50 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {day}
               </h3>
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((t) => {
                   const minor = toMinor(t.amount);
                   const out = minor < 0;
@@ -96,19 +96,19 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
                   return (
                     <li
                       key={t.id}
-                      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-2/40"
+                      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
                     >
                       <span
                         className={cn(
-                          "grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110",
-                          out ? "bg-danger/10 text-danger" : "bg-success/12 text-success",
+                          "grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-300",
+                          out ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
                         )}
                       >
-                        <Icon className="size-5" aria-label={out ? "Money out" : "Money in"} />
+                        <Icon className="size-4" aria-label={out ? "Money out" : "Money in"} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="break-words text-sm font-medium">{t.description}</p>
-                        <p className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted">
+                        <p className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                           <span>{formatDate(t.created_at)}</span>
                           {t.tran_id && (
                             <span className="flex min-w-0 items-center gap-1">
@@ -119,10 +119,12 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
                         </p>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
-                        <p className={cn("text-sm font-semibold", out ? "text-danger" : "text-success")}>
+                        <p className={cn("text-sm font-semibold", out ? "text-destructive" : "text-success")}>
                           {formatMoney(minor, currency, { signed: true })}
                         </p>
-                        <p className="text-xs text-muted">{formatMoney(toMinor(t.balance_after), currency)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatMoney(toMinor(t.balance_after), currency)}
+                        </p>
                       </div>
                     </li>
                   );
@@ -130,13 +132,13 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
               </ul>
             </section>
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
             <span>
               Showing {Math.min(limit, matches.length)} of {matches.length}
               {items.length >= 100 && " · only the latest 100 transactions are available"}
             </span>
             {matches.length > limit && (
-              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
+              <Button variant="outline" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
                 Show more
               </Button>
             )}
