@@ -155,6 +155,10 @@ export const schemas = {
       new_password: newPassword,
       confirm_password: z.string().min(1, "Repeat the new password"),
     })
+    .refine((v) => v.new_password !== v.current_password, {
+      path: ["new_password"],
+      message: "Choose a password different from the current one",
+    })
     .refine(passwordsMatch.check, passwordsMatch.issue),
   company: z.object({
     name: z.string().trim().min(2, "Enter your company name").max(150, "Name is too long"),
@@ -186,7 +190,7 @@ export interface FileRule {
 
 export const FILE_RULES = {
   document: { extensions: ["pdf", "jpg", "jpeg", "png"], maxMB: 10 },
-  logo: { extensions: ["svg", "png"], maxMB: 1 },
+  logo: { extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"], maxMB: 5 },
   favicon: { extensions: ["ico", "png", "svg"], maxMB: 1 },
   avatar: { extensions: ["jpg", "jpeg", "png", "webp"], maxMB: 2 },
 } as const satisfies Record<string, FileRule>;

@@ -92,7 +92,7 @@ export function PortalCard({
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
               <Globe2 className="size-4" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-48 flex-1">
               <p className="text-xs text-muted-foreground">Portal address</p>
               <p className="break-all font-mono text-sm font-medium">{slugHost}</p>
             </div>

@@ -96,7 +96,7 @@ function Row({ server }: { server: CustomerVm }) {
         <Margin server={server} />
       </td>
       <td className="px-4 py-3.5 text-right text-xs">
-        {status === "cancelled" || status === "failed" ? (
+        {status === "cancelled" || status === "failed" || server.suspended_by_owner ? (
           <span className="text-muted-foreground">—</span>
         ) : (
           <>

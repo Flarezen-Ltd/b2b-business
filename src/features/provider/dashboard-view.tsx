@@ -62,7 +62,7 @@ export function ProviderDashboard() {
       icon: FileUp,
       title: "Upload documents",
       text: "NID or passport, plus your trade licence.",
-      done: submitted || kybChecklist(docs).every((item) => item.done),
+      done: submitted || kybChecklist(docs).every((item) => item.done || item.checking),
       href: company_,
     },
     {

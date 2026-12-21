@@ -29,10 +29,13 @@ type FileKey = (typeof FILES)[number];
 
 export function BrandingCard({ branding, hostname }: { branding: Branding; hostname?: string }) {
   const qc = useQueryClient();
-  const [files, setFiles] = useState<Partial<Record<FileKey, File | null>>>({});
+  // A File replaces the saved one, "" removes it, and null or nothing leaves it alone.
+  const [files, setFiles] = useState<Partial<Record<FileKey, File | "" | null>>>({});
   const [fileErrors, setFileErrors] = useState<Partial<Record<FileKey, string>>>({});
-  const logo = files.logo ?? null;
+  const picked = (key: FileKey) => files[key] || null;
+  const logo = picked("logo");
   const pickFile = (key: FileKey) => (file: File | null) => setFiles((f) => ({ ...f, [key]: file }));
+  const remove = (key: FileKey) => (removed: boolean) => setFiles((f) => ({ ...f, [key]: removed ? "" : null }));
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -57,7 +60,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
   });
 
   const preview = useObjectUrl(logo);
-  const logoSrc = useCroppedLogo(preview ?? resolveAsset(branding.logo));
+  const logoSrc = useCroppedLogo(preview ?? (files.logo === "" ? null : resolveAsset(branding.logo)));
   const swatch = isHexColor(color) ? color : DEFAULT_COLOR;
 
   const save = useAppMutation({
@@ -76,7 +79,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
     }
     for (const key of FILES) {
       const file = files[key];
-      if (file) form.set(key, file);
+      if (file != null) form.set(key, file);
     }
     save.mutate(form, {
       onSuccess: async () => {
@@ -160,31 +163,37 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
             onChange={pickFile("logo")}
             hint="Square, at least 256 × 256 px, transparent background"
             current={resolveAsset(branding.logo)}
+            removed={files.logo === ""}
+            onRemovedChange={remove("logo")}
           />
           <FileField
             label="Dark mode logo"
             rule={FILE_RULES.logo}
-            file={files.logo_dark ?? null}
+            file={picked("logo_dark")}
             error={fileErrors.logo_dark}
             onChange={pickFile("logo_dark")}
             hint="Square, like the light logo; that one is used if empty"
             current={resolveAsset(branding.logo_dark)}
+            removed={files.logo_dark === ""}
+            onRemovedChange={remove("logo_dark")}
             dark
           />
           <FileField
             label="Favicon"
             rule={FILE_RULES.favicon}
-            file={files.favicon ?? null}
+            file={picked("favicon")}
             error={fileErrors.favicon}
             onChange={pickFile("favicon")}
             hint="Browser tab icon, square, at least 64 × 64 px"
             current={resolveAsset(branding.favicon)}
+            removed={files.favicon === ""}
+            onRemovedChange={remove("favicon")}
           />
           <Button
             type="submit"
             className="w-full"
             loading={save.isPending}
-            disabled={!isDirty && !FILES.some((key) => files[key])}
+            disabled={!isDirty && !FILES.some((key) => files[key] != null)}
           >
             Save branding
           </Button>

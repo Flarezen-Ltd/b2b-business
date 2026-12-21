@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- previews are blob: or API-hosted URLs */
-import { FileText, ImageIcon, X } from "lucide-react";
+import { FileText, ImageIcon, Trash2, Undo2, X } from "lucide-react";
 import { useId, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -22,6 +22,8 @@ export function FileField({
   hint,
   current,
   dark,
+  removed,
+  onRemovedChange,
 }: {
   label: string;
   rule: FileRule;
@@ -33,12 +35,15 @@ export function FileField({
   current?: string | null;
   /** Preview on a dark background. */
   dark?: boolean;
+  /** The saved file is to be deleted on save. Removing is offered only with `onRemovedChange`. */
+  removed?: boolean;
+  onRemovedChange?: (removed: boolean) => void;
 }) {
   const id = useId();
   const [localError, setLocalError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const picked = useObjectUrl(file?.type.startsWith("image/") ? file : null);
-  const preview = picked ?? (file ? null : current);
+  const preview = picked ?? (file || removed ? null : current);
   const message = localError ?? error;
 
   const pick = (next: File | null) => {
@@ -85,7 +90,9 @@ export function FileField({
         </span>
         <div className="min-w-32 flex-1">
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          <p className="truncate text-xs text-muted-foreground">{file ? `${file.name} · ${size(file.size)}` : hint}</p>
+          <p className={cn("text-xs text-muted-foreground", file && "truncate")}>
+            {file ? `${file.name} · ${size(file.size)}` : removed ? "Will be removed when you save" : hint}
+          </p>
           <p className="text-xs text-muted-foreground/80">
             {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
           </p>
@@ -93,12 +100,23 @@ export function FileField({
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button variant="outline" size="sm" asChild>
             <label htmlFor={id} className="cursor-pointer">
-              {file || current ? "Replace" : "Upload"}
+              {file || (current && !removed) ? "Replace" : "Upload"}
             </label>
           </Button>
           {file && (
             <Button variant="ghost" size="icon-sm" onClick={() => pick(null)} aria-label={`Remove ${file.name}`}>
               <X />
+            </Button>
+          )}
+          {!file && current && onRemovedChange && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onRemovedChange(!removed)}
+              aria-label={removed ? `Keep the ${label.toLowerCase()}` : `Remove the ${label.toLowerCase()}`}
+              title={removed ? "Undo" : "Remove"}
+            >
+              {removed ? <Undo2 /> : <Trash2 className="text-destructive" />}
             </Button>
           )}
         </div>

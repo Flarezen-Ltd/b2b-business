@@ -8,6 +8,7 @@ const INLINE = [
   "image/png",
   "image/jpeg",
   "image/webp",
+  "image/gif",
   "image/svg+xml",
   "image/x-icon",
   "image/vnd.microsoft.icon",
