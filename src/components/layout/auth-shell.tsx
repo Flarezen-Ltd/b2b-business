@@ -59,7 +59,7 @@ export function AuthShell({ role, children }: { role: Role; children: ReactNode 
   const copy = COPY[role];
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
+    <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-2">
       <aside className="hidden border-r bg-muted/40 lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:p-12 xl:p-16">
         <Link href="/" aria-label={`${name} home`} className="self-start">
           <Logo className="h-8" />

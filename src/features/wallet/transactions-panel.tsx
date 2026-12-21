@@ -11,12 +11,22 @@ import { EmptyState } from "@/components/shared/states";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
+import type { Role } from "@/lib/auth/roles";
 import type { WalletTransaction } from "@/types/api";
+import { InvoiceLink } from "./invoice-sheet";
 
 const PAGE = 15;
 type Direction = "all" | "in" | "out";
 
-export function TransactionsPanel({ items, currency }: { items: WalletTransaction[]; currency: string }) {
+export function TransactionsPanel({
+  items,
+  currency,
+  role,
+}: {
+  items: WalletTransaction[];
+  currency: string;
+  role: Role;
+}) {
   const [direction, setDirection] = useState<Direction>("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -116,6 +126,7 @@ export function TransactionsPanel({ items, currency }: { items: WalletTransactio
                               <CopyButton value={t.tran_id} label="transaction ID" />
                             </span>
                           )}
+                          {t.invoice_id && <InvoiceLink role={role} id={t.invoice_id} />}
                         </p>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">

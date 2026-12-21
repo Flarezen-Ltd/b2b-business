@@ -1,45 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
-import { Coins, Download, PiggyBank, Receipt, Search, ShoppingCart, TrendingUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Coins, Download, FileText, PiggyBank, Receipt, Search, ShoppingCart, TrendingUp } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
-import { Chips } from "@/components/shared/chips";
 import { TextField } from "@/components/shared/fields";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ServerStatusBadge } from "@/features/servers/parts";
 import { useSalesReport } from "./queries";
 import { cn } from "@/lib/utils/cn";
+import { saveCsv } from "@/lib/utils/files";
+import { PeriodPicker, usePeriod } from "@/components/shared/period-picker";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { SalesOrder, SalesPlan } from "@/types/api";
 import { ActiveGate } from "./active-gate";
 
-type Preset = "7" | "30" | "90" | "all" | "custom";
-
-const DAY = 86_400_000;
-const startOfDay = (ms: number) => {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-};
-/** `yyyy-mm-dd` from a date input, as a local-midnight timestamp. */
-const fromInput = (value: string) => {
-  const [y, m, d] = value.split("-").map(Number);
-  return y && m && d ? new Date(y, m - 1, d).getTime() : NaN;
-};
-
 const PROFIT_TONE = (minor: number) =>
   minor < 0 ? "text-destructive" : minor > 0 ? "text-success" : "text-muted-foreground";
-
-/** A spreadsheet opens a cell starting with = + - @ as a formula, so those are defused. */
-const csvCell = (value: string | number) => {
-  const text = String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-};
 
 function exportOrders(orders: SalesOrder[]) {
   const head = [
@@ -68,13 +50,7 @@ function exportOrders(orders: SalesOrder[]) {
     o.total_cost,
     o.profit,
   ]);
-  const csv = [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `sales-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveCsv(`sales-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...rows]);
 }
 
 function PlanBars({ plans }: { plans: SalesPlan[] }) {
@@ -187,9 +163,20 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
                   return (
                     <tr key={o.vm_id} className="border-t border-border transition-colors hover:bg-muted/40">
                       <td className="px-4 py-3">
-                        <p className="break-all font-medium leading-tight">{o.hostname}</p>
+                        <Link
+                          href={`/services/${o.vm_id}`}
+                          className="break-all font-medium leading-tight transition-colors hover:text-primary"
+                        >
+                          {o.hostname}
+                        </Link>
                         <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           {o.plan} <ServerStatusBadge status={o.status} />
+                          <Link
+                            href={`/services/${o.vm_id}#invoices`}
+                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                          >
+                            <FileText className="size-3.5" aria-hidden /> Invoices
+                          </Link>
                         </p>
                       </td>
                       <td className="px-4 py-3">
@@ -229,28 +216,9 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
 }
 
 function Report() {
-  const [preset, setPreset] = useState<Preset>("30");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  // Fixed when the page opens, so the same range keeps the same cache key.
-  const [now] = useState(() => Date.now());
-
-  const range = useMemo(() => {
-    if (preset === "all") return {};
-    if (preset === "custom") {
-      const start = fromInput(from);
-      const end = fromInput(to);
-      return {
-        start: Number.isNaN(start) ? undefined : new Date(start).toISOString(),
-        // "Charges before this time": the picked day is included, so the range ends the day after.
-        end: Number.isNaN(end) ? undefined : new Date(end + DAY).toISOString(),
-      };
-    }
-    return { start: new Date(startOfDay(now - (Number(preset) - 1) * DAY)).toISOString() };
-  }, [preset, from, to, now]);
-
+  const period = usePeriod();
+  const { range } = period;
   const report = useSalesReport(range);
-  const invalidRange = preset === "custom" && Boolean(range.start && range.end && range.start >= range.end);
 
   const data = report.data;
   const totals = data?.totals;
@@ -261,43 +229,7 @@ function Report() {
   return (
     <div className="space-y-5">
       <Card>
-        <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-end lg:justify-between">
-          <Chips
-            label="Period"
-            value={preset}
-            onChange={setPreset}
-            options={[
-              { value: "7", label: "Last 7 days" },
-              { value: "30", label: "Last 30 days" },
-              { value: "90", label: "Last 90 days" },
-              { value: "all", label: "All time" },
-              { value: "custom", label: "Custom" },
-            ]}
-          />
-          {preset === "custom" && (
-            <div className="flex flex-wrap items-end gap-3">
-              <TextField
-                type="date"
-                label="From"
-                value={from}
-                max={to || undefined}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <TextField
-                type="date"
-                label="To"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
-        {invalidRange && (
-          <p role="alert" className="border-t border-border px-4 py-2.5 text-sm text-destructive">
-            The end date has to be after the start date.
-          </p>
-        )}
+        <PeriodPicker period={period} />
       </Card>
 
       {report.isPending ? (

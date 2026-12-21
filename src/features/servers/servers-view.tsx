@@ -57,7 +57,7 @@ function ServerRow({ server }: { server: VirtualMachine }) {
           <OsIcon src={server.os_icon} label={server.os_label} className="size-9" />
           <div className="min-w-0">
             <Link
-              href={`/servers/${server.id}`}
+              href={`/services/${server.id}`}
               className="font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
             >
               {server.hostname}
@@ -167,7 +167,7 @@ export function ServersView() {
   return (
     <>
       <PageHeader
-        title="Servers"
+        title="Services"
         description="Deploy, watch and renew your VPS servers."
         actions={
           <Button onClick={() => setDeploying(true)}>

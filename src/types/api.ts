@@ -9,6 +9,9 @@ export interface User {
   email_verified_at: string | null;
   /** Set by the SMS code at signup. Signing in needs it. */
   phone_verified_at: string | null;
+  /** Set on accounts a reseller created: nothing else works until the password is changed. */
+  must_change_password?: boolean;
+  billing_address?: string;
 }
 
 export type Area = "reseller" | "portal" | null;
@@ -47,7 +50,12 @@ export interface Company {
   stage: CompanyStage;
   logo: string | null;
   submitted_at: string | null;
+  billing_address: string;
+  billing_phone: string;
+  tax_id: string;
 }
+
+export type BillingDetails = Pick<Company, "billing_address" | "billing_phone" | "tax_id">;
 
 export type DocumentCategory = "personal" | "business";
 
@@ -61,8 +69,11 @@ export interface CompanyDocument {
   id: number;
   type: "passport" | "nid" | "personal_other" | "trade_license" | "other";
   category: DocumentCategory;
-  file: string;
+  original_name: string;
   status: "pending" | "approved" | "rejected";
+  /** Security check; only `clean` files are reviewed and downloadable. */
+  scan_status: "pending_scan" | "scanning" | "clean" | "quarantined" | "rejected" | "scan_failed";
+  scan_note: string;
   note: string;
   created_at: string;
 }
@@ -110,11 +121,44 @@ export interface Deposit {
   gateway_ref: string;
   status: DepositStatus;
   completed_at: string | null;
+  /** The receipt, once the deposit is approved. */
+  invoice_id: number | null;
   created_at: string;
 }
 
 export interface CustomerDeposit extends Deposit {
   customer: { id: number; full_name: string; email: string };
+}
+
+export interface Invoice {
+  id: number;
+  number: string;
+  kind: "customer_charge" | "reseller_charge" | "deposit_receipt";
+  /** `void` when the order was refused and refunded. */
+  status: "issued" | "void";
+  description: string;
+  bill_to: InvoiceParty;
+  total: string;
+  currency: string;
+  issued_at: string;
+  vm_id: number | null;
+  void_reason: string | null;
+  /** The server as it was when the invoice was issued; null on receipts. */
+  server: { id: number; name: string; specs: { label: string; value: string }[] } | null;
+  deposit_id: number | null;
+}
+
+export interface InvoiceParty {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  tax_id?: string;
+}
+
+export interface InvoiceDetail extends Invoice {
+  issuer: InvoiceParty;
+  lines: { description: string; detail?: string; start?: string; end?: string; amount: string }[];
 }
 
 export interface WalletTransaction {
@@ -124,6 +168,8 @@ export interface WalletTransaction {
   balance_after: string;
   description: string;
   tran_id: string | null;
+  /** The deposit receipt, on deposit rows. */
+  invoice_id: number | null;
   created_at: string;
 }
 
@@ -227,7 +273,23 @@ export interface VmStatus {
 export interface CustomerVm extends VirtualMachine {
   /** What the reseller pays MetroVPS for the current cycle. */
   cost: string;
+  /** The reseller suspended it. It never renews and cannot be brought back. */
+  suspended_by_owner: boolean;
   customer: { id: number; full_name: string; email: string };
+}
+
+/** A customer of the reseller's portal, as the reseller sees them. */
+export interface CompanyCustomer extends User {
+  is_active: boolean;
+  balance: string;
+  vm_count: number;
+  created_at: string;
+}
+
+export interface CompanyCustomerDetail extends CompanyCustomer {
+  vms: CustomerVm[];
+  deposits: Deposit[];
+  transactions: WalletTransaction[];
 }
 
 export interface SalesTotals {

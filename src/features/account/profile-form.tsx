@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { FormError, TextField } from "@/components/shared/fields";
+import { FormError, TextField, TextareaField } from "@/components/shared/fields";
 import { FileField } from "@/components/shared/file-field";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useObjectUrl } from "@/hooks/use-object-url";
@@ -20,7 +20,7 @@ import type { Role } from "@/lib/auth/roles";
 import { FILE_RULES, schemas } from "@/lib/validation";
 import type { User } from "@/types/api";
 
-const FIELDS = ["full_name", "phone"] as const;
+const FIELDS = ["full_name", "phone", "billing_address"] as const;
 
 export function ProfileForm({ role, user }: { role: Role; user: User }) {
   const qc = useQueryClient();
@@ -36,7 +36,7 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
     formState: { errors, dirtyFields, isDirty },
   } = useForm({
     resolver: zodResolver(schemas.profile),
-    values: { full_name: user.full_name, phone: user.phone ?? "" },
+    values: { full_name: user.full_name, phone: user.phone ?? "", billing_address: user.billing_address ?? "" },
     resetOptions: { keepDirtyValues: true },
   });
   const preview = useObjectUrl(picture);
@@ -59,7 +59,14 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
       onSuccess: (updated) => {
         setPicture(null);
         setRemovePicture(false);
-        reset({ full_name: updated.full_name, phone: updated.phone ?? "" }, { keepDirtyValues: false });
+        reset(
+          {
+            full_name: updated.full_name,
+            phone: updated.phone ?? "",
+            billing_address: updated.billing_address ?? "",
+          },
+          { keepDirtyValues: false },
+        );
         qc.setQueryData(qk.me(role), updated);
         if (!updated.phone_verified_at)
           toast.info("Verify your new phone number below, or you can't sign in next time.");
@@ -125,6 +132,17 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
             error={errors.phone?.message}
             {...register("phone")}
           />
+          {role === "customer" && (
+            <TextareaField
+              label="Billing address"
+              autoComplete="street-address"
+              rows={3}
+              maxLength={500}
+              hint="Optional. Printed on your invoices from now on."
+              error={errors.billing_address?.message}
+              {...register("billing_address")}
+            />
+          )}
           <Button type="submit" loading={save.isPending} disabled={!isDirty && !picture && !removePicture}>
             Save changes
           </Button>

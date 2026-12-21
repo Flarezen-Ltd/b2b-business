@@ -15,7 +15,17 @@ import { schemas } from "@/lib/validation";
 
 const EMPTY = { current_password: "", new_password: "", confirm_password: "" };
 
-export function PasswordForm({ role }: { role: Role }) {
+export function PasswordForm({
+  role,
+  title = "Password",
+  description = "Changing it signs you out everywhere else.",
+  onChanged,
+}: {
+  role: Role;
+  title?: string;
+  description?: string;
+  onChanged?: () => void;
+}) {
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -37,6 +47,7 @@ export function PasswordForm({ role }: { role: Role }) {
       await authApi.changePassword(role, { current_password, new_password });
       reset(EMPTY);
       toast.success("Password changed. Your other devices have been signed out.");
+      onChanged?.();
     } catch (e) {
       setFormError(applyApiErrors(e, setError, ["current_password", "new_password"]));
     }
@@ -45,8 +56,8 @@ export function PasswordForm({ role }: { role: Role }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Password</CardTitle>
-        <CardDescription>Changing it signs you out everywhere else.</CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} noValidate className="space-y-4">

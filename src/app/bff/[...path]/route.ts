@@ -145,7 +145,7 @@ async function reply(rule: RouteRule, upstream: Response): Promise<NextResponse>
   if (rule.issues && upstream.ok) return issueSession(rule.issues, upstream);
 
   const out = new Headers({ "Cache-Control": "no-store" });
-  for (const name of ["content-type", "retry-after"]) {
+  for (const name of ["content-type", "content-disposition", "retry-after"]) {
     const value = upstream.headers.get(name);
     if (value) out.set(name, value);
   }

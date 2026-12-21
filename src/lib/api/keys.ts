@@ -13,6 +13,9 @@ export const qk = {
   deposits: (role: Role) => ["wallet", role, "deposits"] as const,
   transactions: (role: Role) => ["wallet", role, "transactions"] as const,
   customerDeposits: ["wallet", "provider", "customer-deposits"] as const,
+  invoice: (role: Role, id: number) => ["wallet", role, "invoice", id] as const,
+  invoices: (role: Role, filter: object = {}) => ["wallet", role, "invoices", filter] as const,
+  customerInvoices: (filter: object = {}) => ["wallet", "provider", "customer-invoices", filter] as const,
   /** Under `wallet`: the discount follows from approved deposits. */
   discount: ["wallet", "provider", "discount"] as const,
   catalog: ["packages", "provider"] as const,
@@ -21,6 +24,8 @@ export const qk = {
   server: (id: number) => ["servers", id] as const,
   vmStatus: (id: number) => ["servers", id, "status"] as const,
   customerServers: ["customer-servers"] as const,
+  customers: ["customers"] as const,
+  customer: (id: number) => ["customers", id] as const,
   sales: (start?: string, end?: string) => ["sales", start ?? "", end ?? ""] as const,
   osImages: ["os-images"] as const,
   /** Outside `servers` on purpose: refreshing the servers must not touch a shown password. */

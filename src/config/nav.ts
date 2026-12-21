@@ -1,12 +1,13 @@
 import {
   Building2,
+  FileText,
   Globe2,
   LayoutDashboard,
   Package,
   Server,
-  ShoppingCart,
   TrendingUp,
   UserCog,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -30,7 +31,8 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/company", group: "Business", label: "Company & KYB", icon: Building2 },
     { href: "/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
     { href: "/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
-    { href: "/servers", group: "Sell", label: "Orders", icon: ShoppingCart, needsActiveCompany: true },
+    { href: "/customers", group: "Sell", label: "Customers", icon: Users, needsActiveCompany: true },
+    { href: "/services", group: "Sell", label: "Services", icon: Server, needsActiveCompany: true },
     { href: "/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
     {
       href: "/wallet",
@@ -40,13 +42,15 @@ export const NAV: Record<Role, NavItem[]> = {
       needsActiveCompany: true,
       countsDeposits: true,
     },
+    { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText, needsActiveCompany: true },
     { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
   customer: [
     { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
     { href: "/packages", group: "Services", label: "Packages", icon: Package },
-    { href: "/servers", group: "Services", label: "Servers", icon: Server },
+    { href: "/services", group: "Services", label: "Services", icon: Server },
     { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet },
+    { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText },
     { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
 };

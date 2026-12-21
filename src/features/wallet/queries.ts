@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { walletApi } from "@/lib/api/endpoints";
+import { walletApi, type InvoiceFilter } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/keys";
 import type { Role } from "@/lib/auth/roles";
 
@@ -24,3 +24,27 @@ export const useTransactions = (role: Role, enabled = true) =>
 
 export const useCustomerDeposits = (enabled: boolean) =>
   useQuery({ queryKey: qk.customerDeposits, queryFn: walletApi.customerDeposits, enabled, ...WALLET_FRESHNESS });
+
+export const useInvoices = (role: Role, filter: InvoiceFilter = {}, enabled = true) =>
+  useQuery({
+    queryKey: qk.invoices(role, filter),
+    queryFn: () => walletApi.invoices(role, filter),
+    enabled,
+    ...WALLET_FRESHNESS,
+  });
+
+export const useCustomerInvoices = (filter: InvoiceFilter = {}, enabled = true) =>
+  useQuery({
+    queryKey: qk.customerInvoices(filter),
+    queryFn: () => walletApi.customerInvoices(filter),
+    enabled,
+    ...WALLET_FRESHNESS,
+  });
+
+export const useInvoice = (role: Role, id: number | null) =>
+  useQuery({
+    queryKey: qk.invoice(role, id ?? 0),
+    queryFn: () => walletApi.invoice(role, id ?? 0),
+    enabled: Boolean(id),
+    staleTime: 60_000,
+  });

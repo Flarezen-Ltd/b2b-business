@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils/cn";
 import { kybChecklist, STAGE_INFO } from "@/lib/utils/company";
 import { formatDate } from "@/lib/utils/format";
 import { CreateCompany } from "./create-company";
+import { BillingCard } from "./billing-card";
 import { DocumentsPanel } from "./documents-panel";
 
 const TRACK = ["Documents", "In review", "Approved"];
@@ -123,6 +124,8 @@ export function CompanyView() {
       </Card>
 
       <DocumentsPanel />
+
+      <BillingCard company={company.data} />
 
       <ConfirmDialog
         open={confirming}

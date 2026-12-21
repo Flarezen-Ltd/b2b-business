@@ -3,6 +3,8 @@ import type {
   Brand,
   CatalogPackage,
   Company,
+  CompanyCustomer,
+  CompanyCustomerDetail,
   CompanyDocument,
   CustomerDeposit,
   CustomerVm,
@@ -14,6 +16,9 @@ import type {
   Discount,
   DocumentType,
   Domain,
+  Invoice,
+  InvoiceDetail,
+  BillingDetails,
   DomainCheck,
   OsImage,
   ResellerPackage,
@@ -26,7 +31,8 @@ import type {
   WalletBalance,
   WalletTransaction,
 } from "@/types/api";
-import { request } from "./client";
+import { saveBlob } from "@/lib/utils/files";
+import { request, requestFile } from "./client";
 
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body });
 
@@ -73,6 +79,7 @@ export const companyApi = {
   },
   deleteDocument: (id: number) => request(`provider/delete-document/${id}`, { method: "DELETE" }),
   submit: () => post("provider/submit-for-review"),
+  updateBilling: (details: Partial<BillingDetails>) => post<BillingDetails>("provider/update-billing-details", details),
 };
 
 export const brandApi = {
@@ -84,35 +91,51 @@ export const brandApi = {
   setSlug: (slug: string) => post("provider/set-slug", { slug }),
 };
 
-/** Resellers' own wallet lives under `provider/`, their customers' under `reseller/`. */
-const WALLET_BASE: Record<Role, string> = { provider: "provider", customer: "reseller" };
+/** Resellers call `provider/`, their customers `reseller/`. */
+const ROLE_BASE: Record<Role, string> = { provider: "provider", customer: "reseller" };
 
 /** The only currency and gateway the API takes; sent with every deposit. */
 const DEPOSIT_DEFAULTS = { currency: "BDT", gateway: "sslcommerz" } as const;
 
 export const walletApi = {
-  balance: (role: Role) => request<WalletBalance>(`${WALLET_BASE[role]}/get-balance`),
-  deposits: (role: Role) => request<Deposit[]>(`${WALLET_BASE[role]}/list-deposits`),
-  transactions: (role: Role) => request<WalletTransaction[]>(`${WALLET_BASE[role]}/list-transactions`),
+  balance: (role: Role) => request<WalletBalance>(`${ROLE_BASE[role]}/get-balance`),
+  deposits: (role: Role) => request<Deposit[]>(`${ROLE_BASE[role]}/list-deposits`),
+  transactions: (role: Role) => request<WalletTransaction[]>(`${ROLE_BASE[role]}/list-transactions`),
   deposit: (role: Role, body: DepositInput) =>
-    post<Deposit>(`${WALLET_BASE[role]}/deposit-funds`, { ...body, ...DEPOSIT_DEFAULTS }),
+    post<Deposit>(`${ROLE_BASE[role]}/deposit-funds`, { ...body, ...DEPOSIT_DEFAULTS }),
   customerDeposits: () => request<CustomerDeposit[]>("provider/list-customer-deposits"),
+  invoice: (role: Role, id: number) => request<InvoiceDetail>(`${ROLE_BASE[role]}/get-invoice/${id}`),
+  invoices: (role: Role, filter: InvoiceFilter = {}) =>
+    request<Invoice[]>(`${ROLE_BASE[role]}/list-invoices${invoiceQuery(filter)}`),
+  customerInvoices: (filter: InvoiceFilter = {}) =>
+    request<Invoice[]>(`provider/list-customer-invoices${invoiceQuery(filter)}`),
   decide: (id: number, decision: "approve" | "reject") =>
     post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
 };
 
+/** One server's actions: a customer's own under `reseller/`, an owner's customers' under `provider/`. */
 export const serverApi = {
   list: () => request<VirtualMachine[]>("reseller/list-vms"),
-  get: (id: number) => request<VirtualMachine>(`reseller/get-vm/${id}`),
+  get: (role: Role, id: number) => request<VirtualMachine | CustomerVm>(`${ROLE_BASE[role]}/get-vm/${id}`),
   osImages: () => request<OsImage[]>("reseller/list-os-images"),
   deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
-  credentials: (id: number) => request<VmCredentials>(`reseller/get-vm-password/${id}`),
-  resetPassword: (id: number) => post<VmCredentials>(`reseller/reset-vm-password/${id}`),
-  power: (id: number, action: PowerAction) => post<null>(`reseller/power-vm/${id}`, { action }),
-  rebuild: (id: number, body: { os_image: number; hostname?: string }) =>
-    post<VirtualMachine>(`reseller/rebuild-vm/${id}`, body),
-  status: (id: number) => request<VmStatus>(`reseller/get-vm-status/${id}`),
-  cancel: (id: number) => post<VirtualMachine>(`reseller/cancel-vm/${id}`),
+  credentials: (role: Role, id: number) => request<VmCredentials>(`${ROLE_BASE[role]}/get-vm-password/${id}`),
+  resetPassword: (role: Role, id: number) => post<VmCredentials>(`${ROLE_BASE[role]}/reset-vm-password/${id}`),
+  power: (role: Role, id: number, action: PowerAction) => post<null>(`${ROLE_BASE[role]}/power-vm/${id}`, { action }),
+  rebuild: (role: Role, id: number, body: { os_image: number; hostname?: string }) =>
+    post<VirtualMachine>(`${ROLE_BASE[role]}/rebuild-vm/${id}`, body),
+  status: (role: Role, id: number) => request<VmStatus>(`${ROLE_BASE[role]}/get-vm-status/${id}`),
+  cancel: (role: Role, id: number) => post<VirtualMachine>(`${ROLE_BASE[role]}/cancel-vm/${id}`),
+  /** Owner only. There is no way back: the server is never renewed again. */
+  suspend: (id: number) => post<CustomerVm>(`provider/suspend-vm/${id}`),
+};
+
+export const customerApi = {
+  list: () => request<CompanyCustomer[]>("provider/list-customers"),
+  get: (id: number) => request<CompanyCustomerDetail>(`provider/get-customer/${id}`),
+  /** The answer holds the only copy of the generated password, as CSV text. */
+  create: (body: { full_name: string; email: string; phone: string; billing_address?: string }) =>
+    post<{ customer: CompanyCustomer; filename: string; csv: string }>("provider/create-customer", body),
 };
 
 export const salesApi = {
@@ -136,3 +159,22 @@ export const packageApi = {
     post<ResellerPackage>(`provider/update-package/${id}`, body),
   disable: (id: number) => post<ResellerPackage>(`provider/disable-package/${id}`),
 };
+
+export interface InvoiceFilter {
+  vm?: number;
+  customer?: number;
+  start?: string;
+  end?: string;
+}
+
+const invoiceQuery = (filter: InvoiceFilter) => {
+  const params = new URLSearchParams(
+    Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
+  ).toString();
+  return params ? `?${params}` : "";
+};
+
+export async function downloadInvoice(role: Role, invoice: Pick<Invoice, "id" | "number">) {
+  const { blob, filename } = await requestFile(`${ROLE_BASE[role]}/download-invoice/${invoice.id}`);
+  saveBlob(blob, filename ?? `${invoice.number}.pdf`);
+}

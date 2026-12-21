@@ -96,6 +96,8 @@ const deployServer = z.object({
 /** Words the API keeps for itself; it refuses them too, this only saves a round trip. */
 const RESERVED_SLUGS = ["www", "api", "admin", "app", "dash", "mail", "portals", "static", "media"] as const;
 
+const billingAddress = z.string().trim().max(500, "Maximum 500 characters");
+
 /** The free portal address: `{slug}.portals.…`. */
 const slug = z.object({
   slug: z
@@ -129,7 +131,16 @@ export const schemas = {
   }),
   verify: z.object({ phone, code }),
   emailCode: z.object({ code }),
-  profile: z.object({ full_name: fullName, phone }),
+  profile: z.object({ full_name: fullName, phone, billing_address: billingAddress }),
+  billing: z.object({
+    billing_address: billingAddress,
+    billing_phone: z
+      .string()
+      .trim()
+      .max(30, "Maximum 30 characters")
+      .refine((v) => !v || /^\+?[\d\s-]{6,30}$/.test(v), "Enter a valid phone number"),
+    tax_id: z.string().trim().max(40, "Maximum 40 characters"),
+  }),
   forgotPassword: z.object({ identifier }),
   resetPassword: z
     .object({

@@ -152,7 +152,7 @@ function DeployForm({
     onSuccess: (server) => {
       toast.success(`${server.hostname} is being set up.`);
       onClose();
-      router.push(`/servers/${server.id}`);
+      router.push(`/services/${server.id}`);
     },
     onError: (e) => {
       const message = applyApiErrors(e, setError, ["hostname"]);

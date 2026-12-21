@@ -3,6 +3,7 @@
 import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
 import { AlertTriangle, CalendarClock, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/shared/chips";
@@ -46,12 +47,17 @@ function Margin({ server }: { server: CustomerVm }) {
 function Row({ server }: { server: CustomerVm }) {
   const { status } = server;
   return (
-    <tr className="border-t border-border transition-colors hover:bg-muted/40">
+    <tr className="relative border-t border-border transition-colors hover:bg-muted/40">
       <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
           <OsIcon src={server.os_icon} label={server.os_label} className="size-10" />
           <div className="min-w-0">
-            <p className="break-all font-medium leading-tight">{server.hostname}</p>
+            <Link
+              href={`/services/${server.id}`}
+              className="break-all font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-primary"
+            >
+              {server.hostname}
+            </Link>
             <p className="truncate text-xs text-muted-foreground">
               {server.name} · {server.vcpu} vCPU · {server.memory_gb} GB · {server.storage_gb} GB
             </p>
@@ -62,17 +68,18 @@ function Row({ server }: { server: CustomerVm }) {
         <p className="font-medium leading-tight">{server.customer.full_name}</p>
         <a
           href={`mailto:${server.customer.email}`}
-          className="break-all text-xs text-muted-foreground transition-colors hover:text-primary"
+          className="relative z-10 break-all text-xs text-muted-foreground transition-colors hover:text-primary"
         >
           {server.customer.email}
         </a>
       </td>
       <td className="px-4 py-3.5">
         <ServerStatusBadge status={status} />
+        {server.suspended_by_owner && <p className="mt-1 text-xs text-muted-foreground">By you</p>}
       </td>
       <td className="px-4 py-3.5">
         {server.ip_address ? (
-          <span className="inline-flex items-center gap-1">
+          <span className="relative z-10 inline-flex items-center gap-1">
             <span className="font-mono text-xs">{server.ip_address}</span>
             <CopyButton value={server.ip_address} label="IP address" />
           </span>
@@ -139,7 +146,7 @@ function Body() {
       <Card>
         <EmptyState
           icon={ServerIcon}
-          title="No orders yet"
+          title="No services yet"
           description="When your customers deploy servers from your portal, they show up here with what you earn on each."
         />
       </Card>
@@ -249,7 +256,7 @@ function Body() {
 
 export function CustomerServers() {
   return (
-    <ActiveGate title="Orders" description="Every server your customers ordered, and what you earn on each.">
+    <ActiveGate title="Services" description="Every server your customers ordered, and what you earn on each.">
       <Body />
     </ActiveGate>
   );

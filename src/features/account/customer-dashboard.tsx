@@ -38,27 +38,27 @@ export function CustomerDashboard() {
             {greeting()}
             {user && `, ${user.full_name.split(" ")[0]}`}
           </h1>
-          <p className="max-w-xl text-sm text-muted-foreground">
-            {!user
-              ? "Loading your account…"
-              : missing.length
-                ? `Add ${missing.join(" and ")} to complete your profile.`
-                : "Your profile is complete. Everything looks good."}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:w-56">
-          {user ? (
-            <>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Profile</span>
-                <span className="font-medium tabular-nums">{percent}%</span>
-              </div>
-              <Progress value={percent} aria-label="Profile completeness" />
-            </>
-          ) : (
-            <Skeleton className="h-9 w-full" />
+          {(!user || missing.length > 0) && (
+            <p className="max-w-xl text-sm text-muted-foreground">
+              {user ? `Add ${missing.join(" and ")} to complete your profile.` : "Loading your account…"}
+            </p>
           )}
         </div>
+        {(!user || missing.length > 0) && (
+          <div className="flex shrink-0 flex-col gap-2 sm:w-56">
+            {user ? (
+              <>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Profile</span>
+                  <span className="font-medium tabular-nums">{percent}%</span>
+                </div>
+                <Progress value={percent} aria-label="Profile completeness" />
+              </>
+            ) : (
+              <Skeleton className="h-9 w-full" />
+            )}
+          </div>
+        )}
       </div>
 
       <WalletStrip role="customer" />
@@ -66,7 +66,7 @@ export function CustomerDashboard() {
       <Stagger className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard href="/packages" icon={Package} label="Packages" value="Browse plans" hint="Specs and prices" />
         <StatCard
-          href="/servers"
+          href="/services"
           icon={Server}
           label="Servers"
           value={servers.data ? `${servers.data.filter((v) => v.status === "active").length} running` : "Your servers"}
