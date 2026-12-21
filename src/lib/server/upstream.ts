@@ -23,6 +23,11 @@ export function requestHost(headers: Headers): string {
   return (forwarded ?? headers.get("host") ?? "").split(",")[0].trim();
 }
 
+/** Plain localhost or 127.x: not a site of its own. */
+export function isLoopback(value: string): boolean {
+  return LOOPBACK.test(cleanHost(value));
+}
+
 /**
  * A developer address that is nobody's portal: plain localhost, or the platform's own *.localhost
  * name. Any other *.localhost name is a portal domain (the CNAME record of `get-brand`).

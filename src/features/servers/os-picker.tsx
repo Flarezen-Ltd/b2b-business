@@ -1,14 +1,17 @@
 "use client";
 
-import { Check, Search } from "lucide-react";
+import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Chips } from "@/components/ui/chips";
-import { TextField } from "@/components/ui/fields";
 import { cn } from "@/lib/utils/cn";
 import type { OsImage } from "@/types/api";
 import { OsIcon } from "./parts";
 
-/** Pick one operating system, with a search box and a filter per family. */
+const versionOf = (image: OsImage) =>
+  image.label.toLowerCase().startsWith(image.family.toLowerCase())
+    ? image.label.slice(image.family.length).trim() || image.label
+    : image.label;
+
+/** Pick an operating system family, then one of its versions. */
 export function OsPicker({
   images,
   value,
@@ -20,76 +23,84 @@ export function OsPicker({
   onChange: (value: number) => void;
   error?: string;
 }) {
-  const [family, setFamily] = useState("all");
-  const [search, setSearch] = useState("");
-  const families = useMemo(() => [...new Set(images.map((i) => i.family))].sort(), [images]);
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return images.filter((i) => (family === "all" || i.family === family) && (!q || i.label.toLowerCase().includes(q)));
-  }, [images, family, search]);
+  const families = useMemo(() => {
+    const byFamily = new Map<string, OsImage[]>();
+    for (const image of images) byFamily.set(image.family, [...(byFamily.get(image.family) ?? []), image]);
+    return [...byFamily].sort(([a], [b]) => (a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b)));
+  }, [images]);
+  const selected = images.find((i) => i.value === value);
+  const [opened, setOpened] = useState<string | null>(null);
+  const family = selected?.family ?? opened;
+  const versions = families.find(([name]) => name === family)?.[1] ?? [];
+
+  if (!images.length) {
+    return (
+      <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+        No operating systems are available right now.
+      </p>
+    );
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-          />
-          <TextField
-            type="search"
-            aria-label="Search operating systems"
-            placeholder="Search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-10 pl-9"
-          />
-        </div>
-        {families.length > 1 && (
-          <Chips
-            label="Family"
-            value={family}
-            onChange={setFamily}
-            options={[{ value: "all", label: "All" }, ...families.map((f) => ({ value: f, label: f }))]}
-          />
-        )}
+    <div className="space-y-4">
+      <div role="radiogroup" aria-label="Operating system" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {families.map(([name, list]) => {
+          const active = name === family;
+          return (
+            <button
+              key={name}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => {
+                setOpened(name);
+                if (!active) onChange(list[0].value);
+              }}
+              className={cn(
+                "relative flex flex-col items-center gap-2 rounded-lg border bg-card px-2 py-3 text-center transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                active && "border-primary bg-primary/5 ring-1 ring-primary hover:bg-primary/5",
+              )}
+            >
+              {active && (
+                <span className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="size-3" />
+                </span>
+              )}
+              <OsIcon src={list[0].icon} label={name} className="size-9 border-0 bg-transparent" />
+              <span className="w-full truncate text-xs font-medium">{name}</span>
+            </button>
+          );
+        })}
       </div>
-      {visible.length ? (
-        <div
-          role="radiogroup"
-          aria-label="Operating system"
-          className="grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
-        >
-          {visible.map((image) => {
-            const selected = image.value === value;
-            return (
-              <button
-                key={image.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onChange(image.value)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all",
-                  selected
-                    ? "border-brand-1 bg-brand-1/10"
-                    : "border-line hover:-translate-y-0.5 hover:border-brand-1/50",
-                )}
-              >
-                <OsIcon src={image.icon} label={image.family} className="size-10" />
-                <span className="min-w-0 flex-1 text-sm leading-snug">{image.label}</span>
-                {selected && <Check className="size-4 shrink-0 animate-pop text-brand-ink" />}
-              </button>
-            );
-          })}
+
+      {family && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{family} version</p>
+          <div role="radiogroup" aria-label={`${family} version`} className="flex flex-wrap gap-2">
+            {versions.map((image) => {
+              const active = image.value === value;
+              return (
+                <button
+                  key={image.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onChange(image.value)}
+                  className={cn(
+                    "h-8 rounded-md border px-3 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    active && "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+                  )}
+                >
+                  {versionOf(image)}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      ) : (
-        <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted">
-          No operating system matches your search.
-        </p>
       )}
+
       {error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}

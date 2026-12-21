@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Avatar } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError, TextField } from "@/components/ui/fields";
-import { FileField } from "@/components/ui/file-field";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormError, TextField, TextareaField } from "@/components/shared/fields";
+import { FileField } from "@/components/shared/file-field";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { authApi } from "@/lib/api/endpoints";
@@ -20,7 +20,7 @@ import type { Role } from "@/lib/auth/roles";
 import { FILE_RULES, schemas } from "@/lib/validation";
 import type { User } from "@/types/api";
 
-const FIELDS = ["full_name", "phone"] as const;
+const FIELDS = ["full_name", "phone", "billing_address"] as const;
 
 export function ProfileForm({ role, user }: { role: Role; user: User }) {
   const qc = useQueryClient();
@@ -36,7 +36,7 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
     formState: { errors, dirtyFields, isDirty },
   } = useForm({
     resolver: zodResolver(schemas.profile),
-    values: { full_name: user.full_name, phone: user.phone ?? "" },
+    values: { full_name: user.full_name, phone: user.phone ?? "", billing_address: user.billing_address ?? "" },
     resetOptions: { keepDirtyValues: true },
   });
   const preview = useObjectUrl(picture);
@@ -59,7 +59,14 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
       onSuccess: (updated) => {
         setPicture(null);
         setRemovePicture(false);
-        reset({ full_name: updated.full_name, phone: updated.phone ?? "" }, { keepDirtyValues: false });
+        reset(
+          {
+            full_name: updated.full_name,
+            phone: updated.phone ?? "",
+            billing_address: updated.billing_address ?? "",
+          },
+          { keepDirtyValues: false },
+        );
         qc.setQueryData(qk.me(role), updated);
         if (!updated.phone_verified_at)
           toast.info("Verify your new phone number below, or you can't sign in next time.");
@@ -73,19 +80,22 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
 
   return (
     <Card>
-      <CardHeader title="Profile" description="Your name, phone number and picture." />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>Profile</CardTitle>
+        <CardDescription>Your name, phone number and picture.</CardDescription>
+      </CardHeader>
+      <CardContent>
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <div className="flex flex-wrap items-center gap-4">
-            <Avatar
+            <UserAvatar
               src={preview ?? (removePicture ? null : user.avatar)}
               name={user.full_name}
               className="size-16 text-lg"
             />
             <div className="min-w-0">
               <p className="break-all text-sm font-medium">{user.email}</p>
-              <p className="text-xs text-muted">Your email address can&apos;t be changed.</p>
+              <p className="text-xs text-muted-foreground">Your email address can&apos;t be changed.</p>
               {user.avatar && !picture && (
                 <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => setRemovePicture((v) => !v)}>
                   {removePicture ? "Keep current picture" : "Remove picture"}
@@ -95,6 +105,7 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
           </div>
           <FileField
             label="New picture"
+            hint="A square photo works best"
             rule={FILE_RULES.avatar}
             file={picture}
             error={pictureError}
@@ -121,11 +132,22 @@ export function ProfileForm({ role, user }: { role: Role; user: User }) {
             error={errors.phone?.message}
             {...register("phone")}
           />
+          {role === "customer" && (
+            <TextareaField
+              label="Billing address"
+              autoComplete="street-address"
+              rows={3}
+              maxLength={500}
+              hint="Optional. Printed on your invoices from now on."
+              error={errors.billing_address?.message}
+              {...register("billing_address")}
+            />
+          )}
           <Button type="submit" loading={save.isPending} disabled={!isDirty && !picture && !removePicture}>
             Save changes
           </Button>
         </form>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

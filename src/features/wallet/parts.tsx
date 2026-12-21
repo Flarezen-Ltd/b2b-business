@@ -1,10 +1,10 @@
 "use client";
 
+import { ListSkeleton } from "@/components/shared/loading";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/spinner";
-import { ErrorState } from "@/components/ui/states";
-import { StatusBadge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/states";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Deposit, DepositStatus } from "@/types/api";
 
 export const DEPOSIT_LABEL: Record<DepositStatus, string> = {
@@ -40,12 +40,8 @@ export function ListState({
 }) {
   if (query.isPending) {
     return (
-      <Card>
-        <div role="status" aria-label="Loading" className="space-y-3 p-5">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
-          ))}
-        </div>
+      <Card role="status" aria-label="Loading" className="py-0">
+        <ListSkeleton />
       </Card>
     );
   }

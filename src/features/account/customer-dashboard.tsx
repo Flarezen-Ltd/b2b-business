@@ -1,13 +1,14 @@
 "use client";
 
+import { Stagger } from "@/components/shared/motion";
 import { LifeBuoy, Mail, Package, Server, ShieldCheck, UserCog } from "lucide-react";
-import { ProgressRing } from "@/components/motion/progress-ring";
 import { useBrand } from "@/components/providers/brand-provider";
-import { Card, CardBody } from "@/components/ui/card";
-import { HeroBanner } from "@/components/ui/hero-banner";
-import { Skeleton } from "@/components/ui/spinner";
-import { StatTile } from "@/components/ui/stat-tile";
-import { useMe, useServers } from "@/hooks/queries";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/shared/stat-card";
+import { useMe } from "./queries";
+import { useServers } from "@/features/servers/queries";
 import { greeting } from "@/lib/utils/greeting";
 import { WalletStrip } from "@/features/wallet/wallet-strip";
 import { ProfileCard } from "./profile-card";
@@ -30,100 +31,90 @@ export function CustomerDashboard() {
 
   return (
     <>
-      <HeroBanner
-        aside={
-          user ? (
-            <ProgressRing percent={percent} label="Profile completeness" className="self-center" />
-          ) : (
-            <Skeleton className="size-32 self-center rounded-full" />
-          )
-        }
-      >
-        <p className="text-sm font-medium text-muted">Welcome to {name}</p>
-        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-4xl">
-          {greeting()}
-          {user && (
-            <>
-              , <span className="text-brand-gradient">{user.full_name.split(" ")[0]}</span>
-            </>
-          )}{" "}
-          <span aria-hidden className="inline-block origin-[70%_80%] animate-wave">
-            👋
-          </span>
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">
-          {!user
-            ? "Loading your account…"
-            : missing.length
-              ? `Add ${missing.join(" and ")} to complete your profile.`
-              : "Your profile is complete. Everything looks good."}
-        </p>
-      </HeroBanner>
+      <div className="mb-6 flex flex-col gap-5 rounded-xl border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <p className="text-sm text-muted-foreground">Welcome to {name}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {greeting()}
+            {user && `, ${user.full_name.split(" ")[0]}`}
+          </h1>
+          {(!user || missing.length > 0) && (
+            <p className="max-w-xl text-sm text-muted-foreground">
+              {user ? `Add ${missing.join(" and ")} to complete your profile.` : "Loading your account…"}
+            </p>
+          )}
+        </div>
+        {(!user || missing.length > 0) && (
+          <div className="flex shrink-0 flex-col gap-2 sm:w-56">
+            {user ? (
+              <>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Profile</span>
+                  <span className="font-medium tabular-nums">{percent}%</span>
+                </div>
+                <Progress value={percent} aria-label="Profile completeness" />
+              </>
+            ) : (
+              <Skeleton className="h-9 w-full" />
+            )}
+          </div>
+        )}
+      </div>
 
       <WalletStrip role="customer" />
 
-      <div className="mb-5 grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile
-          href="/customer/packages"
-          icon={Package}
-          label="Packages"
-          value="Browse plans"
-          hint="Specs and prices"
-        />
-        <StatTile
-          href="/customer/servers"
+      <Stagger className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard href="/packages" icon={Package} label="Packages" value="Browse plans" hint="Specs and prices" />
+        <StatCard
+          href="/services"
           icon={Server}
           label="Servers"
           value={servers.data ? `${servers.data.filter((v) => v.status === "active").length} running` : "Your servers"}
           hint={servers.data ? `${servers.data.length} in total` : "Deploy and manage"}
         />
-        <StatTile
-          href="/customer/account"
-          icon={UserCog}
-          label="Profile"
-          value="Edit details"
-          hint="Name, phone and picture"
-        />
-        <StatTile
-          href="/customer/account"
+        <StatCard href="/account" icon={UserCog} label="Profile" value="Edit details" hint="Name, phone and picture" />
+        <StatCard
+          href="/account"
           icon={ShieldCheck}
           label="Phone"
-          value={!user ? "…" : user.phone_verified_at ? "Verified" : "Unverified"}
+          value={!user ? null : user.phone_verified_at ? "Verified" : "Unverified"}
           hint={user?.phone ?? ""}
           tone={user?.phone_verified_at ? "success" : "warning"}
         />
-      </div>
+      </Stagger>
 
-      <div className="grid items-start gap-5 reveal lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
         <ProfileCard role="customer" />
         <div className="space-y-5">
           <Card>
-            <CardBody>
-              <span className="mb-3 grid size-11 animate-float place-items-center rounded-xl bg-brand-1/10 text-brand-ink [animation-duration:5s]">
-                <LifeBuoy className="size-5" />
+            <CardContent>
+              <span className="mb-3 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+                <LifeBuoy className="size-4" />
               </span>
-              <h2 className="font-display text-lg font-semibold">Need a hand?</h2>
+              <h2 className="text-lg font-semibold">Need a hand?</h2>
               {supportEmail ? (
                 <>
-                  <p className="mt-1 text-sm text-muted">Our support team is happy to help.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Our support team is happy to help.</p>
                   <a
                     href={`mailto:${supportEmail}`}
-                    className="mt-3 inline-flex max-w-full items-center gap-2 break-all text-sm font-semibold text-brand-ink hover:underline"
+                    className="mt-3 inline-flex max-w-full items-center gap-2 break-all text-sm font-semibold text-primary hover:underline"
                   >
                     <Mail className="size-4 shrink-0" />
                     {supportEmail}
                   </a>
                 </>
               ) : (
-                <p className="mt-1 text-sm text-muted">Contact your account manager for help.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Contact your account manager for help.</p>
               )}
-            </CardBody>
+            </CardContent>
           </Card>
           <Card>
-            <CardBody className="flex gap-3">
+            <CardContent className="flex gap-3">
               <ShieldCheck className="size-5 shrink-0 text-success" />
-              <p className="text-sm text-muted">On a shared computer, remember to sign out when you&apos;re done.</p>
-            </CardBody>
+              <p className="text-sm text-muted-foreground">
+                On a shared computer, remember to sign out when you&apos;re done.
+              </p>
+            </CardContent>
           </Card>
         </div>
       </div>

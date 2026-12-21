@@ -1,417 +1,135 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f3f7fc;
-  --surface: #ffffff;
-  --surface-2: #eef3fa;
-  --border: #dde6f1;
-  --fg: #040d1a;
-  --muted: #5a6b82;
-  --brand-1: #00b2ff;
-  --brand-2: #0066ff;
-  --brand-fg: #ffffff;
-  --brand-ink: color-mix(in srgb, var(--brand-2) 85%, black);
-  --success: #0f9d6b;
-  --warning: #c77700;
-  --danger: #d92d4a;
-  --ring: color-mix(in srgb, var(--brand-2) 40%, transparent);
-  --shadow: 0 1px 2px rgb(4 13 26 / 0.05), 0 8px 24px -8px rgb(4 13 26 / 0.1);
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.17 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.55 0.22 262);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.004 247);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.96 0.004 247);
+  --muted-foreground: oklch(0.52 0.02 255);
+  --accent: oklch(0.96 0.004 247);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.58 0.22 22);
+  --success: oklch(0.6 0.14 160);
+  --warning: oklch(0.7 0.15 70);
+  --border: oklch(0.92 0.005 247);
+  --input: oklch(0.92 0.005 247);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.6 0.14 160);
+  --chart-3: oklch(0.7 0.15 70);
+  --chart-4: oklch(0.6 0.2 300);
+  --chart-5: oklch(0.58 0.22 22);
+  --sidebar: oklch(0.99 0.001 247);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.955 0.005 247);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #030a15;
-  --surface: #0a1526;
-  --surface-2: #101e35;
-  --border: #1b2c47;
-  --fg: #e9f1fb;
-  --muted: #8ea3bf;
-  --brand-ink: color-mix(in srgb, var(--brand-1) 72%, white);
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #fb7185;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --background: oklch(0.145 0.008 255);
+  --foreground: oklch(0.97 0.003 247);
+  --card: oklch(0.18 0.01 255);
+  --popover: oklch(0.2 0.01 255);
+  --primary: oklch(0.64 0.19 258);
+  --secondary: oklch(0.24 0.01 255);
+  --muted: oklch(0.24 0.01 255);
+  --muted-foreground: oklch(0.7 0.015 255);
+  --accent: oklch(0.25 0.012 255);
+  --destructive: oklch(0.66 0.2 22);
+  --success: oklch(0.72 0.15 160);
+  --warning: oklch(0.8 0.15 80);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --sidebar: oklch(0.17 0.009 255);
+  --sidebar-accent: oklch(0.24 0.012 255);
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--border);
-  --color-fg: var(--fg);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-brand-1: var(--brand-1);
-  --color-brand-2: var(--brand-2);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-fg: var(--brand-fg);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --color-danger: var(--danger);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
-  --shadow-card: var(--shadow);
-  --animate-float: float 8s ease-in-out infinite;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-pop: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  --animate-gradient: gradient-pan 7s ease-in-out infinite;
-  --animate-wave: wave 1.8s ease-in-out 0.4s 2;
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-18px) scale(1.04);
-  }
-}
-@keyframes shimmer {
-  from {
-    background-position: -200% 0;
-  }
-  to {
-    background-position: 200% 0;
-  }
-}
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-@keyframes pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-1) 45%, transparent);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 10px transparent;
-  }
-}
-@keyframes gradient-pan {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-@keyframes wave {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
-  }
-  10%,
-  30% {
-    transform: rotate(14deg);
-  }
-  20% {
-    transform: rotate(-8deg);
-  }
-  40% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(36px) scale(0.97);
-  }
-}
-@keyframes wipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* Children enter one after another. Fill is "backwards" so no transform lingers afterwards. */
-@utility stagger {
-  & > :not(dialog) {
-    animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  & > :nth-child(2) {
-    animation-delay: 70ms;
-  }
-  & > :nth-child(3) {
-    animation-delay: 140ms;
-  }
-  & > :nth-child(4) {
-    animation-delay: 210ms;
-  }
-  & > :nth-child(5) {
-    animation-delay: 280ms;
-  }
-  & > :nth-child(6) {
-    animation-delay: 350ms;
-  }
-  & > :nth-child(n + 7) {
-    animation-delay: 420ms;
-  }
-}
-/* Scroll-driven entrance. Browsers without it simply show the content. */
-@utility reveal {
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      animation: reveal linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-  }
-}
-/* A soft light that follows the pointer; <Spotlight> feeds --mx and --my. */
-@utility spotlight {
-  @media (hover: hover) {
-    &:hover {
-      background-image: radial-gradient(
-        360px circle at var(--mx, 50%) var(--my, 0%),
-        color-mix(in srgb, var(--brand-1) 11%, transparent),
-        transparent 70%
-      );
-    }
-  }
-}
-@utility lift {
-  transition:
-    translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.3s,
-    border-color 0.3s;
-  &:hover {
-    translate: 0 -4px;
-    border-color: color-mix(in srgb, var(--brand-1) 55%, var(--border));
-    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--brand-2) 45%, transparent);
-  }
-}
-/* A highlight that sweeps across on hover. */
-@utility shine {
-  position: relative;
-  overflow: hidden;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
-    translate: -120% 0;
-    transition: translate 0.6s ease;
-  }
-  &:hover::after {
-    translate: 120% 0;
-  }
-}
-
-@utility bg-brand-gradient {
-  background-image: linear-gradient(120deg, var(--brand-1), var(--brand-2));
-}
-@utility text-brand-gradient {
-  background-image: linear-gradient(120deg, var(--brand-1), var(--brand-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-@utility glass {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-}
-@utility grid-bg {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
-}
-@utility skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--surface-2) 25%,
-    color-mix(in srgb, var(--border) 80%, var(--surface-2)) 50%,
-    var(--surface-2) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
   * {
-    border-color: var(--border);
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  * {
+    @apply border-border outline-ring/50;
   }
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--bg);
-    color: var(--fg);
+    @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
     min-height: 100dvh;
-    overflow-x: hidden;
-  }
-  ::selection {
-    background: color-mix(in srgb, var(--brand-1) 35%, transparent);
-  }
-  :focus-visible {
-    outline: 2px solid var(--brand-1);
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--muted) 35%, transparent);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* Arrows nudge forward when their link or button is hovered. */
-  .lucide-arrow-right {
-    transition: translate 0.2s;
-  }
-  :is(a, button, summary):hover .lucide-arrow-right {
-    translate: 3px 0;
-  }
-
-  details > summary {
-    list-style: none;
-  }
-  details > summary::-webkit-details-marker {
-    display: none;
-  }
-  details::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition:
-      block-size 0.3s ease,
-      content-visibility 0.3s allow-discrete;
-  }
-  details[open]::details-content {
-    block-size: auto;
-  }
-  html {
-    interpolate-size: allow-keywords;
-  }
-
-  /* Some OS cursor schemes are white and vanish on light surfaces, so light mode draws its own
-     black ones. The white outline keeps them visible on brand-coloured blocks too. */
-  html:not(.dark) {
-    --cursor-arrow:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 2v17l4.5-4 3 7 3.5-1.5-3-6.8h6z' fill='black' stroke='white' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-        4 2,
-      default;
-    --cursor-text:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round'%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='white' stroke-width='4'/%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='black' stroke-width='2'/%3E%3C/svg%3E")
-        12 12,
-      text;
-    --cursor-hand:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M8 3.5a1.75 1.75 0 0 1 3.5 0V10q1.5-1.2 3 .3q1.6-.9 2.8.7q2.2-.8 2.2 1.700V16c0 3.500-2.500 6-6 6h-1.500c-2.500 0-4-1-5.500-3.200L3.500 14.500c-.8-1.500 1-2.800 2.300-1.600L8 15z' fill='black' stroke='white' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-        10 2,
-      pointer;
-    cursor: var(--cursor-arrow);
-  }
-  /* Dark mode: the same cursors, inverted (white with a black outline). */
-  html.dark {
-    --cursor-arrow:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 2v17l4.5-4 3 7 3.5-1.5-3-6.8h6z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-        4 2,
-      default;
-    --cursor-text:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round'%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='black' stroke-width='4'/%3E%3Cpath d='M8 3q4 0 4 3q0-3 4-3M12 6v12M8 21q4 0 4-3q0 3 4 3' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
-        12 12,
-      text;
-    --cursor-hand:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M8 3.5a1.75 1.75 0 0 1 3.5 0V10q1.5-1.2 3 .3q1.6-.9 2.8.7q2.2-.8 2.2 1.700V16c0 3.500-2.500 6-6 6h-1.500c-2.500 0-4-1-5.500-3.200L3.500 14.500c-.8-1.500 1-2.800 2.300-1.600L8 15z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-        10 2,
-      pointer;
-    cursor: var(--cursor-arrow);
-  }
-  html :is(a[href], summary, select:enabled) {
-    cursor: var(--cursor-hand);
-  }
-  html
-    :is(
-      textarea,
-      input:not(
-        [type="checkbox"],
-        [type="radio"],
-        [type="button"],
-        [type="submit"],
-        [type="reset"],
-        [type="file"],
-        [type="range"],
-        [type="color"]
-      )
-    ):enabled {
-    cursor: var(--cursor-text);
-  }
-
-  dialog {
-    color: inherit;
-  }
-  dialog::backdrop {
-    background: rgb(2 8 18 / 0.62);
-    backdrop-filter: blur(4px);
   }
 }
 
-/*
- * Everything a mouse can act on shows a hand, in both themes. Unlayered so it wins over the
- * utilities and the base layer. `--cursor-hand` is only defined in light mode (a black hand with a
- * white outline); dark mode falls back to the system pointer.
- */
 :is(
   a[href],
   button,
   summary,
   select,
   label[for],
-  label:has(input:is([type="checkbox"], [type="radio"], [type="file"])),
   [role="button"],
   [role="tab"],
   [role="menuitem"],
@@ -419,28 +137,12 @@
   [role="switch"],
   [role="checkbox"],
   [role="radio"],
-  input:is(
-    [type="checkbox"],
-    [type="radio"],
-    [type="button"],
-    [type="submit"],
-    [type="reset"],
-    [type="file"],
-    [type="color"],
-    [type="range"]
-  ),
   .cursor-pointer
 ):not(:disabled, [aria-disabled="true"]) {
-  cursor: var(--cursor-hand, pointer);
+  cursor: pointer;
 }
 
-input[type="file"]::file-selector-button {
-  cursor: var(--cursor-hand, pointer);
-}
-
-/* Controls that can't be used right now say so. */
-:is(button, select, input, textarea, [role="button"], [role="tab"]):is(:disabled, [aria-disabled="true"]),
-label:has(:disabled) {
+:is(button, select, input, textarea, [role="button"], [role="tab"]):is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 

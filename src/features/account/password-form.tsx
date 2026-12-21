@@ -6,8 +6,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { PasswordChecklist } from "./password-checklist";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError, PasswordField } from "@/components/ui/fields";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormError, PasswordField } from "@/components/shared/fields";
 import { authApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import type { Role } from "@/lib/auth/roles";
@@ -15,7 +15,17 @@ import { schemas } from "@/lib/validation";
 
 const EMPTY = { current_password: "", new_password: "", confirm_password: "" };
 
-export function PasswordForm({ role }: { role: Role }) {
+export function PasswordForm({
+  role,
+  title = "Password",
+  description = "Changing it signs you out everywhere else.",
+  onChanged,
+}: {
+  role: Role;
+  title?: string;
+  description?: string;
+  onChanged?: () => void;
+}) {
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -37,6 +47,7 @@ export function PasswordForm({ role }: { role: Role }) {
       await authApi.changePassword(role, { current_password, new_password });
       reset(EMPTY);
       toast.success("Password changed. Your other devices have been signed out.");
+      onChanged?.();
     } catch (e) {
       setFormError(applyApiErrors(e, setError, ["current_password", "new_password"]));
     }
@@ -44,8 +55,11 @@ export function PasswordForm({ role }: { role: Role }) {
 
   return (
     <Card>
-      <CardHeader title="Password" description="Changing it signs you out everywhere else." />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <PasswordField
@@ -74,7 +88,7 @@ export function PasswordForm({ role }: { role: Role }) {
             Change password
           </Button>
         </form>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

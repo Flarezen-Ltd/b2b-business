@@ -5,12 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Globe2, Link2 } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { CopyButton } from "@/components/ui/copy-button";
-import { ConfirmDialog } from "@/components/ui/dialog";
-import { FormError, TextField } from "@/components/ui/fields";
+import { ToneBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/shared/button-link";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { CopyButton } from "@/components/shared/copy-button";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FormError, TextField } from "@/components/shared/fields";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { brandApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -74,23 +75,25 @@ export function PortalCard({
 
   return (
     <Card>
-      <CardHeader
-        title="Your portal"
-        description="Live as soon as your company is approved. No DNS needed."
-        action={
-          <Badge tone={slugHost ? "success" : "warning"} dot>
-            {slugHost ? (redirects ? "Redirects to your domain" : "Live") : "Choose an address"}
-          </Badge>
-        }
-      />
-      <CardBody className="space-y-5">
+      <CardHeader>
+        <CardTitle>Your portal</CardTitle>
+        <CardDescription>Live as soon as your company is approved. No DNS needed.</CardDescription>
+        <CardAction>
+          {
+            <ToneBadge tone={slugHost ? "success" : "warning"} dot>
+              {slugHost ? (redirects ? "Redirects to your domain" : "Live") : "Choose an address"}
+            </ToneBadge>
+          }
+        </CardAction>
+      </CardHeader>
+      <CardContent className="space-y-5">
         {slugHost ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-1/12 text-brand-ink">
-              <Globe2 className="size-5" />
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+              <Globe2 className="size-4" />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted">Portal address</p>
+            <div className="min-w-48 flex-1">
+              <p className="text-xs text-muted-foreground">Portal address</p>
               <p className="break-all font-mono text-sm font-medium">{slugHost}</p>
             </div>
             <CopyButton value={slugHost} label="portal address" />
@@ -101,11 +104,11 @@ export function PortalCard({
         ) : null}
 
         {redirects && domain && (
-          <p role="status" className="flex items-start gap-2 text-sm text-muted">
-            <Link2 className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
+          <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Link2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span>
-              Your domain <strong className="font-semibold text-fg">{domain.hostname}</strong> is verified, so visitors
-              to this address are sent there.
+              Your domain <strong className="font-semibold text-foreground">{domain.hostname}</strong> is verified, so
+              visitors to this address are sent there.
             </span>
           </p>
         )}
@@ -139,11 +142,11 @@ export function PortalCard({
               {slug ? "Change address" : "Save address"}
             </Button>
           </div>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-foreground">
             Use 3–40 lowercase letters, numbers or hyphens. A taken or reserved name is refused.
           </p>
         </form>
-      </CardBody>
+      </CardContent>
 
       <ConfirmDialog
         open={pending !== null}

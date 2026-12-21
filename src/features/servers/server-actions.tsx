@@ -1,6 +1,7 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { StatCardSkeleton, CardGridSkeleton } from "@/components/shared/loading";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
   Ban,
   Cpu,
@@ -9,6 +10,7 @@ import {
   KeyRound,
   Loader2,
   Network,
+  PauseCircle,
   Play,
   Power,
   RefreshCw,
@@ -21,21 +23,32 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
-import { CopyButton } from "@/components/ui/copy-button";
-import { TextField } from "@/components/ui/fields";
-import { Skeleton } from "@/components/ui/spinner";
-import { ErrorState } from "@/components/ui/states";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { CopyButton } from "@/components/shared/copy-button";
+import { TextField } from "@/components/shared/fields";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/shared/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
-import { useOsImages, useServerCredentials, useVmStatus } from "@/hooks/queries";
+import { useOsImages, useServerCredentials, useServerRole, useVmStatus } from "./queries";
 import { serverApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 import { cn } from "@/lib/utils/cn";
 import { schemas } from "@/lib/validation";
+import type { Role } from "@/lib/auth/roles";
 import type { PowerAction, VirtualMachine, VmCredentials } from "@/types/api";
 import { OsPicker } from "./os-picker";
+
+/** The lists that show this server: the customer's own, or the reseller's orders and customers. */
+const refreshLists = (qc: QueryClient, role: Role) =>
+  Promise.all(
+    (role === "provider" ? [qk.customerServers, qk.customers] : [qk.servers]).map((queryKey) =>
+      qc.invalidateQueries({ queryKey }),
+    ),
+  );
 
 /** How long a shown login stays on screen before it is dropped from memory. */
 const LOGIN_VISIBLE_MS = 2 * 60_000;
@@ -48,8 +61,8 @@ const POWER: Record<
     label: "Start",
     icon: Play,
     text: "Turn the server on",
-    done: "Start queued. The server will be online shortly.",
-    tone: "text-success bg-success/12",
+    done: "Start queued. The server will be running shortly.",
+    tone: "text-success bg-success/10",
   },
   restart: {
     label: "Restart",
@@ -57,7 +70,7 @@ const POWER: Record<
     text: "Reboot, keeping your data",
     done: "Restart queued. It will be back in a moment.",
     confirm: "The server goes offline for a short while and anything running on it is interrupted.",
-    tone: "text-brand-ink bg-brand-1/12",
+    tone: "text-primary bg-primary/12",
   },
   shutdown: {
     label: "Shut down",
@@ -65,7 +78,7 @@ const POWER: Record<
     text: "Turn the server off",
     done: "Shutdown queued.",
     confirm: "The server goes offline until you start it again. Billing continues while it is off.",
-    tone: "text-danger bg-danger/12",
+    tone: "text-destructive bg-destructive/12",
   },
 };
 
@@ -78,47 +91,50 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
 
   return (
     <Card>
-      <CardHeader
-        title="Live status"
-        description="Read from the server itself."
-        action={
-          <Button variant="ghost" size="sm" onClick={() => live.refetch()} loading={live.isFetching && !live.isPending}>
-            {!(live.isFetching && !live.isPending) && <RefreshCw className="size-3.5" />}
-            Refresh
-          </Button>
-        }
-      />
-      <CardBody>
+      <CardHeader>
+        <CardTitle>Live status</CardTitle>
+        <CardDescription>Read from the server itself.</CardDescription>
+        <CardAction>
+          {
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => live.refetch()}
+              loading={live.isFetching && !live.isPending}
+            >
+              {!(live.isFetching && !live.isPending) && <RefreshCw className="size-3.5" />}
+              Refresh
+            </Button>
+          }
+        </CardAction>
+      </CardHeader>
+      <CardContent>
         {live.isPending ? (
-          <div className="grid gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+            <StatCardSkeleton />
           </div>
         ) : !data ? (
           <p
             role="status"
-            className="rounded-xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted"
+            className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
           >
             We couldn&apos;t reach the server just now.{" "}
-            <button
-              type="button"
-              onClick={() => live.refetch()}
-              className="font-semibold text-brand-ink hover:underline"
-            >
+            <button type="button" onClick={() => live.refetch()} className="font-semibold text-primary hover:underline">
               Try again
             </button>
           </p>
         ) : (
-          <div className="space-y-3 animate-fade-up">
-            <div className="grid gap-3 stagger sm:grid-cols-3">
-              <div className="rounded-xl bg-surface-2/50 p-3.5">
-                <Activity className="size-4 text-brand-ink" aria-hidden />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-muted/50 p-3.5">
+                <Activity className="size-4 text-primary" aria-hidden />
                 <p
                   className={cn(
-                    "mt-2 flex items-center gap-2 font-display text-lg font-semibold",
+                    "mt-2 flex items-center gap-2 text-lg font-semibold",
                     state === "running" && "text-success",
-                    state === "stopped" && "text-danger",
+                    state === "stopped" && "text-destructive",
                     state === "busy" && "text-warning",
                   )}
                 >
@@ -130,30 +146,29 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
                   </span>
                   {state === "busy" ? "Working…" : state === "running" ? "Powered on" : "Powered off"}
                 </p>
-                <p className="text-xs text-muted">{data.is_busy ? "Another action is in progress" : "Power state"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {data.is_busy ? "Another action is in progress" : "Power state"}
+                </p>
               </div>
-              <div className="rounded-xl bg-surface-2/50 p-3.5">
-                <Cpu className="size-4 text-brand-ink" aria-hidden />
-                <p className="mt-2 truncate font-display text-lg font-semibold" title={data.os_name ?? undefined}>
+              <div className="rounded-xl bg-muted/50 p-3.5">
+                <Cpu className="size-4 text-primary" aria-hidden />
+                <p className="mt-2 truncate text-lg font-semibold" title={data.os_name ?? undefined}>
                   {data.os_name ?? "—"}
                 </p>
-                <p className="truncate text-xs text-muted" title={data.os_kernel ?? undefined}>
+                <p className="truncate text-xs text-muted-foreground" title={data.os_kernel ?? undefined}>
                   {data.os_kernel ? `Kernel ${data.os_kernel}` : "Operating system"}
                 </p>
               </div>
-              <div className="rounded-xl bg-surface-2/50 p-3.5">
-                <Network className="size-4 text-brand-ink" aria-hidden />
-                <p className="mt-2 font-display text-lg font-semibold tabular-nums">{extra.length}</p>
-                <p className="text-xs text-muted">Extra address{extra.length === 1 ? "" : "es"}</p>
+              <div className="rounded-xl bg-muted/50 p-3.5">
+                <Network className="size-4 text-primary" aria-hidden />
+                <p className="mt-2 text-lg font-semibold tabular-nums">{extra.length}</p>
+                <p className="text-xs text-muted-foreground">Extra address{extra.length === 1 ? "" : "es"}</p>
               </div>
             </div>
             {extra.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {extra.map((ip) => (
-                  <li
-                    key={ip}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 font-mono text-xs"
-                  >
+                  <li key={ip} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-xs">
                     {ip}
                     <CopyButton value={ip} label="address" />
                   </li>
@@ -162,16 +177,18 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
             )}
           </div>
         )}
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }
 
 function PowerControls({ server }: { server: VirtualMachine }) {
   const qc = useQueryClient();
+  const role = useServerRole();
+  const live = useVmStatus(server.id, true);
   const [asking, setAsking] = useState<PowerAction | null>(null);
   const power = useAppMutation({
-    mutationFn: (action: PowerAction) => serverApi.power(server.id, action),
+    mutationFn: (action: PowerAction) => serverApi.power(role, server.id, action),
     onSuccess: (_, action) => {
       toast.success(POWER[action].done);
       setAsking(null);
@@ -180,42 +197,61 @@ function PowerControls({ server }: { server: VirtualMachine }) {
     onSettled: () => {
       // The action is queued, so what it did shows up a little later.
       setTimeout(() => qc.invalidateQueries({ queryKey: qk.server(server.id) }), 3000);
-      return qc.invalidateQueries({ queryKey: qk.servers });
+      return Promise.all([qc.invalidateQueries({ queryKey: qk.vmStatus(server.id) }), refreshLists(qc, role)]);
     },
   });
   const run = (action: PowerAction) => (POWER[action].confirm ? setAsking(action) : power.mutate(action));
+  const state = live.data;
+  // Until the live state is known, every action stays on offer.
+  const actions: PowerAction[] = !state
+    ? ["boot", "restart", "shutdown"]
+    : state.is_running
+      ? ["restart", "shutdown"]
+      : ["boot"];
+  const locked = power.isPending || Boolean(state?.is_busy);
 
   return (
     <Card>
-      <CardHeader title="Power" description="Start, restart or shut down your server." />
-      <CardBody className="grid gap-3 stagger sm:grid-cols-3">
-        {(Object.keys(POWER) as PowerAction[]).map((action) => {
+      <CardHeader>
+        <CardTitle>Power</CardTitle>
+        <CardDescription>
+          {state?.is_busy
+            ? "Another action is still running. The buttons come back when it is done."
+            : !state
+              ? "Start, restart or shut down the server."
+              : state.is_running
+                ? "The server is on. Restart it or shut it down."
+                : "The server is off. Start it to bring it back."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className={cn("grid grid-cols-1 gap-3", actions.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+        {actions.map((action) => {
           const { label, icon: Icon, text, tone } = POWER[action];
           const busy = power.isPending && power.variables === action;
           return (
             <button
               key={action}
               type="button"
-              disabled={power.isPending}
+              disabled={locked}
               onClick={() => run(action)}
-              className="group flex items-center gap-3 rounded-xl border border-line p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-brand-1/50 disabled:pointer-events-none disabled:opacity-60"
+              className="group flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all hover:border-primary/50 disabled:pointer-events-none disabled:opacity-60"
             >
               <span
                 className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110",
+                  "grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-300",
                   tone,
                 )}
               >
-                {busy ? <Loader2 className="size-5 animate-spin" /> : <Icon className="size-5" />}
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-5" />}
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{label}</span>
-                <span className="block truncate text-xs text-muted">{text}</span>
+                <span className="block truncate text-xs text-muted-foreground">{text}</span>
               </span>
             </button>
           );
         })}
-      </CardBody>
+      </CardContent>
       <ConfirmDialog
         open={asking !== null}
         onClose={() => !power.isPending && setAsking(null)}
@@ -233,9 +269,9 @@ function PowerControls({ server }: { server: VirtualMachine }) {
 function Secret({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
   const [visible, setVisible] = useState(false);
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2/50 px-3.5 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3.5 py-3">
       <div className="min-w-0">
-        <p className="text-xs text-muted">{label}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
         <p
           className="break-all font-mono text-sm font-medium"
           aria-label={secret && !visible ? `${label} hidden` : undefined}
@@ -249,7 +285,7 @@ function Secret({ label, value, secret }: { label: string; value: string; secret
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-            className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-fg"
+            className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
           >
             {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
@@ -266,6 +302,7 @@ function Secret({ label, value, secret }: { label: string; value: string; secret
  */
 function ServerLogin({ server }: { server: VirtualMachine }) {
   const qc = useQueryClient();
+  const role = useServerRole();
   const credentials = useServerCredentials(server.id);
   const [asking, setAsking] = useState(false);
   const key = qk.credentials(server.id);
@@ -283,7 +320,7 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
   useEffect(() => forget, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = useAppMutation({
-    mutationFn: () => serverApi.resetPassword(server.id),
+    mutationFn: () => serverApi.resetPassword(role, server.id),
     onSuccess: (next: VmCredentials) => {
       qc.setQueryData(key, next);
       toast.success("Password reset. Your new login is shown below.");
@@ -294,13 +331,16 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
 
   return (
     <Card>
-      <CardHeader title="Server login" description="Use it to sign in to your server." />
-      <CardBody className="space-y-4">
+      <CardHeader>
+        <CardTitle>Server login</CardTitle>
+        <CardDescription>Use it to sign in to your server.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
         {login ? (
-          <div className="space-y-2.5 animate-fade-up">
+          <div className="space-y-2.5">
             <Secret label="Username" value={login.username} />
             <Secret label="Password" value={login.password} secret />
-            <p className="flex items-start gap-2 text-xs text-muted">
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               We don&apos;t store this password. It is shown only here, and disappears when you hide it, reload the page
               or after two minutes.
@@ -311,6 +351,13 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
             <Skeleton className="h-14" />
             <Skeleton className="h-14" />
           </div>
+        ) : credentials.error instanceof ApiError && credentials.error.status === 409 ? (
+          <p
+            role="status"
+            className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
+          >
+            {credentials.error.message} Reset the password to get a new login.
+          </p>
         ) : credentials.isError ? (
           <ErrorState
             title="We couldn't get the login"
@@ -318,13 +365,13 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
             onRetry={() => credentials.refetch()}
           />
         ) : (
-          <p className="rounded-xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
+          <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
             The login is hidden. We fetch it from the server only when you ask.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
           {login ? (
-            <Button variant="secondary" onClick={forget}>
+            <Button variant="outline" onClick={forget}>
               <EyeOff className="size-4" /> Hide login
             </Button>
           ) : (
@@ -337,7 +384,7 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
             <RefreshCw className="size-4" /> Reset password
           </Button>
         </div>
-      </CardBody>
+      </CardContent>
       <ConfirmDialog
         open={asking}
         onClose={() => !reset.isPending && setAsking(false)}
@@ -353,6 +400,7 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
 
 function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
+  const role = useServerRole();
   const images = useOsImages(open);
   const [os, setOs] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
@@ -361,7 +409,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
   const [hostError, setHostError] = useState<string>();
 
   const rebuild = useAppMutation({
-    mutationFn: (body: { os_image: number; hostname?: string }) => serverApi.rebuild(server.id, body),
+    mutationFn: (body: { os_image: number; hostname?: string }) => serverApi.rebuild(role, server.id, body),
     silent: true,
     onSuccess: (next) => {
       // The old password is gone with the old system.
@@ -370,7 +418,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
       toast.success("Rebuild started. Your server is being set up again.");
       onClose();
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.servers }),
+    onSettled: () => refreshLists(qc, role),
   });
 
   const confirmed = typed.trim().toLowerCase() === server.hostname.toLowerCase();
@@ -389,7 +437,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
   };
 
   return (
-    <Dialog
+    <ModalDialog
       open={open}
       onClose={() => !rebuild.isPending && onClose()}
       title="Rebuild this server"
@@ -400,7 +448,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
           <Button variant="ghost" onClick={onClose} disabled={rebuild.isPending}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={submit} loading={rebuild.isPending} disabled={!confirmed}>
+          <Button variant="destructive" onClick={submit} loading={rebuild.isPending} disabled={!confirmed}>
             Erase and rebuild
           </Button>
         </>
@@ -409,7 +457,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
       <div className="space-y-5">
         <p
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
@@ -418,7 +466,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
           </span>
         </p>
         {images.isPending ? (
-          <Skeleton className="h-40" />
+          <CardGridSkeleton count={4} className="grid-cols-2 sm:grid-cols-4 xl:grid-cols-4" />
         ) : images.isError ? (
           <ErrorState error={images.error} onRetry={() => images.refetch()} />
         ) : (
@@ -433,7 +481,7 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
           />
         )}
         {rebuild.isError && (
-          <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {errorMessage(rebuild.error)}
           </p>
         )}
@@ -466,56 +514,88 @@ function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open
           }}
         />
       </div>
-    </Dialog>
+    </ModalDialog>
   );
 }
 
-function CancelServer({ server }: { server: VirtualMachine }) {
+const ENDING = {
+  cancel: {
+    button: "Cancel server",
+    title: "Cancel this server",
+    description: "Stop it for good.",
+    keep: "Keep server",
+    done: "was cancelled.",
+    icon: Ban,
+    warning: "stops right away and never renews. There is no refund and this cannot be undone.",
+  },
+  terminate: {
+    button: "Terminate server",
+    title: "Terminate this server",
+    description: "Stop your customer's server for good.",
+    keep: "Keep server",
+    done: "was terminated.",
+    icon: Ban,
+    warning: "stops right away and never renews. Your customer is not refunded and this cannot be undone.",
+  },
+  suspend: {
+    button: "Suspend server",
+    title: "Suspend this server",
+    description: "Switch your customer's server off.",
+    keep: "Keep running",
+    done: "was suspended.",
+    icon: PauseCircle,
+    warning:
+      "goes offline and your customer can no longer use or control it. It is never renewed again, and it cannot be brought back.",
+  },
+} as const;
+
+type Ending = keyof typeof ENDING;
+
+function EndServer({ server, mode }: { server: VirtualMachine; mode: Ending }) {
   const qc = useQueryClient();
+  const role = useServerRole();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const confirmed = typed.trim().toLowerCase() === server.hostname.toLowerCase();
+  const text = ENDING[mode];
+  const Icon = text.icon;
 
-  const cancel = useAppMutation({
-    mutationFn: () => serverApi.cancel(server.id),
+  const end = useAppMutation({
+    mutationFn: () => (mode === "suspend" ? serverApi.suspend(server.id) : serverApi.cancel(role, server.id)),
     silent: true,
     onSuccess: (next) => {
       qc.resetQueries({ queryKey: qk.credentials(server.id) });
       qc.setQueryData(qk.server(server.id), next);
-      toast.success(`${server.hostname} was cancelled.`);
+      toast.success(`${server.hostname} ${text.done}`);
       setOpen(false);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.servers }),
+    onSettled: () => refreshLists(qc, role),
   });
   const close = () => {
-    if (cancel.isPending) return;
+    if (end.isPending) return;
     setOpen(false);
     setTyped("");
-    cancel.reset();
+    end.reset();
   };
+  const submit = () => confirmed && !end.isPending && end.mutate();
 
   return (
     <>
-      <Button variant="danger-soft" onClick={() => setOpen(true)}>
-        Cancel server
+      <Button variant="destructive-soft" onClick={() => setOpen(true)}>
+        {text.button}
       </Button>
-      <Dialog
+      <ModalDialog
         open={open}
         onClose={close}
-        title="Cancel this server"
-        description="Stop it for good."
+        title={text.title}
+        description={text.description}
         footer={
           <>
-            <Button variant="ghost" onClick={close} disabled={cancel.isPending}>
-              Keep server
+            <Button variant="ghost" onClick={close} disabled={end.isPending}>
+              {text.keep}
             </Button>
-            <Button
-              variant="danger"
-              onClick={() => confirmed && !cancel.isPending && cancel.mutate()}
-              loading={cancel.isPending}
-              disabled={!confirmed}
-            >
-              Cancel server
+            <Button variant="destructive" onClick={submit} loading={end.isPending} disabled={!confirmed}>
+              {text.button}
             </Button>
           </>
         }
@@ -523,17 +603,16 @@ function CancelServer({ server }: { server: VirtualMachine }) {
         <div className="space-y-4">
           <p
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger"
+            className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
           >
-            <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              <strong>{server.hostname}</strong> stops right away and never renews. There is <strong>no refund</strong>{" "}
-              and this cannot be undone.
+              <strong>{server.hostname}</strong> {text.warning}
             </span>
           </p>
-          {cancel.isError && (
-            <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
-              {errorMessage(cancel.error)}
+          {end.isError && (
+            <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {errorMessage(end.error)}
             </p>
           )}
           <TextField
@@ -546,88 +625,103 @@ function CancelServer({ server }: { server: VirtualMachine }) {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                if (confirmed && !cancel.isPending) cancel.mutate();
+                submit();
               }
             }}
           />
         </div>
-      </Dialog>
+      </ModalDialog>
     </>
   );
 }
 
-function DangerZone({ server }: { server: VirtualMachine }) {
+export function DangerZone({ server }: { server: VirtualMachine }) {
   const [open, setOpen] = useState(false);
+  const owner = useServerRole() === "provider";
   const active = server.status === "active";
+  const ownerSuspended = "suspended_by_owner" in server && server.suspended_by_owner;
   return (
-    <Card className="border-danger/30">
-      <CardHeader title="Danger zone" description="These actions cannot be taken back." />
-      <CardBody className="divide-y divide-line py-1">
+    <Card className="border-destructive/30">
+      <CardHeader>
+        <CardTitle>Danger zone</CardTitle>
+        <CardDescription>These actions cannot be taken back.</CardDescription>
+      </CardHeader>
+      <CardContent className="divide-y divide-border py-1">
         {active && (
           <div className="flex flex-wrap items-center gap-4 py-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger">
-              <RefreshCw className="size-5" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
+              <RefreshCw className="size-4" />
             </span>
             <div className="min-w-48 flex-1">
-              <h2 className="font-display text-base font-semibold">Rebuild</h2>
-              <p className="text-sm text-muted">Erase this server and install an operating system again.</p>
+              <h2 className="text-base font-semibold">Rebuild</h2>
+              <p className="text-sm text-muted-foreground">Erase this server and install an operating system again.</p>
             </div>
-            <Button variant="danger-soft" onClick={() => setOpen(true)}>
+            <Button variant="destructive-soft" onClick={() => setOpen(true)}>
               Rebuild server
             </Button>
           </div>
         )}
+        {owner && !ownerSuspended && (
+          <div className="flex flex-wrap items-center gap-4 py-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
+              <PauseCircle className="size-4" />
+            </span>
+            <div className="min-w-48 flex-1">
+              <h2 className="text-base font-semibold">Suspend</h2>
+              <p className="text-sm text-muted-foreground">
+                Switch it off and lock your customer out. It never renews again and cannot be resumed.
+              </p>
+            </div>
+            <EndServer server={server} mode="suspend" />
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-4 py-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger">
-            <Ban className="size-5" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
+            <Ban className="size-4" />
           </span>
           <div className="min-w-48 flex-1">
-            <h2 className="font-display text-base font-semibold">Cancel</h2>
-            <p className="text-sm text-muted">Stop this server for good. It never renews, and nothing is refunded.</p>
+            <h2 className="text-base font-semibold">{owner ? "Terminate" : "Cancel"}</h2>
+            <p className="text-sm text-muted-foreground">
+              Stop this server for good. It never renews, and nothing is refunded.
+            </p>
           </div>
-          <CancelServer server={server} />
+          <EndServer server={server} mode={owner ? "terminate" : "cancel"} />
         </div>
-      </CardBody>
+      </CardContent>
       {open && <RebuildDialog server={server} open={open} onClose={() => setOpen(false)} />}
     </Card>
   );
 }
 
-/** Everything a customer can do to a running server. */
-export function ServerActions({ server }: { server: VirtualMachine }) {
-  if (server.status === "suspended") {
-    return (
-      <div className="mb-5 space-y-5">
-        <p
-          role="status"
-          className="rounded-xl border border-dashed border-line px-4 py-3 text-center text-sm text-muted"
-        >
-          Power, login and rebuild are available again once the renewal is paid.
-        </p>
-        <DangerZone server={server} />
-      </div>
-    );
-  }
+/** Status, power and login of a running server; a note in their place otherwise. */
+export function ServerControls({ server }: { server: VirtualMachine }) {
+  const owner = useServerRole() === "provider";
   if (server.status !== "active") {
+    const ownerSuspended = "suspended_by_owner" in server && server.suspended_by_owner;
     return (
       <p
         role="status"
-        className="mb-5 rounded-xl border border-dashed border-line px-4 py-3 text-center text-sm text-muted"
+        className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
       >
-        {server.status === "cancelled"
-          ? "This server was cancelled, so it has no controls."
-          : server.status === "failed"
-            ? "This server could not be set up, so it has no controls."
-            : "Power, login and rebuild appear here as soon as your server is running."}
+        {server.status === "suspended"
+          ? ownerSuspended
+            ? "You suspended this server, so power, login and rebuild are off."
+            : owner
+              ? "Your customer's wallet did not cover the renewal. Controls come back once it is paid."
+              : "Power, login and rebuild are available again once the renewal is paid."
+          : server.status === "cancelled"
+            ? "This server was cancelled, so it has no controls."
+            : server.status === "failed"
+              ? "This server could not be set up, so it has no controls."
+              : `Power, login and rebuild appear here as soon as ${owner ? "the" : "your"} server is running.`}
       </p>
     );
   }
   return (
-    <div className="mb-5 space-y-5">
+    <>
       <LiveStatus server={server} />
       <PowerControls server={server} />
       <ServerLogin server={server} />
-      <DangerZone server={server} />
-    </div>
+    </>
   );
 }

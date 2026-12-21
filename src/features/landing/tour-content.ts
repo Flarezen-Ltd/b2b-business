@@ -20,10 +20,9 @@ export interface TourSlide {
 
 export type TourGroupId = "console" | "portal";
 
-export const TOUR: Record<TourGroupId, { label: string; hint: string; slides: readonly TourSlide[] }> = {
+export const TOUR: Record<TourGroupId, { label: string; slides: readonly TourSlide[] }> = {
   console: {
     label: "Reseller console",
-    hint: "What you use",
     slides: [
       {
         file: "provider-dashboard",
@@ -116,7 +115,6 @@ export const TOUR: Record<TourGroupId, { label: string; hint: string; slides: re
   },
   portal: {
     label: "Customer portal",
-    hint: "Your account",
     slides: [
       {
         file: "customer-dashboard",

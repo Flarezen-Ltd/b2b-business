@@ -2,13 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { FormError, TextField } from "@/components/ui/fields";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { FormError, TextField } from "@/components/shared/fields";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { packageApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -33,7 +33,7 @@ export function PackageDialog({ open, item, onClose }: Omit<Props, "item"> & { o
   const [busy, setBusy] = useState(false);
   const selling = item?.mine?.is_enabled;
   return (
-    <Dialog
+    <ModalDialog
       open={open}
       // Closing while saving would hide whether it worked.
       onClose={() => !busy && onClose()}
@@ -41,7 +41,7 @@ export function PackageDialog({ open, item, onClose }: Omit<Props, "item"> & { o
       description={item && `${item.name} · ${item.vcpu} vCPU · ${item.memory_gb} GB RAM · ${item.storage_gb} GB`}
     >
       {item && <PackageForm item={item} onClose={onClose} onBusy={setBusy} />}
-    </Dialog>
+    </ModalDialog>
   );
 }
 
@@ -131,22 +131,25 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
       />
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-muted">Quick prices:</span>
+        <span className="text-muted-foreground">Price at cost plus:</span>
         {MARKUPS.map((percent) => (
           <Button
             key={percent}
-            variant="secondary"
+            variant="outline"
             size="sm"
+            className="gap-0.5 tabular-nums"
+            aria-label={`Cost plus ${percent}%`}
             onClick={() =>
               fill((cycle) =>
                 item.cost[cycle] === null ? null : toInput((toFine(item.cost[cycle]) * (100 + percent)) / 100),
               )
             }
           >
-            Cost +{percent}%
+            <Plus className="size-3" aria-hidden />
+            {percent}%
           </Button>
         ))}
-        <Button variant="secondary" size="sm" onClick={() => fill((cycle) => item[`price_${cycle}`])}>
+        <Button variant="outline" size="sm" onClick={() => fill((cycle) => item[`price_${cycle}`])}>
           List price
         </Button>
       </div>
@@ -160,30 +163,27 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
           return (
             <fieldset
               key={cycle}
-              className={cn(
-                "rounded-xl border border-line p-3 transition-colors",
-                offered ? "bg-surface-2/30" : "opacity-70",
-              )}
+              className={cn("rounded-xl border p-3 transition-colors", offered ? "bg-muted/30" : "opacity-70")}
             >
               <legend className="sr-only">{CYCLE_LABEL[cycle]} price</legend>
               <label className="flex cursor-pointer items-center justify-between gap-3">
                 <span className="flex items-center gap-2.5 text-sm font-semibold">
                   <input
                     type="checkbox"
-                    className="size-4 accent-[var(--brand-2)]"
+                    className="size-4 accent-[var(--primary)]"
                     disabled={!available(cycle)}
                     {...register(`offer_${cycle}`)}
                   />
                   {CYCLE_LABEL[cycle]}
                 </span>
-                <span className="text-xs text-muted">
+                <span className="text-xs text-muted-foreground">
                   {!available(cycle)
                     ? "Not available for this package"
                     : `Your cost ${cost === null ? "—" : formatPrice(toFine(cost))}`}
                 </span>
               </label>
               {offered && (
-                <div className="mt-2.5 animate-fade-up">
+                <div className="mt-2.5">
                   <TextField
                     aria-label={`Your ${CYCLE_LABEL[cycle].toLowerCase()} price in BDT`}
                     inputMode="decimal"
@@ -196,7 +196,7 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
                     <p
                       className={cn(
                         "mt-1.5 flex items-center gap-1.5 text-xs font-medium",
-                        margin < 0 ? "text-danger" : "text-success",
+                        margin < 0 ? "text-destructive" : "text-success",
                       )}
                     >
                       {margin < 0 && <TriangleAlert className="size-3.5" />}
@@ -210,7 +210,7 @@ function PackageForm({ item, onClose, onBusy }: Props & { onBusy: (busy: boolean
           );
         })}
         {errors.offer_monthly && (
-          <p role="alert" className="text-xs font-medium text-danger">
+          <p role="alert" className="text-xs font-medium text-destructive">
             {errors.offer_monthly.message}
           </p>
         )}

@@ -12,8 +12,8 @@ import type { User } from "@/types/api";
 
 export const dynamic = "force-dynamic";
 
-/** 10 MB document plus multipart overhead. */
-const MAX_BODY_BYTES = 11 * 1024 * 1024;
+/** The largest upload (two 5 MB logos and a 1 MB favicon at once) plus multipart overhead. */
+const MAX_BODY_BYTES = 12 * 1024 * 1024;
 
 function clientIp(req: NextRequest): string | undefined {
   if (!env.trustProxy) return undefined;
@@ -145,7 +145,7 @@ async function reply(rule: RouteRule, upstream: Response): Promise<NextResponse>
   if (rule.issues && upstream.ok) return issueSession(rule.issues, upstream);
 
   const out = new Headers({ "Cache-Control": "no-store" });
-  for (const name of ["content-type", "retry-after"]) {
+  for (const name of ["content-type", "content-disposition", "retry-after"]) {
     const value = upstream.headers.get(name);
     if (value) out.set(name, value);
   }

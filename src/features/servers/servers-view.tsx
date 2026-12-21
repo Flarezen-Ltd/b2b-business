@@ -1,24 +1,27 @@
 "use client";
 
-import { ArrowRight, CalendarClock, Plus, Server as ServerIcon, ServerCog, Zap } from "lucide-react";
+import { CardSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { Stagger } from "@/components/shared/motion";
+import { CalendarClock, ChevronRight, Plus, Server as ServerIcon, ServerCog, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { CopyButton } from "@/components/ui/copy-button";
-import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/spinner";
-import { StatTile } from "@/components/ui/stat-tile";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { useServers } from "@/hooks/queries";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CopyButton } from "@/components/shared/copy-button";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { useServers } from "./queries";
 import { CYCLE_UNIT } from "@/features/packages/parts";
-import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { ServerStatus, VirtualMachine } from "@/types/api";
 import { DeployDialog } from "./deploy-dialog";
-import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, SpecChips, STATUS } from "./parts";
+import { dueIn, isSettingUp, OsIcon, STATUS } from "./parts";
+import type { Tone } from "@/components/shared/status-badge";
+import { cn } from "@/lib/utils/cn";
 
 type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
 
@@ -29,96 +32,92 @@ const GROUP: Record<Exclude<Show, "all">, (status: ServerStatus) => boolean> = {
   cancelled: (s) => s === "cancelled",
 };
 
-function ServerCard({ server }: { server: VirtualMachine }) {
+const DOT: Record<Tone, string> = {
+  neutral: "bg-muted-foreground/50",
+  brand: "bg-primary",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+};
+
+const NOTE: Partial<Record<ServerStatus, string>> = {
+  pending: "Step 1 of 3 · In the queue",
+  provisioning: "Step 2 of 3 · Building",
+  suspended: "Add funds to resume",
+  failed: "Contact support",
+};
+
+function ServerRow({ server }: { server: VirtualMachine }) {
   const { status } = server;
-  const accent =
-    status === "active"
-      ? "bg-success"
-      : status === "suspended" || status === "failed"
-        ? "bg-danger"
-        : status === "cancelled"
-          ? "bg-line"
-          : "bg-brand-gradient";
 
   return (
-    <article
-      aria-label={server.hostname}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card spotlight lift"
-    >
-      <span
-        aria-hidden
-        className={cn("absolute inset-x-0 top-0 h-1", accent, isSettingUp(status) && "animate-pulse")}
-      />
-      <div className="flex-1 space-y-4 p-5">
-        <div className="flex items-start gap-3">
-          <OsIcon src={server.os_icon} label={server.os_label} />
-          <div className="min-w-0 flex-1 space-y-1">
-            <ServerStatusBadge status={status} />
-            <h3 className="break-all font-display text-lg font-semibold leading-tight tracking-tight">
+    <TableRow className="group relative cursor-pointer">
+      <TableCell className="py-3 pl-4">
+        <div className="flex items-center gap-3">
+          <OsIcon src={server.os_icon} label={server.os_label} className="size-9" />
+          <div className="min-w-0">
+            <Link
+              href={`/services/${server.id}`}
+              className="font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
+            >
               {server.hostname}
-            </h3>
-            <p className="truncate text-xs text-muted" title={server.os_label ?? undefined}>
+            </Link>
+            <p className="max-w-64 truncate text-xs text-muted-foreground" title={server.os_label ?? undefined}>
               {server.name}
               {server.os_label ? ` · ${server.os_label}` : ""}
             </p>
           </div>
         </div>
-
-        {isSettingUp(status) || status === "failed" ? (
-          <div className="rounded-xl bg-surface-2/50 p-3.5">
-            <BuildProgress status={status} />
-            <p className="mt-3 text-xs text-muted">{STATUS[status].text}</p>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/50 px-3.5 py-2.5 text-sm">
-            <span className="text-muted">IP address</span>
-            {server.ip_address ? (
-              <span className="relative z-10 flex min-w-0 items-center gap-1">
-                <span className="truncate font-mono text-sm font-medium">{server.ip_address}</span>
-                <CopyButton value={server.ip_address} label="IP address" />
-              </span>
-            ) : (
-              <span className="text-muted">Not assigned</span>
+      </TableCell>
+      <TableCell className="min-w-40">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <span className="relative flex size-2" aria-hidden>
+            {(status === "active" || isSettingUp(status)) && (
+              <span
+                className={cn(
+                  "absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:animate-none",
+                  DOT[STATUS[status].tone],
+                )}
+              />
             )}
-          </div>
+            <span className={cn("relative inline-flex size-2 rounded-full", DOT[STATUS[status].tone])} />
+          </span>
+          {STATUS[status].label}
+        </span>
+        {NOTE[status] && <p className="mt-0.5 pl-4 text-xs text-muted-foreground">{NOTE[status]}</p>}
+      </TableCell>
+      <TableCell>
+        {server.ip_address ? (
+          <span className="relative z-10 inline-flex items-center gap-1">
+            <span className="font-mono text-sm">{server.ip_address}</span>
+            <CopyButton value={server.ip_address} label="IP address" />
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
         )}
-
-        <SpecChips server={server} />
-
-        {status === "suspended" && (
-          <p role="status" className="rounded-xl bg-danger/10 px-3 py-2 text-xs text-danger">
-            {STATUS.suspended.text}
+      </TableCell>
+      <TableCell className="text-muted-foreground">
+        {server.vcpu} vCPU · {server.memory_gb} GB · {server.storage_gb} GB
+      </TableCell>
+      <TableCell className="text-right">
+        <p className="font-medium tabular-nums">
+          {formatPrice(toFine(server.price))}
+          <span className="text-xs font-normal text-muted-foreground">/{CYCLE_UNIT[server.cycle]}</span>
+        </p>
+        {status !== "failed" && (
+          <p className="text-xs text-muted-foreground">
+            {status === "cancelled"
+              ? "Will not renew"
+              : isSettingUp(status)
+                ? "Billing starts now"
+                : `Renews ${dueIn(server.next_due_at)}`}
           </p>
         )}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5">
-        <div className="min-w-0 text-sm">
-          <p className="font-semibold tabular-nums">
-            {formatPrice(toFine(server.price))}
-            <span className="text-xs font-normal text-muted"> /{CYCLE_UNIT[server.cycle]}</span>
-          </p>
-          {status !== "failed" && (
-            <p className="flex items-center gap-1 text-xs text-muted">
-              <CalendarClock className="size-3" aria-hidden />
-              {status === "cancelled"
-                ? "Will not renew"
-                : isSettingUp(status)
-                  ? "Billing starts now"
-                  : `Renews ${dueIn(server.next_due_at)}`}
-            </p>
-          )}
-        </div>
-        <Link
-          href={`/customer/servers/${server.id}`}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-brand-ink hover:underline after:absolute after:inset-0"
-          aria-label={`Open ${server.hostname}`}
-        >
-          Manage
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-        </Link>
-      </div>
-    </article>
+      </TableCell>
+      <TableCell className="w-10 pr-4">
+        <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -129,23 +128,23 @@ function Summary({ servers }: { servers: VirtualMachine[] }) {
     .filter((s) => s.status === "active")
     .sort((a, b) => new Date(a.next_due_at).getTime() - new Date(b.next_due_at).getTime())[0];
   return (
-    <div className="grid grid-cols-2 gap-3 stagger sm:gap-4 xl:grid-cols-4">
-      <StatTile icon={ServerIcon} label="Servers" value={String(servers.length)} hint="In your account" />
-      <StatTile icon={Zap} label="Running" value={String(running)} hint="Online right now" tone="success" />
-      <StatTile
+    <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <StatCard icon={ServerIcon} label="Servers" value={String(servers.length)} hint="In your account" />
+      <StatCard icon={Zap} label="Running" value={String(running)} hint="Up and running now" tone="success" />
+      <StatCard
         icon={ServerCog}
         label="Setting up"
         value={String(setting)}
         hint={setting ? "Updates by itself" : "Nothing in progress"}
         tone={setting ? "warning" : "neutral"}
       />
-      <StatTile
+      <StatCard
         icon={CalendarClock}
         label="Next renewal"
         value={next ? dueIn(next.next_due_at) : "—"}
         hint={next ? `${next.hostname} · ${formatDate(next.next_due_at, false)}` : "No running servers"}
       />
-    </div>
+    </Stagger>
   );
 }
 
@@ -157,11 +156,18 @@ export function ServersView() {
   const items = servers.data ?? [];
   const count = (key: Show) => (key === "all" ? items.length : items.filter((s) => GROUP[key](s.status)).length);
   const visible = show === "all" ? items : items.filter((s) => GROUP[show](s.status));
+  const tabs: { value: Show; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "running", label: "Running" },
+    { value: "setting-up", label: "Setting up" },
+    { value: "attention", label: "Needs attention" },
+    ...(count("cancelled") ? [{ value: "cancelled" as const, label: "Cancelled" }] : []),
+  ];
 
   return (
     <>
       <PageHeader
-        title="Servers"
+        title="Services"
         description="Deploy, watch and renew your VPS servers."
         actions={
           <Button onClick={() => setDeploying(true)}>
@@ -172,16 +178,8 @@ export function ServersView() {
 
       {servers.isPending ? (
         <div className="space-y-5" aria-busy="true" aria-label="Loading servers">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-36" />
-            ))}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-64" />
-            ))}
-          </div>
+          <StatGridSkeleton className="grid-cols-2 gap-3 sm:gap-4" />
+          <CardSkeleton rows={4} />
         </div>
       ) : !servers.data ? (
         <Card>
@@ -203,33 +201,47 @@ export function ServersView() {
       ) : (
         <div className="space-y-5">
           <Summary servers={items} />
-          <Chips
-            label="Show"
-            value={show}
-            onChange={setShow}
-            options={[
-              { value: "all", label: "All", count: count("all") },
-              { value: "running", label: "Running", count: count("running") },
-              { value: "setting-up", label: "Setting up", count: count("setting-up") },
-              { value: "attention", label: "Needs attention", count: count("attention") },
-              ...(count("cancelled")
-                ? [{ value: "cancelled" as const, label: "Cancelled", count: count("cancelled") }]
-                : []),
-            ]}
-          />
-          {visible.length ? (
-            <div className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
-              {visible.map((server) => (
-                <ServerCard key={server.id} server={server} />
-              ))}
+          <Card className="gap-0 overflow-hidden py-0">
+            <div className="border-b p-4">
+              <Tabs value={show} onValueChange={(v) => setShow(v as Show)}>
+                <TabsList className="max-w-full justify-start overflow-x-auto">
+                  {tabs.map((t) => (
+                    <TabsTrigger key={t.value} value={t.value}>
+                      {t.label}
+                      <span className="ml-1 rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                        {count(t.value)}
+                      </span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
-          ) : (
-            <Card>
+            {visible.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="pl-4">Server</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>IP address</TableHead>
+                    <TableHead>Specs</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead className="pr-4">
+                      <span className="sr-only">Open</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((server) => (
+                    <ServerRow key={server.id} server={server} />
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
               <EmptyState icon={ServerIcon} title="No servers here" description="Try another filter." />
-            </Card>
-          )}
+            )}
+          </Card>
           {servers.isError && (
-            <p role="alert" className="text-center text-xs text-danger">
+            <p role="alert" className="text-center text-xs text-destructive">
               We couldn&apos;t refresh this list. Showing what we had.
             </p>
           )}

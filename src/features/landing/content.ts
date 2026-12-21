@@ -35,7 +35,7 @@ export interface Item {
   text: string;
 }
 
-export interface Step extends Item {
+interface Step extends Item {
   points: readonly string[];
 }
 
@@ -337,7 +337,7 @@ export const PORTAL: LandingContent = {
       points: [
         "Click Deploy server on a plan, then choose an operating system and a hostname.",
         "The price is taken from your wallet, and the server renews at the same price.",
-        "Follow it under Servers until it is online. Contact support whenever you need us.",
+        "Follow it under Servers until it is running. Contact support whenever you need us.",
       ],
     },
   ],

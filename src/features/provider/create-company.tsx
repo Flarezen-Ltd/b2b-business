@@ -6,8 +6,8 @@ import { Building2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
-import { FormError, TextField } from "@/components/ui/fields";
+import { Card, CardContent } from "@/components/ui/card";
+import { FormError, TextField } from "@/components/shared/fields";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { companyApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
@@ -43,12 +43,12 @@ export function CreateCompany() {
 
   return (
     <Card className="mx-auto max-w-lg">
-      <CardBody className="p-6 sm:p-8">
-        <span className="mb-4 grid size-12 animate-pop place-items-center rounded-2xl bg-brand-1/10 text-brand-ink">
-          <Building2 className="size-6" />
+      <CardContent className="p-6 sm:p-8">
+        <span className="mb-4 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+          <Building2 className="size-4" />
         </span>
-        <h2 className="font-display text-xl font-semibold">Create your company</h2>
-        <p className="mb-5 mt-1 text-sm text-muted">
+        <h2 className="text-xl font-semibold">Create your company</h2>
+        <p className="mb-5 mt-1 text-sm text-muted-foreground">
           Use your registered business name. Each account can own one company.
         </p>
         <form onSubmit={submit} noValidate className="space-y-4">
@@ -65,7 +65,7 @@ export function CreateCompany() {
             Create company
           </Button>
         </form>
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

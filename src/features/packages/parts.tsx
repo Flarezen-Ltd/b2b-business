@@ -1,12 +1,12 @@
 "use client";
 
+import { CardGridSkeleton } from "@/components/shared/loading";
 import { ArrowLeftRight, Cpu, Globe, HardDrive, MapPin, MemoryStick, SearchX, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/chips";
-import { Skeleton } from "@/components/ui/spinner";
-import { EmptyState } from "@/components/ui/states";
+import { Chips } from "@/components/shared/chips";
+import { EmptyState } from "@/components/shared/states";
 import { CYCLES } from "@/lib/validation";
 import type { CustomerPackage, Processor, Region } from "@/types/api";
 
@@ -76,12 +76,12 @@ export function PackageFilters({ filter }: { filter: ReturnType<typeof usePackag
 export function PackageTags({ item }: { item: CustomerPackage }) {
   return (
     <span className="flex flex-wrap gap-1.5">
-      <Badge tone="brand">{PROCESSOR_LABEL[item.processor] ?? item.processor}</Badge>
-      <Badge>
+      <ToneBadge tone="brand">{PROCESSOR_LABEL[item.processor] ?? item.processor}</ToneBadge>
+      <ToneBadge>
         <MapPin className="size-3" aria-hidden />
         {REGION_LABEL[item.region] ?? item.region}
-      </Badge>
-      {item.pre_order && <Badge tone="warning">Pre-order</Badge>}
+      </ToneBadge>
+      {item.pre_order && <ToneBadge tone="warning">Pre-order</ToneBadge>}
     </span>
   );
 }
@@ -98,7 +98,7 @@ export function PackageSpecs({ item }: { item: CustomerPackage }) {
     <ul className="space-y-2 text-sm">
       {specs.map(({ icon: Icon, label, value }) => (
         <li key={label} className="flex items-center gap-2.5">
-          <Icon className="size-4 shrink-0 text-brand-ink" aria-label={label} />
+          <Icon className="size-4 shrink-0 text-primary" aria-label={label} />
           <span>{value}</span>
         </li>
       ))}
@@ -108,10 +108,8 @@ export function PackageSpecs({ item }: { item: CustomerPackage }) {
 
 export function PackageGridSkeleton() {
   return (
-    <div role="status" aria-label="Loading packages" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-96 rounded-2xl" />
-      ))}
+    <div role="status" aria-label="Loading packages">
+      <CardGridSkeleton />
     </div>
   );
 }
@@ -124,7 +122,7 @@ export function NoMatches({ onReset }: { onReset: () => void }) {
         title="No packages match"
         description="Try another processor, region or search."
         action={
-          <button type="button" onClick={onReset} className="text-sm font-semibold text-brand-ink hover:underline">
+          <button type="button" onClick={onReset} className="text-sm font-semibold text-primary hover:underline">
             Clear filters
           </button>
         }

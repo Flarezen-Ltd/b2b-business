@@ -3,7 +3,7 @@ import "server-only";
 /** API tracing for `npm run dev` only; a production build never logs or exposes any of it. */
 export const DEBUG_API = process.env.NODE_ENV === "development";
 
-const SECRET = /^(authorization|cookie|set-cookie|password|code|access|refresh)$/i;
+const SECRET = /^(authorization|cookie|set-cookie|(\w+_)?password|code|access|refresh)$/i;
 const MAX_CHARS = 4000;
 
 const redact = (key: string, value: unknown) => (SECRET.test(key) && typeof value === "string" ? "***" : value);

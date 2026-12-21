@@ -1,16 +1,18 @@
 "use client";
 
+import { Stagger } from "@/components/shared/motion";
 import { ArrowDownLeft, ArrowUpRight, Clock3, Lock, Users } from "lucide-react";
 import { useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/shared/button-link";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { PageSkeleton } from "@/components/ui/spinner";
-import { StatTile } from "@/components/ui/stat-tile";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { TabPanel, Tabs } from "@/components/ui/tabs";
-import { useBalance, useCompany, useCustomerDeposits, useDeposits, useTransactions } from "@/hooks/queries";
+import { PageHeader } from "@/components/shared/page-header";
+import { PageSkeleton } from "@/components/shared/loading";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useBalance, useCustomerDeposits, useDeposits, useTransactions } from "./queries";
+import { useCompany } from "@/features/provider/queries";
 import { DiscountCard } from "@/features/packages/discount-card";
 import type { Role } from "@/lib/auth/roles";
 import { formatMoney, sumMinor, toMinor } from "@/lib/utils/money";
@@ -23,6 +25,10 @@ import { ListState } from "./parts";
 import { TransactionsPanel } from "./transactions-panel";
 
 type WalletTab = "transactions" | "deposits" | "requests";
+
+const TabCount = ({ value }: { value: number }) => (
+  <span className="rounded-full bg-warning/15 px-1.5 text-xs font-semibold text-warning tabular-nums">{value}</span>
+);
 
 interface Props {
   role: Role;
@@ -45,7 +51,7 @@ export function ProviderWallet(props: Omit<Props, "role">) {
             icon={Lock}
             title="Available after approval"
             description="Once your company is verified and active, you can add funds and approve customer deposits."
-            action={<ButtonLink href="/provider/company">Go to company</ButtonLink>}
+            action={<ButtonLink href="/company">Go to company</ButtonLink>}
           />
         </Card>
       </>
@@ -101,7 +107,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
         }
       />
 
-      <div className="space-y-5 stagger">
+      <div className="space-y-5">
         <BalanceCard
           data={balance.data}
           failed={balance.isError}
@@ -121,80 +127,80 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           onAddFunds={() => setAdding(true)}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StatTile
+        <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StatCard
             onClick={() => setTab("transactions")}
             icon={ArrowDownLeft}
             label="Money in"
-            value={transactions.data ? money(sumMinor(incoming, (t) => t.amount)) : "…"}
+            value={transactions.data ? money(sumMinor(incoming, (t) => t.amount)) : null}
             hint={`${count(incoming.length, "transaction")}${scope}`}
             tone="success"
           />
-          <StatTile
+          <StatCard
             onClick={() => setTab("transactions")}
             icon={ArrowUpRight}
             label="Money out"
-            value={transactions.data ? money(Math.abs(sumMinor(outgoing, (t) => t.amount))) : "…"}
+            value={transactions.data ? money(Math.abs(sumMinor(outgoing, (t) => t.amount))) : null}
             hint={`${count(outgoing.length, "transaction")}${scope}`}
             tone="danger"
           />
           {provider ? (
-            <StatTile
+            <StatCard
               onClick={() => setTab("requests")}
               icon={Users}
               label="To approve"
-              value={requests.data ? money(sumMinor(waiting, (d) => d.amount)) : "…"}
+              value={requests.data ? money(sumMinor(waiting, (d) => d.amount)) : null}
               hint={count(waiting.length, "customer deposit")}
               tone={waiting.length ? "warning" : "neutral"}
             />
           ) : (
-            <StatTile
+            <StatCard
               onClick={() => setTab("deposits")}
               icon={Clock3}
               label="Pending"
-              value={deposits.data ? money(sumMinor(pending, (d) => d.amount)) : "…"}
+              value={deposits.data ? money(sumMinor(pending, (d) => d.amount)) : null}
               hint={count(pending.length, "deposit")}
               tone={pending.length ? "warning" : "neutral"}
             />
           )}
-        </div>
+        </Stagger>
 
         {provider && <DiscountCard />}
 
         {history.length > 1 && <BalanceChart transactions={history} currency={currency} />}
 
-        <div className="space-y-4">
-          <Tabs<WalletTab>
-            id="wallet"
-            label="Wallet records"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: "transactions", label: "Transactions" },
-              { value: "deposits", label: "My deposits", count: pending.length, alert: true },
-              ...(provider
-                ? [{ value: "requests" as const, label: "Customer deposits", count: waiting.length, alert: true }]
-                : []),
-            ]}
-          />
-          <TabPanel id="wallet" value={tab}>
-            {tab === "transactions" && (
-              <ListState query={transactions}>
-                <TransactionsPanel items={history} currency={currency} />
-              </ListState>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as WalletTab)} className="gap-4">
+          <TabsList aria-label="Wallet records" className="max-w-full justify-start overflow-x-auto">
+            <TabsTrigger value="transactions">Transactions</TabsTrigger>
+            <TabsTrigger value="deposits">
+              My deposits
+              {pending.length > 0 && <TabCount value={pending.length} />}
+            </TabsTrigger>
+            {provider && (
+              <TabsTrigger value="requests">
+                Customer deposits
+                {waiting.length > 0 && <TabCount value={waiting.length} />}
+              </TabsTrigger>
             )}
-            {tab === "deposits" && (
-              <ListState query={deposits}>
-                <DepositsPanel items={mine} onAddFunds={() => setAdding(true)} />
-              </ListState>
-            )}
-            {tab === "requests" && (
+          </TabsList>
+          <TabsContent value="transactions">
+            <ListState query={transactions}>
+              <TransactionsPanel items={history} currency={currency} role={role} />
+            </ListState>
+          </TabsContent>
+          <TabsContent value="deposits">
+            <ListState query={deposits}>
+              <DepositsPanel items={mine} role={role} onAddFunds={() => setAdding(true)} />
+            </ListState>
+          </TabsContent>
+          {provider && (
+            <TabsContent value="requests">
               <ListState query={requests}>
                 <CustomerDepositsPanel items={customers} />
               </ListState>
-            )}
-          </TabPanel>
-        </div>
+            </TabsContent>
+          )}
+        </Tabs>
       </div>
 
       <DepositDialog open={adding} onClose={closeDialog} role={role} balance={balance.data} approver={approver} />

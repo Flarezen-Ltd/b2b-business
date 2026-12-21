@@ -1,11 +1,26 @@
 import type { CompanyDocument, CompanyStage } from "@/types/api";
 
-/** What submitting for review still needs: a personal document and a trade licence, neither rejected. */
+/**
+ * What submitting for review still needs: a personal document and a trade licence that are not rejected
+ * and have passed the security check. `checking` marks one that is uploaded and waiting for that check.
+ */
 export function kybChecklist(docs: CompanyDocument[]) {
-  const live = docs.filter((d) => d.status !== "rejected");
+  const live = docs.filter(
+    (d) => d.status !== "rejected" && d.scan_status !== "quarantined" && d.scan_status !== "rejected",
+  );
+  const item = (label: string, matches: CompanyDocument[]) => {
+    const done = matches.some((d) => d.scan_status === "clean");
+    return { label, done, checking: !done && matches.length > 0 };
+  };
   return [
-    { label: "Personal document (NID or passport)", done: live.some((d) => d.category === "personal") },
-    { label: "Trade licence", done: live.some((d) => d.type === "trade_license") },
+    item(
+      "Personal document (NID or passport)",
+      live.filter((d) => d.category === "personal"),
+    ),
+    item(
+      "Trade licence",
+      live.filter((d) => d.type === "trade_license"),
+    ),
   ];
 }
 

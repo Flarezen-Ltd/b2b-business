@@ -1,11 +1,13 @@
 import {
   Building2,
+  FileText,
   Globe2,
   LayoutDashboard,
   Package,
   Server,
   TrendingUp,
   UserCog,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -13,6 +15,8 @@ import type { Role } from "@/lib/auth/roles";
 
 export interface NavItem {
   href: string;
+  /** Sidebar section the item is listed under. */
+  group: string;
   label: string;
   icon: LucideIcon;
   /** Only usable once the company has passed review. */
@@ -23,32 +27,31 @@ export interface NavItem {
 
 export const NAV: Record<Role, NavItem[]> = {
   provider: [
-    { href: "/provider/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/provider/company", label: "Company & KYB", icon: Building2 },
+    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/company", group: "Business", label: "Company & KYB", icon: Building2 },
+    { href: "/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
+    { href: "/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
+    { href: "/customers", group: "Sell", label: "Customers", icon: Users, needsActiveCompany: true },
+    { href: "/services", group: "Sell", label: "Services", icon: Server, needsActiveCompany: true },
+    { href: "/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
     {
-      href: "/provider/wallet",
+      href: "/wallet",
+      group: "Billing",
       label: "Funds & wallet",
       icon: Wallet,
       needsActiveCompany: true,
       countsDeposits: true,
     },
-    { href: "/provider/packages", label: "Packages", icon: Package, needsActiveCompany: true },
-    { href: "/provider/servers", label: "Customer servers", icon: Server, needsActiveCompany: true },
-    { href: "/provider/sales", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
-    {
-      href: "/provider/brand",
-      label: "Brand & domain",
-      icon: Globe2,
-      needsActiveCompany: true,
-    },
-    { href: "/provider/account", label: "Account", icon: UserCog },
+    { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText, needsActiveCompany: true },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
   customer: [
-    { href: "/customer/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/customer/packages", label: "Packages", icon: Package },
-    { href: "/customer/servers", label: "Servers", icon: Server },
-    { href: "/customer/wallet", label: "Wallet", icon: Wallet },
-    { href: "/customer/account", label: "Account", icon: UserCog },
+    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/packages", group: "Services", label: "Packages", icon: Package },
+    { href: "/services", group: "Services", label: "Services", icon: Server },
+    { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet },
+    { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
 };
 

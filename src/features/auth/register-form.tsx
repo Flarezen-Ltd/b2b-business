@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { FormError, PasswordField, TextField } from "@/components/ui/fields";
+import { FormError, PasswordField, TextField } from "@/components/shared/fields";
 import { authApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import { ROLE_LOGIN, type Role } from "@/lib/auth/roles";
@@ -97,9 +97,9 @@ export function RegisterForm({ role }: { role: Role }) {
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href={ROLE_LOGIN[role]} className="font-semibold text-brand-ink hover:underline">
+        <Link href={ROLE_LOGIN[role]} className="font-semibold text-primary hover:underline">
           Sign in
         </Link>
       </p>

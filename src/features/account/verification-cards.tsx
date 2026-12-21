@@ -4,11 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Mail, Smartphone, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormError } from "@/components/ui/fields";
-import { OtpInput } from "@/components/ui/otp-input";
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
+import { FormError } from "@/components/shared/fields";
+import { OtpInput } from "@/components/shared/otp-input";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/errors";
@@ -95,30 +95,32 @@ function CodeCard({
 
   return (
     <Card className={verifiedAt ? undefined : "border-warning/40"}>
-      <CardHeader
-        title={title}
-        description={target}
-        action={
-          <Badge tone={verifiedAt ? "success" : "warning"} dot>
-            {verifiedAt ? "Verified" : "Not verified"}
-          </Badge>
-        }
-      />
-      <CardBody className="space-y-4">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{target}</CardDescription>
+        <CardAction>
+          {
+            <ToneBadge tone={verifiedAt ? "success" : "warning"} dot>
+              {verifiedAt ? "Verified" : "Not verified"}
+            </ToneBadge>
+          }
+        </CardAction>
+      </CardHeader>
+      <CardContent className="space-y-4">
         {verifiedAt ? (
-          <p className="flex items-center gap-2 text-sm text-muted animate-fade-up">
-            <BadgeCheck className="size-4 text-success animate-pop" aria-hidden />
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <BadgeCheck className="size-4 text-success" aria-hidden />
             Verified on {formatDate(verifiedAt)}.
           </p>
         ) : (
           <>
-            <p className="flex items-start gap-2.5 text-sm text-muted">
-              <Icon className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
+            <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
+              <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               {why}
             </p>
             {asked && (
               <form
-                className="space-y-4 animate-fade-up"
+                className="space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void check();
@@ -132,8 +134,8 @@ function CodeCard({
               </form>
             )}
             <Button
-              variant={asked ? "ghost" : "primary"}
-              size={asked ? "sm" : "md"}
+              variant={asked ? "ghost" : "default"}
+              size={asked ? "sm" : "default"}
               onClick={request}
               loading={sending}
               disabled={cooldown.active}
@@ -146,7 +148,7 @@ function CodeCard({
             </Button>
           </>
         )}
-      </CardBody>
+      </CardContent>
     </Card>
   );
 }

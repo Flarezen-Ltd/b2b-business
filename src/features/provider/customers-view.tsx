@@ -1,0 +1,445 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Download,
+  KeyRound,
+  Mail,
+  Phone,
+  Search,
+  Server as ServerIcon,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { ButtonLink } from "@/components/shared/button-link";
+import { FormError, TextareaField, TextField } from "@/components/shared/fields";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { Button } from "@/components/ui/button";
+import { useAppMutation } from "@/hooks/use-app-mutation";
+import { customerApi } from "@/lib/api/endpoints";
+import { qk } from "@/lib/api/keys";
+import { CardSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { Stagger } from "@/components/shared/motion";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState, ErrorState } from "@/components/shared/states";
+import { ToneBadge } from "@/components/shared/status-badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CYCLE_UNIT } from "@/features/packages/parts";
+import { OsIcon, ServerStatusBadge } from "@/features/servers/parts";
+import { DepositsPanel } from "@/features/wallet/deposits-panel";
+import { TransactionsPanel } from "@/features/wallet/transactions-panel";
+import { ApiError, errorMessage } from "@/lib/api/errors";
+import { formatDate } from "@/lib/utils/format";
+import { formatPrice, toFine } from "@/lib/utils/money";
+import type { CompanyCustomer } from "@/types/api";
+import { ActiveGate } from "./active-gate";
+import { saveBlob } from "@/lib/utils/files";
+import { InvoicesCard } from "@/features/wallet/invoices-panel";
+import { useCustomerInvoices } from "@/features/wallet/queries";
+import { useCustomer, useCustomers } from "./queries";
+
+function Verified({ at, label }: { at: string | null; label: string }) {
+  return at ? (
+    <ToneBadge tone="success">
+      <BadgeCheck className="size-3" aria-hidden /> {label} verified
+    </ToneBadge>
+  ) : (
+    <ToneBadge tone="neutral">{label} not verified</ToneBadge>
+  );
+}
+
+function List() {
+  const customers = useCustomers();
+  const [search, setSearch] = useState("");
+  const items = useMemo(() => customers.data ?? [], [customers.data]);
+
+  if (customers.isPending) {
+    return (
+      <div className="space-y-5" aria-busy="true" aria-label="Loading customers">
+        <StatGridSkeleton count={3} className="grid-cols-2 gap-3 sm:gap-4" />
+        <CardSkeleton rows={5} />
+      </div>
+    );
+  }
+  if (!customers.data) {
+    return (
+      <Card>
+        <ErrorState error={customers.error} onRetry={() => customers.refetch()} />
+      </Card>
+    );
+  }
+  if (!items.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={Users}
+          title="No customers yet"
+          description="People who sign up on your portal show up here, with their balance and servers."
+        />
+      </Card>
+    );
+  }
+
+  const query = search.trim().toLowerCase();
+  const visible = items.filter(
+    (c) => !query || `${c.full_name} ${c.email} ${c.phone ?? ""}`.toLowerCase().includes(query),
+  );
+  const held = items.reduce((sum, c) => sum + toFine(c.balance), 0);
+
+  return (
+    <div className="space-y-5">
+      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+        <StatCard icon={Users} label="Customers" value={String(items.length)} hint="Signed up on your portal" />
+        <StatCard
+          icon={ServerIcon}
+          label="With servers"
+          value={String(items.filter((c) => c.vm_count > 0).length)}
+          hint="At least one server"
+          tone="success"
+        />
+        <StatCard icon={Wallet} label="Wallet balances" value={formatPrice(held)} hint="Held for your customers" />
+      </Stagger>
+
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-4">
+          <div className="relative lg:w-72">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <TextField
+              type="search"
+              aria-label="Search customers"
+              placeholder="Name, email or phone"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-10 pl-9"
+            />
+          </div>
+        </div>
+        {visible.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[44rem] text-left text-sm">
+              <caption className="sr-only">Your customers, newest first</caption>
+              <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Customer
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Phone
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Servers
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Balance
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Joined
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((c) => (
+                  <Row key={c.id} customer={c} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState icon={Search} title="Nothing matches" description="Try another search." />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Row({ customer: c }: { customer: CompanyCustomer }) {
+  return (
+    <tr className="relative border-t border-border transition-colors hover:bg-muted/40">
+      <td className="px-4 py-3.5">
+        <Link
+          href={`/customers/${c.id}`}
+          className="font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-primary"
+        >
+          {c.full_name || c.email}
+        </Link>
+        <p className="break-all text-xs text-muted-foreground">{c.email}</p>
+      </td>
+      <td className="px-4 py-3.5 font-mono text-xs">{c.phone ?? <span className="text-muted-foreground">—</span>}</td>
+      <td className="px-4 py-3.5 text-right tabular-nums">{c.vm_count}</td>
+      <td className="px-4 py-3.5 text-right font-semibold tabular-nums">{formatPrice(toFine(c.balance))}</td>
+      <td className="px-4 py-3.5 text-right text-xs text-muted-foreground">{formatDate(c.created_at, false)}</td>
+    </tr>
+  );
+}
+
+const EMPTY = { full_name: "", email: "", phone: "", billing_address: "" };
+
+const saveText = (filename: string, csv: string) => saveBlob(new Blob([csv], { type: "text/csv" }), filename);
+
+function AddCustomer() {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY);
+  const [file, setFile] = useState<{ filename: string; csv: string } | null>(null);
+  const create = useAppMutation({
+    mutationFn: customerApi.create,
+    silent: true,
+    onSuccess: ({ filename, csv }) => {
+      setFile({ filename, csv });
+      saveText(filename, csv);
+      void qc.invalidateQueries({ queryKey: qk.customers });
+    },
+  });
+  // The password exists only in this dialog: closing it drops the CSV from memory.
+  const close = () => {
+    if (create.isPending) return;
+    setOpen(false);
+    setForm(EMPTY);
+    setFile(null);
+    create.reset();
+  };
+  const field = (name: keyof typeof EMPTY) => ({
+    value: form[name],
+    error: create.error instanceof ApiError ? create.error.fieldErrors[name] : undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm((f) => ({ ...f, [name]: e.target.value })),
+  });
+  // An error on something the form has no input for still has to be shown.
+  const shownOnField =
+    create.error instanceof ApiError && Object.keys(create.error.fieldErrors).some((k) => k in EMPTY);
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <UserPlus className="size-4" /> Add customer
+      </Button>
+      <ModalDialog
+        open={open}
+        onClose={close}
+        title={file ? "Customer created" : "Add a customer"}
+        description={
+          file
+            ? "Their sign-in details were downloaded as a CSV file."
+            : "We create the account with a one-time password."
+        }
+        footer={
+          file ? (
+            <>
+              <Button variant="outline" onClick={() => saveText(file.filename, file.csv)}>
+                <Download className="size-4" /> Download again
+              </Button>
+              <Button onClick={close}>Done</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={close} disabled={create.isPending}>
+                Cancel
+              </Button>
+              <Button type="submit" form="add-customer" loading={create.isPending}>
+                Create customer
+              </Button>
+            </>
+          )
+        }
+      >
+        {file ? (
+          <p className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm">
+            <KeyRound className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            <span>
+              Send the file to your customer securely. The password is shown only now and is never stored where we can
+              read it. They confirm their phone by SMS and choose their own password when they first sign in.
+            </span>
+          </p>
+        ) : (
+          <form
+            id="add-customer"
+            noValidate
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!create.isPending) create.mutate(form);
+            }}
+          >
+            <FormError message={create.isError && !shownOnField ? errorMessage(create.error) : null} />
+            <TextField label="Full name" autoComplete="off" maxLength={150} required {...field("full_name")} />
+            <TextField label="Email" type="email" autoComplete="off" required {...field("email")} />
+            <TextField
+              label="Phone"
+              type="tel"
+              autoComplete="off"
+              placeholder="01712345678"
+              hint="Their sign-in identity. They confirm it by SMS."
+              required
+              {...field("phone")}
+            />
+            <TextareaField
+              label="Billing address"
+              autoComplete="off"
+              rows={2}
+              maxLength={500}
+              hint="Optional. Printed on their invoices; they can change it later."
+              {...field("billing_address")}
+            />
+          </form>
+        )}
+      </ModalDialog>
+    </>
+  );
+}
+
+export function CustomersView() {
+  return (
+    <ActiveGate
+      title="Customers"
+      description="Everyone on your portal, their wallet and their servers."
+      actions={<AddCustomer />}
+    >
+      <List />
+    </ActiveGate>
+  );
+}
+
+export function CustomerDetail() {
+  const params = useParams<{ id: string }>();
+  const id = /^\d{1,18}$/.test(params.id ?? "") ? Number(params.id) : 0;
+  const query = useCustomer(id);
+  const invoices = useCustomerInvoices({ customer: id }, id > 0);
+
+  const back = (
+    <Link
+      href="/customers"
+      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" /> All customers
+    </Link>
+  );
+
+  if (!id || (query.error instanceof ApiError && query.error.status === 404)) {
+    return (
+      <>
+        {back}
+        <Card>
+          <EmptyState
+            icon={Users}
+            title="Customer not found"
+            description="They may not be a customer of your portal."
+            action={<ButtonLink href="/customers">Go to customers</ButtonLink>}
+          />
+        </Card>
+      </>
+    );
+  }
+  if (query.isPending) return <PageSkeleton />;
+  if (!query.data) {
+    return (
+      <>
+        {back}
+        <Card>
+          <ErrorState error={query.error} onRetry={() => query.refetch()} />
+        </Card>
+      </>
+    );
+  }
+
+  const c = query.data;
+  return (
+    <>
+      {back}
+      <section className="mb-5 rounded-xl border bg-card p-6 shadow-xs sm:p-8">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="break-all text-2xl font-semibold tracking-tight sm:text-3xl">{c.full_name || c.email}</h1>
+          {!c.is_active && <ToneBadge tone="danger">Disabled</ToneBadge>}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <a
+            href={`mailto:${c.email}`}
+            className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-primary"
+          >
+            <Mail className="size-4 shrink-0" aria-hidden /> {c.email}
+          </a>
+          {c.phone && (
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              <Phone className="size-4" aria-hidden /> {c.phone}
+            </span>
+          )}
+          <span>Joined {formatDate(c.created_at, false)}</span>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Verified at={c.phone_verified_at} label="Phone" />
+          <Verified at={c.email_verified_at} label="Email" />
+        </div>
+      </section>
+
+      <Stagger className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">
+        <StatCard icon={Wallet} label="Wallet balance" value={formatPrice(toFine(c.balance))} hint="Pays renewals" />
+        <StatCard icon={ServerIcon} label="Servers" value={String(c.vm_count)} hint="Ordered on your portal" />
+      </Stagger>
+
+      <div className="space-y-5">
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <CardTitle>Servers</CardTitle>
+            <CardDescription>Open one to control it.</CardDescription>
+          </CardHeader>
+          {c.vms.length ? (
+            <ul className="divide-y divide-border border-t border-border">
+              {c.vms.map((vm) => (
+                <li key={vm.id} className="relative flex flex-wrap items-center gap-3 px-6 py-3.5 hover:bg-muted/40">
+                  <OsIcon src={vm.os_icon} label={vm.os_label} className="size-10" />
+                  <div className="min-w-40 flex-1">
+                    <Link
+                      href={`/services/${vm.id}`}
+                      className="break-all font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-primary"
+                    >
+                      {vm.hostname}
+                    </Link>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {vm.name} · {vm.ip_address ?? "No IP yet"}
+                    </p>
+                  </div>
+                  <ServerStatusBadge status={vm.status} />
+                  <span className="w-28 text-right text-sm font-semibold tabular-nums">
+                    {formatPrice(toFine(vm.price))}
+                    <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[vm.cycle]}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <CardContent>
+              <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+                No servers yet.
+              </p>
+            </CardContent>
+          )}
+        </Card>
+
+        <InvoicesCard
+          query={invoices}
+          items={invoices.data}
+          role="provider"
+          description="Everything you billed this customer. Download any as PDF."
+        />
+
+        <section>
+          <h2 className="mb-3 text-base font-semibold">Deposits</h2>
+          <DepositsPanel items={c.deposits} role="provider" />
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-base font-semibold">Transactions</h2>
+          <TransactionsPanel items={c.transactions} currency="BDT" role="provider" />
+        </section>
+      </div>
+    </>
+  );
+}
