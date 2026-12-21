@@ -239,7 +239,7 @@ function DeployForm({
                 : CYCLE_LABEL[c],
           }))}
         />
-        <div role="radiogroup" aria-label="Plan" className="grid gap-2.5 sm:grid-cols-2">
+        <div role="radiogroup" aria-label="Plan" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {plans.map((item) => {
             const value = item[`price_${cycle}`];
             const selected = item.id === plan?.id;

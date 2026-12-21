@@ -204,7 +204,7 @@ export function ServersView() {
           <Card className="gap-0 overflow-hidden py-0">
             <div className="border-b p-4">
               <Tabs value={show} onValueChange={(v) => setShow(v as Show)}>
-                <TabsList>
+                <TabsList className="max-w-full justify-start overflow-x-auto">
                   {tabs.map((t) => (
                     <TabsTrigger key={t.value} value={t.value}>
                       {t.label}

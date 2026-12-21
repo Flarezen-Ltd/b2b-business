@@ -4,7 +4,15 @@ import { apiHost, requestHost, upstreamFetch } from "@/lib/server/upstream";
 export const dynamic = "force-dynamic";
 
 /** What the API lets people upload; anything else is downloaded, never rendered. */
-const INLINE = ["image/png", "image/jpeg", "image/webp", "image/svg+xml", "application/pdf"];
+const INLINE = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/svg+xml",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+  "application/pdf",
+];
 
 const notFound = () => new NextResponse(null, { status: 404 });
 

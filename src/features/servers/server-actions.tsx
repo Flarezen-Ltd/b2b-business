@@ -99,7 +99,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
       </CardHeader>
       <CardContent>
         {live.isPending ? (
-          <div className="grid gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
             <StatCardSkeleton />
             <StatCardSkeleton />
             <StatCardSkeleton />
@@ -116,7 +116,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
           </p>
         ) : (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-muted/50 p-3.5">
                 <Activity className="size-4 text-primary" aria-hidden />
                 <p
@@ -195,7 +195,7 @@ function PowerControls({ server }: { server: VirtualMachine }) {
         <CardTitle>Power</CardTitle>
         <CardDescription>Start, restart or shut down your server.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-3">
+      <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(Object.keys(POWER) as PowerAction[]).map((action) => {
           const { label, icon: Icon, text, tone } = POWER[action];
           const busy = power.isPending && power.variables === action;

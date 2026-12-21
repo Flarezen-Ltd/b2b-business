@@ -97,7 +97,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
         <CardTitle>Branding</CardTitle>
         <CardDescription>How your customer portal looks.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
+      <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormError message={formError} />
           <TextField
@@ -145,7 +145,7 @@ export function BrandingCard({ branding, hostname }: { branding: Branding; hostn
                 aria-label={`Use ${preset}`}
                 aria-pressed={color.toLowerCase() === preset}
                 onClick={() => setValue("brand_color", preset, { shouldDirty: true, shouldValidate: true })}
-                className="grid size-8 place-items-center rounded-full text-white ring-offset-2 ring-offset-surface transition-transform aria-pressed:ring-2 aria-pressed:ring-primary"
+                className="grid size-8 place-items-center rounded-full text-white ring-offset-2 ring-offset-card transition-transform aria-pressed:ring-2 aria-pressed:ring-primary"
                 style={{ background: preset }}
               >
                 {color.toLowerCase() === preset && <Check className="size-4" />}

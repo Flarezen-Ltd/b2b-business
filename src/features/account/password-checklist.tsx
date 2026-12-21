@@ -22,7 +22,7 @@ export function PasswordChecklist({ password, repeat }: { password: string; repe
           style={{ width: `${(met / rules.length) * 100}%` }}
         />
       </div>
-      <ul className="grid gap-1.5 text-xs sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
         {rules.map((rule) => (
           <li
             key={rule.label}

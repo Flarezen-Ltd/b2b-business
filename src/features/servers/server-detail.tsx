@@ -150,7 +150,7 @@ export function ServerDetail() {
 
       <ServerActions server={server} />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
           <Card>
             <CardHeader>

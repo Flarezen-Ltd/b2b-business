@@ -104,7 +104,10 @@ export function DiscountCard() {
         )}
 
         {tiers.length > 0 && (
-          <ol aria-label="Discount tiers" className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+          <ol
+            aria-label="Discount tiers"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+          >
             {tiers.map((tier) => {
               const reached = toMinor(data.cumulative_deposit) >= toMinor(tier.min_deposit);
               const current = tier.min_deposit === data.current_tier?.min_deposit;

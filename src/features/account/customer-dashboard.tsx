@@ -83,7 +83,7 @@ export function CustomerDashboard() {
         />
       </Stagger>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
         <ProfileCard role="customer" />
         <div className="space-y-5">
           <Card>

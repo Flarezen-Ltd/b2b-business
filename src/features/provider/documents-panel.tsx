@@ -126,7 +126,7 @@ export function DocumentsPanel() {
   const label = (value: string) => types.data?.find((t) => t.value === value)?.label ?? titleCase(value);
 
   return (
-    <div className={canUpload ? "grid items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
+    <div className={canUpload ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
       {canUpload && (
         <div className="space-y-5">
           {GROUPS.map((g) => (

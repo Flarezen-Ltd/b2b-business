@@ -125,7 +125,7 @@ export function CustomerPackages() {
           {!matches.length ? (
             <NoMatches onReset={filter.reset} />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {matches.map((item) => (
                 <PlanCard
                   key={item.id}

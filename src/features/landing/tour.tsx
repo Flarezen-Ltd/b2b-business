@@ -63,7 +63,7 @@ function TourGroup({ id }: { id: TourGroupId }) {
       </TabsList>
       {slides.map((slide) => (
         <TabsContent key={slide.file} value={slide.file} className="min-w-0">
-          <FadeIn className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
+          <FadeIn className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
             <Screen slide={slide} />
             <div className="space-y-3">
               <h4 className="text-lg font-semibold">{slide.title}</h4>

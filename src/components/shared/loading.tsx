@@ -21,7 +21,7 @@ export function StatCardSkeleton() {
 
 export function StatGridSkeleton({ count = 4, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4", className)}>
       {range(count).map((i) => (
         <StatCardSkeleton key={i} />
       ))}
@@ -84,7 +84,7 @@ export function FormSkeleton({ fields = 3 }: { fields?: number }) {
 /** A grid of product cards: title, price, spec lines and a button. */
 export function CardGridSkeleton({ count = 3, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-3", className)}>
+    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3", className)}>
       {range(count).map((i) => (
         <Card key={i} className="gap-4 p-6">
           <div className="flex items-center justify-between">

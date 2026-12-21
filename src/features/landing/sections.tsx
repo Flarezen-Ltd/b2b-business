@@ -118,7 +118,7 @@ export function RoleCards({ roles }: { roles: NonNullable<LandingContent["roles"
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-60px" }}
-      className="grid gap-4 md:grid-cols-2"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {roles.map((role) => (
         <motion.div key={role.title} variants={rise}>
