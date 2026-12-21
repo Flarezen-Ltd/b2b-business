@@ -63,7 +63,7 @@ export function FileField({
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
         className={cn(
-          "flex items-center gap-4 rounded-lg border bg-card p-3 transition-colors has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+          "flex flex-wrap items-center gap-4 rounded-lg border bg-card p-3 transition-colors has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
           dragging && "border-dashed border-primary bg-primary/5",
           message && "border-destructive",
         )}
@@ -83,14 +83,14 @@ export function FileField({
             <ImageIcon className="size-5 opacity-60" />
           )}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-32 flex-1">
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <p className="truncate text-xs text-muted-foreground">{file ? `${file.name} · ${size(file.size)}` : hint}</p>
           <p className="text-xs text-muted-foreground/80">
             {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button variant="outline" size="sm" asChild>
             <label htmlFor={id} className="cursor-pointer">
               {file || current ? "Replace" : "Upload"}
