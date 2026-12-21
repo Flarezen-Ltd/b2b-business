@@ -34,6 +34,7 @@ import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useOsImages, useServerCredentials, useServerRole, useVmStatus } from "./queries";
 import { serverApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 import { cn } from "@/lib/utils/cn";
 import { schemas } from "@/lib/validation";
@@ -109,7 +110,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
       </CardHeader>
       <CardContent>
         {live.isPending ? (
-          <div className="grid gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
             <StatCardSkeleton />
             <StatCardSkeleton />
             <StatCardSkeleton />
@@ -126,7 +127,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
           </p>
         ) : (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-muted/50 p-3.5">
                 <Activity className="size-4 text-primary" aria-hidden />
                 <p
@@ -223,7 +224,7 @@ function PowerControls({ server }: { server: VirtualMachine }) {
                 : "The server is off. Start it to bring it back."}
         </CardDescription>
       </CardHeader>
-      <CardContent className={cn("grid gap-3", actions.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      <CardContent className={cn("grid grid-cols-1 gap-3", actions.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {actions.map((action) => {
           const { label, icon: Icon, text, tone } = POWER[action];
           const busy = power.isPending && power.variables === action;
@@ -350,6 +351,13 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
             <Skeleton className="h-14" />
             <Skeleton className="h-14" />
           </div>
+        ) : credentials.error instanceof ApiError && credentials.error.status === 409 ? (
+          <p
+            role="status"
+            className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
+          >
+            {credentials.error.message} Reset the password to get a new login.
+          </p>
         ) : credentials.isError ? (
           <ErrorState
             title="We couldn't get the login"

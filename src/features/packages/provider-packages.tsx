@@ -267,7 +267,7 @@ function Catalog() {
 
   return (
     <div className="space-y-5">
-      <Stagger className="grid gap-4 sm:grid-cols-3">
+      <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           icon={Store}
           label="On sale"
@@ -304,7 +304,7 @@ function Catalog() {
       <Card className="gap-0 overflow-hidden py-0">
         <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
           <Tabs value={show} onValueChange={(v) => setPicked(v as Show)}>
-            <TabsList>
+            <TabsList className="max-w-full justify-start overflow-x-auto">
               {tabs.map((t) => (
                 <TabsTrigger key={t.value} value={t.value}>
                   {t.label}
@@ -336,7 +336,7 @@ function Catalog() {
         </div>
 
         {rows.length ? (
-          <div className="grid gap-4 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((item) => (
               <PackageCard
                 key={item.id}

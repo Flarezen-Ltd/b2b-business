@@ -240,7 +240,7 @@ export function ServerDetail() {
         </Card>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="min-w-0 space-y-5">
           <ServerControls server={server} />
 

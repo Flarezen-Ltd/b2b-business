@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Receipt, Search } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chips } from "@/components/shared/chips";
 import { TextField } from "@/components/shared/fields";
 import { ListSkeleton } from "@/components/shared/loading";
@@ -55,10 +55,10 @@ function Row({
   const void_ = invoice.status === "void";
   const Icon = receipt ? Receipt : FileText;
   return (
-    <li className="relative flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40">
+    <li className="relative flex items-center gap-2 px-4 py-3.5 sm:gap-3 sm:px-5 transition-colors hover:bg-muted/40">
       <span
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg",
+          "hidden size-9 shrink-0 place-items-center rounded-lg sm:grid",
           void_ ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary",
         )}
       >
@@ -69,7 +69,7 @@ function Row({
           <button
             type="button"
             onClick={onOpen}
-            className="rounded-sm font-mono after:absolute after:inset-0 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            className="whitespace-nowrap rounded-sm font-mono text-xs sm:text-sm after:absolute after:inset-0 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={`Open ${invoice.number}`}
           >
             {invoice.number}
@@ -263,8 +263,14 @@ export function InvoicesCard({
   query: Query;
   items?: Invoice[];
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The card appears after its page has loaded, too late for the browser to follow a `#invoices` link.
+  useEffect(() => {
+    if (window.location.hash === "#invoices") ref.current?.scrollIntoView();
+  }, []);
+
   return (
-    <Card id="invoices" className="scroll-mt-20 gap-0 overflow-hidden pb-0">
+    <Card ref={ref} id="invoices" className="scroll-mt-20 gap-0 overflow-hidden pb-0">
       <CardHeader className="pb-4">
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}

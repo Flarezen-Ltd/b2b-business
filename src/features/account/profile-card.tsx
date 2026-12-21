@@ -51,7 +51,7 @@ export function ProfileCard({ role }: { role: Role }) {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <dl className="grid gap-2 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {rows.map((row) => (
             <div
               key={row.label}

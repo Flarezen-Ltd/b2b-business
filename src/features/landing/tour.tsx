@@ -199,7 +199,7 @@ function TourStep({
       />
       <div
         className={cn(
-          "grid min-w-0 flex-1 items-center gap-6 lg:gap-10",
+          "grid min-w-0 flex-1 grid-cols-1 items-center gap-6 lg:gap-10",
           flip ? "lg:grid-cols-[minmax(0,1fr)_19rem]" : "lg:grid-cols-[19rem_minmax(0,1fr)]",
         )}
       >

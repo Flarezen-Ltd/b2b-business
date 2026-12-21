@@ -12,8 +12,8 @@ import type { User } from "@/types/api";
 
 export const dynamic = "force-dynamic";
 
-/** 10 MB document plus multipart overhead. */
-const MAX_BODY_BYTES = 11 * 1024 * 1024;
+/** The largest upload (two 5 MB logos and a 1 MB favicon at once) plus multipart overhead. */
+const MAX_BODY_BYTES = 12 * 1024 * 1024;
 
 function clientIp(req: NextRequest): string | undefined {
   if (!env.trustProxy) return undefined;

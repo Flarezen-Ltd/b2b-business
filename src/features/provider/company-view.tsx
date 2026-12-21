@@ -85,6 +85,7 @@ export function CompanyView() {
   const canSubmit = stage === "documents";
   const checklist = kybChecklist(documents.data ?? []);
   const missing = checklist.filter((item) => !item.done);
+  const needed = missing.filter((item) => !item.checking);
 
   return (
     <>
@@ -112,7 +113,9 @@ export function CompanyView() {
               </Button>
               {missing.length > 0 && (
                 <p className="mt-1.5 text-center text-xs text-muted-foreground">
-                  Still needed: {missing.map((item) => item.label).join(", ")}
+                  {needed.length
+                    ? `Still needed: ${needed.map((item) => item.label).join(", ")}`
+                    : "Waiting for the security check to finish."}
                 </p>
               )}
             </div>

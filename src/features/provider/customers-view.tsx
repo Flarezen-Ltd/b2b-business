@@ -213,7 +213,9 @@ function AddCustomer() {
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((f) => ({ ...f, [name]: e.target.value })),
   });
-  const fieldErrors = create.error instanceof ApiError ? Object.keys(create.error.fieldErrors) : [];
+  // An error on something the form has no input for still has to be shown.
+  const shownOnField =
+    create.error instanceof ApiError && Object.keys(create.error.fieldErrors).some((k) => k in EMPTY);
 
   return (
     <>
@@ -267,7 +269,7 @@ function AddCustomer() {
               if (!create.isPending) create.mutate(form);
             }}
           >
-            <FormError message={create.isError && !fieldErrors.length ? errorMessage(create.error) : null} />
+            <FormError message={create.isError && !shownOnField ? errorMessage(create.error) : null} />
             <TextField label="Full name" autoComplete="off" maxLength={150} required {...field("full_name")} />
             <TextField label="Email" type="email" autoComplete="off" required {...field("email")} />
             <TextField
@@ -358,8 +360,11 @@ export function CustomerDetail() {
           {!c.is_active && <ToneBadge tone="danger">Disabled</ToneBadge>}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1.5 hover:text-primary">
-            <Mail className="size-4" aria-hidden /> {c.email}
+          <a
+            href={`mailto:${c.email}`}
+            className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-primary"
+          >
+            <Mail className="size-4 shrink-0" aria-hidden /> {c.email}
           </a>
           {c.phone && (
             <span className="inline-flex items-center gap-1.5 font-mono">

@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, Loader2, ShieldAlert, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { StatusBadge, ToneBadge } from "@/components/shared/status-badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormError, SelectField } from "@/components/shared/fields";
@@ -109,6 +109,24 @@ function UploadForm({ category }: { category: DocumentCategory }) {
   );
 }
 
+function DownloadButton({ doc, label }: { doc: CompanyDocument; label: string }) {
+  const download = useAppMutation({
+    mutationFn: () => companyApi.downloadDocument(doc.id, doc.original_name || `document-${doc.id}`),
+  });
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      loading={download.isPending}
+      onClick={() => download.mutate()}
+      aria-label={`Download ${label}`}
+      title="Download"
+    >
+      {!download.isPending && <Download className="size-4" />}
+    </Button>
+  );
+}
+
 export function DocumentsPanel() {
   const documents = useDocuments(true);
   const types = useDocumentTypes(true);
@@ -127,7 +145,7 @@ export function DocumentsPanel() {
   const label = (value: string) => types.data?.find((t) => t.value === value)?.label ?? titleCase(value);
 
   return (
-    <div className={canUpload ? "grid items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
+    <div className={canUpload ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.5fr]" : "grid gap-5"}>
       {canUpload && (
         <div className="space-y-5">
           {GROUPS.map((g) => (
@@ -201,20 +219,7 @@ export function DocumentsPanel() {
                           </ToneBadge>
                         )}
                         <div className="flex gap-1">
-                          {scanned && (
-                            <a
-                              href={`/bff/provider/download-document/${doc.id}`}
-                              download
-                              className={buttonVariants({
-                                variant: "ghost",
-                                size: "icon",
-                              })}
-                              aria-label={`Download ${label(doc.type)}`}
-                              title="Download"
-                            >
-                              <Download className="size-4" />
-                            </a>
-                          )}
+                          {scanned && <DownloadButton doc={doc} label={label(doc.type)} />}
                           {doc.status !== "approved" && (
                             <Button
                               variant="ghost"

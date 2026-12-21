@@ -321,7 +321,7 @@ export function Guide({ steps }: { steps: LandingContent["guide"] }) {
 
 export function RoleCards({ roles }: { roles: NonNullable<LandingContent["roles"]> }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {roles.map((role) => (
         <div key={role.title} className={cn(card, "group p-6 reveal spotlight sm:p-8")}>
           <span className={cn(iconBox, "mb-5")}>

@@ -1,16 +1,20 @@
 # MetroVPS B2B Portal
 
 Frontend for the **Whitelabel B2B API**: a reseller console and a whitelabel customer portal in one
-Next.js 16 app (React 19, Tailwind CSS v4, TanStack Query, Redux Toolkit, react-hook-form + zod).
+Next.js 16 app (React 19, Tailwind CSS v4, TanStack Query, shadcn/ui, Motion, react-hook-form + zod).
 
 ## What it does
 
-| Area                                | Routes                                                                                       | API                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Landing (per domain)                | `/`                                                                                          | `get-site`, `get-branding`, `provider/get-platform-branding`              |
-| Reseller console (platform domain)  | `/provider/{register,login,forgot-password,dashboard,company,wallet,packages,brand,account}` | owner auth, company, documents, review, domain, branding, funds, packages |
-| Customer portal (reseller's domain) | `/customer/{register,login,forgot-password,dashboard,packages,wallet,account}`               | `reseller/auth/*`, wallet, packages                                       |
-| Uploaded files                      | `/media/*`                                                                                   | logos and KYB documents                                                   |
+| Area                                | Routes                                                                                                                | API                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Landing (per domain)                | `/`                                                                                                                   | `get-site`, `get-branding`, `provider/get-platform-branding`                             |
+| Reseller console (platform domain)  | `/{register,login,forgot-password,dashboard,company,brand,packages,customers,services,sales,wallet,invoices,account}` | owner auth, company, documents, review, domain, branding, funds, packages, orders, sales |
+| Customer portal (reseller's domain) | `/{register,login,forgot-password,dashboard,packages,services,wallet,invoices,account}`                               | `reseller/auth/*`, wallet, packages, servers                                             |
+| Uploaded files                      | `/media/*`                                                                                                            | logos and KYB documents                                                                  |
+
+The host decides which app a path belongs to, never the URL: `src/proxy.ts` asks `get-site` and rewrites
+to `app/provider` or `app/customer`. A host the API does not know gets a "Site not found" page. Old
+`/provider/...` and `/customer/...` links redirect to the new paths.
 
 ## Wallet
 
@@ -23,21 +27,22 @@ cannot create a second deposit. The API returns the latest 100 transactions.
 
 A reseller enables packages from the MetroVPS catalog under their own names and prices; customers see
 only those. The reseller's cost is the list price minus a discount that grows with their approved
-deposits. There is no ordering endpoint yet, so customers are pointed to the reseller's support email.
+deposits. Customers deploy and
+manage servers from these packages, paying from their wallet.
 
 ## Run
 
 ```bash
 cp .env.example .env.local
 npm install
-npm run dev          # http://localhost:3000
+npm run dev          # localhost:3000 redirects to PLATFORM_HOST
 npm run build && npm run start
 npm run typecheck && npm run lint
 ```
 
 Scripts use `--webpack` because some Windows machines block the native SWC/Turbopack binary.
 
-On `localhost` the reseller console acts as the platform domain. To try a customer portal locally,
+The reseller console is served on `PLATFORM_HOST`. To try a customer portal locally,
 open it by its own name, e.g. `http://dash.example.localhost:3000`: that is the `name` of the CNAME
 record in **DNS records** (`get-brand` → `domain.records`), and it is what gets sent as
 `X-Forwarded-Host`. The record's `value` is only the DNS target. `TENANT_HOST_OVERRIDE`, when set,
@@ -130,7 +135,7 @@ Commit new work to `dev`. When it is ready, open a pull request from `dev` into 
 is tested there, one from `staging` into `main`. Keep all three branches: don't press **Delete branch**
 after merging. Before starting new work, run `git pull origin staging` on `dev`.
 
-**CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types and build.
+**CI** (`.github/workflows/ci.yml`) runs on every push to `dev` and every pull request: format, lint, types and build.
 **CD** (`.github/workflows/cd.yml`) deploys to the server when `staging` changes; the Docker image is
 built there (see [Deploying](#deploying)).
 
@@ -139,10 +144,10 @@ built there (see [Deploying](#deploying)).
 ```
 src/
   app/            routes: (auth) and (portal) groups; bff/ = server-side API proxy
-  proxy.ts        nonce CSP + optimistic route guard
-  features/       screens by domain: auth, account, provider, landing
-  components/     ui primitives, layouts, providers
-  hooks/          queries, mutation helper
+  proxy.ts        host-based routing, nonce CSP, optimistic route guard
+  features/       screens and query hooks by domain: auth, account, provider, wallet, packages, servers
+  components/     ui (shadcn), shared building blocks, layouts, providers
+  hooks/          mutation and UI helpers
   lib/api         browser client, endpoints, errors, query keys
   lib/server      env, route allow-list, cookies, rate limit, upstream, site branding
   config/nav.ts   sidebar entries

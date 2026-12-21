@@ -126,7 +126,7 @@ export function InvoiceSheet({ role, id, onClose }: { role: Role; id: number | n
                 </p>
               )}
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Party title="From" party={invoice.issuer} />
                 <Party
                   title={invoice.kind === "deposit_receipt" ? "Received from" : "Billed to"}

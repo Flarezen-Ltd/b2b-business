@@ -123,12 +123,18 @@ export const schemas = {
     identifier: z.string().trim().min(3, "Enter your phone number or email"),
     password: z.string().min(1, "Enter your password"),
   }),
-  register: z.object({
-    full_name: fullName,
-    email,
-    phone,
-    password: newPassword,
-  }),
+  register: z
+    .object({
+      full_name: fullName,
+      email,
+      phone,
+      password: newPassword,
+      confirm_password: z.string().min(1, "Confirm your password"),
+    })
+    .refine((v) => v.password === v.confirm_password, {
+      path: ["confirm_password"],
+      message: "Passwords don't match",
+    }),
   verify: z.object({ phone, code }),
   emailCode: z.object({ code }),
   profile: z.object({ full_name: fullName, phone, billing_address: billingAddress }),
@@ -154,6 +160,10 @@ export const schemas = {
       current_password: z.string().min(1, "Enter your current password"),
       new_password: newPassword,
       confirm_password: z.string().min(1, "Repeat the new password"),
+    })
+    .refine((v) => v.new_password !== v.current_password, {
+      path: ["new_password"],
+      message: "Choose a password different from the current one",
     })
     .refine(passwordsMatch.check, passwordsMatch.issue),
   company: z.object({
@@ -186,7 +196,7 @@ export interface FileRule {
 
 export const FILE_RULES = {
   document: { extensions: ["pdf", "jpg", "jpeg", "png"], maxMB: 10 },
-  logo: { extensions: ["svg", "png"], maxMB: 1 },
+  logo: { extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"], maxMB: 5 },
   favicon: { extensions: ["ico", "png", "svg"], maxMB: 1 },
   avatar: { extensions: ["jpg", "jpeg", "png", "webp"], maxMB: 2 },
 } as const satisfies Record<string, FileRule>;

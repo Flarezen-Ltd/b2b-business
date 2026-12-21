@@ -127,7 +127,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           onAddFunds={() => setAdding(true)}
         />
 
-        <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             onClick={() => setTab("transactions")}
             icon={ArrowDownLeft}
@@ -170,7 +170,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
         {history.length > 1 && <BalanceChart transactions={history} currency={currency} />}
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as WalletTab)} className="gap-4">
-          <TabsList aria-label="Wallet records">
+          <TabsList aria-label="Wallet records" className="max-w-full justify-start overflow-x-auto">
             <TabsTrigger value="transactions">Transactions</TabsTrigger>
             <TabsTrigger value="deposits">
               My deposits

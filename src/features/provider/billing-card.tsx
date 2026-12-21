@@ -59,7 +59,7 @@ export function BillingCard({ company }: { company: Company }) {
             setFormError(null);
             save.mutate(values);
           })}
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           <div className="empty:hidden sm:col-span-2">
             <FormError message={formError} />
