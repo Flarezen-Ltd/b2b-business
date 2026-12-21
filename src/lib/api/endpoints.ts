@@ -79,6 +79,10 @@ export const companyApi = {
   },
   deleteDocument: (id: number) => request(`provider/delete-document/${id}`, { method: "DELETE" }),
   submit: () => post("provider/submit-for-review"),
+  downloadDocument: async (id: number, name: string) => {
+    const { blob, filename } = await requestFile(`provider/download-document/${id}`);
+    saveBlob(blob, filename ?? name);
+  },
   updateBilling: (details: Partial<BillingDetails>) => post<BillingDetails>("provider/update-billing-details", details),
 };
 

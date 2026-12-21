@@ -5,12 +5,12 @@ Next.js 16 app (React 19, Tailwind CSS v4, TanStack Query, shadcn/ui, Motion, re
 
 ## What it does
 
-| Area                                | Routes                                                                                            | API                                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Landing (per domain)                | `/`                                                                                               | `get-site`, `get-branding`, `provider/get-platform-branding`                             |
-| Reseller console (platform domain)  | `/{register,login,forgot-password,dashboard,company,brand,packages,servers,sales,wallet,account}` | owner auth, company, documents, review, domain, branding, funds, packages, orders, sales |
-| Customer portal (reseller's domain) | `/{register,login,forgot-password,dashboard,packages,servers,wallet,account}`                     | `reseller/auth/*`, wallet, packages, servers                                             |
-| Uploaded files                      | `/media/*`                                                                                        | logos and KYB documents                                                                  |
+| Area                                | Routes                                                                                                                | API                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Landing (per domain)                | `/`                                                                                                                   | `get-site`, `get-branding`, `provider/get-platform-branding`                             |
+| Reseller console (platform domain)  | `/{register,login,forgot-password,dashboard,company,brand,packages,customers,services,sales,wallet,invoices,account}` | owner auth, company, documents, review, domain, branding, funds, packages, orders, sales |
+| Customer portal (reseller's domain) | `/{register,login,forgot-password,dashboard,packages,services,wallet,invoices,account}`                               | `reseller/auth/*`, wallet, packages, servers                                             |
+| Uploaded files                      | `/media/*`                                                                                                            | logos and KYB documents                                                                  |
 
 The host decides which app a path belongs to, never the URL: `src/proxy.ts` asks `get-site` and rewrites
 to `app/provider` or `app/customer`. A host the API does not know gets a "Site not found" page. Old
