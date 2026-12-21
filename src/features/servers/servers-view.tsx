@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { CardSkeleton, StatGridSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
 import { CalendarClock, ChevronRight, Plus, Server as ServerIcon, ServerCog, Zap } from "lucide-react";
@@ -201,8 +202,8 @@ export function ServersView() {
       ) : (
         <div className="space-y-5">
           <Summary servers={items} />
-          <Card className="gap-0 overflow-hidden py-0">
-            <div className="border-b p-4">
+          <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
+            <StickyToolbar className="rounded-t-xl p-4">
               <Tabs value={show} onValueChange={(v) => setShow(v as Show)}>
                 <TabsList className="max-w-full justify-start overflow-x-auto">
                   {tabs.map((t) => (
@@ -215,7 +216,7 @@ export function ServersView() {
                   ))}
                 </TabsList>
               </Tabs>
-            </div>
+            </StickyToolbar>
             {visible.length ? (
               <Table>
                 <TableHeader>

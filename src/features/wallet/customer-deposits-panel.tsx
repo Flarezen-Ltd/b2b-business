@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Inbox, X } from "lucide-react";
 import { useState } from "react";
@@ -52,8 +53,8 @@ export function CustomerDepositsPanel({ items }: { items: CustomerDeposit[] }) {
   const money = target ? formatMoney(toMinor(target.deposit.amount), target.deposit.currency) : "";
 
   return (
-    <Card>
-      <div className="border-b border-border p-4">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
+      <StickyToolbar className="rounded-t-xl p-4">
         <Chips
           label="Filter by status"
           value={status}
@@ -63,8 +64,7 @@ export function CustomerDepositsPanel({ items }: { items: CustomerDeposit[] }) {
           }}
           options={statusOptions(items)}
         />
-      </div>
-
+      </StickyToolbar>
       {!matches.length ? (
         <EmptyState
           icon={status === "pending" ? Check : Inbox}

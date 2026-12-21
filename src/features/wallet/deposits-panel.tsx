@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { Ban, CheckCircle2, Clock3, PiggyBank, XCircle, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,8 +31,8 @@ export function DepositsPanel({ items, role, onAddFunds }: { items: Deposit[]; r
   const matches = items.filter((d) => status === "all" || d.status === status);
 
   return (
-    <Card>
-      <div className="border-b border-border p-4">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
+      <StickyToolbar className="rounded-t-xl p-4">
         <Chips
           label="Filter by status"
           value={status}
@@ -41,7 +42,7 @@ export function DepositsPanel({ items, role, onAddFunds }: { items: Deposit[]; r
           }}
           options={statusOptions(items)}
         />
-      </div>
+      </StickyToolbar>
       {!matches.length ? (
         <EmptyState
           icon={PiggyBank}
