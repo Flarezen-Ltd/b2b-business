@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Per-request nonce CSP requires dynamic rendering.
   await connection();
   const [site, cookieStore] = await Promise.all([getSite(), cookies()]);
-  const dark = cookieStore.get("theme")?.value === "dark";
+  const dark = cookieStore.get("theme")?.value !== "light";
 
   return (
     <html
