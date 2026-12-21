@@ -135,7 +135,7 @@ Commit new work to `dev`. When it is ready, open a pull request from `dev` into 
 is tested there, one from `staging` into `main`. Keep all three branches: don't press **Delete branch**
 after merging. Before starting new work, run `git pull origin staging` on `dev`.
 
-**CI** (`.github/workflows/ci.yml`) runs on every pull request: format, lint, types and build.
+**CI** (`.github/workflows/ci.yml`) runs on every push to `dev` and every pull request: format, lint, types and build.
 **CD** (`.github/workflows/cd.yml`) deploys to the server when `staging` changes; the Docker image is
 built there (see [Deploying](#deploying)).
 
