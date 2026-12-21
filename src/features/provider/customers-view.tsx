@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -106,8 +107,8 @@ function List() {
         <StatCard icon={Wallet} label="Wallet balances" value={formatPrice(held)} hint="Held for your customers" />
       </Stagger>
 
-      <Card className="overflow-hidden">
-        <div className="border-b border-border p-4">
+      <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+        <StickyToolbar className="rounded-t-xl p-4">
           <div className="relative lg:w-72">
             <Search
               aria-hidden
@@ -122,7 +123,7 @@ function List() {
               className="h-10 pl-9"
             />
           </div>
-        </div>
+        </StickyToolbar>
         {visible.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-left text-sm">

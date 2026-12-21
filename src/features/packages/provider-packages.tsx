@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
@@ -301,39 +302,41 @@ function Catalog() {
         </Alert>
       )}
 
-      <Card className="gap-0 overflow-hidden py-0">
-        <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs value={show} onValueChange={(v) => setPicked(v as Show)}>
-            <TabsList className="max-w-full justify-start overflow-x-auto">
-              {tabs.map((t) => (
-                <TabsTrigger key={t.value} value={t.value}>
-                  {t.label}
-                  <span className="ml-1 rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
-                    {count(t.value)}
-                  </span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          <div className="relative lg:w-64">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              aria-label="Search packages"
-              placeholder="Search packages"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
+      <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+        <StickyToolbar className="rounded-t-xl">
+          <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
+            <Tabs value={show} onValueChange={(v) => setPicked(v as Show)}>
+              <TabsList className="max-w-full justify-start overflow-x-auto">
+                {tabs.map((t) => (
+                  <TabsTrigger key={t.value} value={t.value}>
+                    {t.label}
+                    <span className="ml-1 rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
+                      {count(t.value)}
+                    </span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <div className="relative lg:w-64">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                aria-label="Search packages"
+                placeholder="Search packages"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b bg-muted/30 px-4 py-3">
-          <CycleSwitch value={cycle} onChange={setCycle} />
-          <PackageFilters filter={filter} />
-        </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-muted/30 px-4 py-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:*:shrink-0">
+            <CycleSwitch value={cycle} onChange={setCycle} />
+            <PackageFilters filter={filter} />
+          </div>
+        </StickyToolbar>
 
         {rows.length ? (
           <div className="grid grid-cols-1 gap-4 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">

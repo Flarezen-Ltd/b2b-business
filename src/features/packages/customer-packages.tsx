@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { Mail, PackageOpen, Rocket } from "lucide-react";
 import { useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
@@ -115,13 +116,11 @@ export function CustomerPackages() {
           />
         </Card>
       ) : (
-        <div className="space-y-4">
-          <Card>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
-              <CycleSwitch value={cycle} onChange={setCycle} />
-              <PackageFilters filter={filter} />
-            </div>
-          </Card>
+        <div className="scroll-mt-14 space-y-4">
+          <StickyToolbar className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border p-4 shadow-sm max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:*:shrink-0">
+            <CycleSwitch value={cycle} onChange={setCycle} />
+            <PackageFilters filter={filter} />
+          </StickyToolbar>
           {!matches.length ? (
             <NoMatches onReset={filter.reset} />
           ) : (
