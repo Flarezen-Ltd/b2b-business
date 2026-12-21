@@ -93,12 +93,14 @@ export function Logo({ className }: { className?: string }) {
           {dark && (
             <img src={dark} alt="" className="hidden aspect-square h-full rounded-md object-contain dark:block" />
           )}
-          <span className="truncate text-base font-semibold tracking-tight">{name}</span>
+          <span className="truncate font-display text-base font-semibold tracking-tight">{name}</span>
         </span>
       );
     }
     return (
-      <span className={cn("inline-flex h-8 items-center text-lg font-semibold tracking-tight", className)}>{name}</span>
+      <span className={cn("inline-flex h-8 items-center font-display text-xl font-semibold tracking-tight", className)}>
+        {name}
+      </span>
     );
   }
 
@@ -149,7 +151,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid size-9 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground",
+        "grid size-9 bg-brand-gradient place-items-center rounded-xl text-sm font-bold text-brand-fg",
         className,
       )}
     >
