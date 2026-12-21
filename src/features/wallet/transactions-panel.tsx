@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { ArrowDownLeft, ArrowUpRight, ReceiptText, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,8 @@ export function TransactionsPanel({
   }
 
   return (
-    <Card>
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+      <StickyToolbar className="flex flex-col gap-3 rounded-t-xl p-4 sm:flex-row sm:items-center sm:justify-between">
         <Chips
           label="Filter by direction"
           value={direction}
@@ -79,8 +80,7 @@ export function TransactionsPanel({
             className="h-10 pl-9"
           />
         </div>
-      </div>
-
+      </StickyToolbar>
       {!matches.length ? (
         <EmptyState
           icon={ReceiptText}

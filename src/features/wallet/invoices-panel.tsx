@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { FileText, Receipt, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chips } from "@/components/shared/chips";
@@ -203,8 +204,8 @@ export function InvoicesPanel({
   }
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+      <StickyToolbar className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl p-4">
         <div className="relative w-full sm:w-72">
           <Search
             aria-hidden
@@ -233,7 +234,7 @@ export function InvoicesPanel({
           />
           {actions}
         </div>
-      </div>
+      </StickyToolbar>
       {matches.length ? (
         <InvoiceRows key={`${kind}-${needle}`} items={matches} role={role} showBillTo={showBillTo} grouped />
       ) : (

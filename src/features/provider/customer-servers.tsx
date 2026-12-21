@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
 import { AlertTriangle, CalendarClock, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
@@ -179,8 +180,8 @@ function Body() {
         />
       </Stagger>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
+      <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+        <StickyToolbar className="flex flex-col gap-3 rounded-t-xl p-4 lg:flex-row lg:items-center lg:justify-between">
           <Chips
             label="Filter by state"
             value={show}
@@ -207,7 +208,7 @@ function Body() {
               className="h-10 pl-9"
             />
           </div>
-        </div>
+        </StickyToolbar>
         {visible.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-left text-sm">
