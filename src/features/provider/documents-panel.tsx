@@ -2,9 +2,9 @@
 
 import { ListSkeleton } from "@/components/shared/loading";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, FileText, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Loader2, ShieldAlert, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { StatusBadge, ToneBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -16,7 +16,8 @@ import { useAppMutation } from "@/hooks/use-app-mutation";
 import { companyApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
-import { formatDate, resolveAsset, titleCase } from "@/lib/utils/format";
+import { cn } from "@/lib/utils/cn";
+import { formatDate, titleCase } from "@/lib/utils/format";
 import { FILE_RULES } from "@/lib/validation";
 import type { CompanyDocument, DocumentCategory } from "@/types/api";
 
@@ -171,7 +172,8 @@ export function DocumentsPanel() {
                 {docs.length === 0 && <p className="px-5 py-4 text-sm text-muted-foreground">Nothing uploaded yet.</p>}
                 <ul className="divide-y divide-border">
                   {docs.map((doc) => {
-                    const href = resolveAsset(doc.file);
+                    const scanned = doc.scan_status === "clean";
+                    const failed = doc.scan_status === "quarantined" || doc.scan_status === "rejected";
                     return (
                       <li
                         key={doc.id}
@@ -182,23 +184,35 @@ export function DocumentsPanel() {
                         </span>
                         <div className="min-w-36 flex-1">
                           <p className="text-sm font-semibold">{label(doc.type)}</p>
-                          <p className="text-xs text-muted-foreground">Uploaded {formatDate(doc.created_at)}</p>
+                          <p className="break-all text-xs text-muted-foreground">
+                            {doc.original_name ? `${doc.original_name} · ` : ""}Uploaded {formatDate(doc.created_at)}
+                          </p>
                         </div>
-                        <StatusBadge status={doc.status} />
+                        {scanned ? (
+                          <StatusBadge status={doc.status} />
+                        ) : (
+                          <ToneBadge tone={failed ? "danger" : "warning"}>
+                            {failed ? (
+                              <ShieldAlert className="size-3" aria-hidden />
+                            ) : (
+                              <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
+                            )}
+                            {failed ? "Failed check" : doc.scan_status === "scan_failed" ? "Check delayed" : "Checking"}
+                          </ToneBadge>
+                        )}
                         <div className="flex gap-1">
-                          {href && (
+                          {scanned && (
                             <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              href={`/bff/provider/download-document/${doc.id}`}
+                              download
                               className={buttonVariants({
                                 variant: "ghost",
                                 size: "icon",
                               })}
-                              aria-label={`View ${label(doc.type)}`}
-                              title="View"
+                              aria-label={`Download ${label(doc.type)}`}
+                              title="Download"
                             >
-                              <ExternalLink className="size-4" />
+                              <Download className="size-4" />
                             </a>
                           )}
                           {doc.status !== "approved" && (
@@ -213,6 +227,18 @@ export function DocumentsPanel() {
                             </Button>
                           )}
                         </div>
+                        {!scanned && (
+                          <p
+                            className={cn(
+                              "w-full rounded-xl border px-3 py-2 text-xs",
+                              failed
+                                ? "border-destructive/25 bg-destructive/10 text-destructive"
+                                : "border-border bg-muted/50 text-muted-foreground",
+                            )}
+                          >
+                            {doc.scan_note}
+                          </p>
+                        )}
                         {doc.status === "rejected" && doc.note && (
                           <p className="w-full break-words rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                             Reason: {doc.note}

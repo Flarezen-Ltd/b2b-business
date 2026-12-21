@@ -3,16 +3,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { brandApi, companyApi, salesApi } from "@/lib/api/endpoints";
+import { brandApi, companyApi, customerApi, salesApi } from "@/lib/api/endpoints";
+import { ApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 
 /** How often a pending decision is checked for. Only runs while the tab is visible. */
-const REVIEW_POLL_MS = 5_000;
+const REVIEW_POLL_MS = 10_000;
 /** Everything the review outcome unlocks or changes on screen. */
 const AFTER_REVIEW: readonly (readonly unknown[])[] = [qk.documents, qk.brand, qk.catalog, ["wallet", "provider"]];
 /** A server that is still being set up changes under the customer's eyes, so it is polled. */
 const SETTING_UP = new Set(["pending", "provisioning"]);
-const SERVER_POLL = { pending: 4_000, idle: 60_000 } as const;
+const SERVER_POLL = { pending: 10_000, idle: 60_000 } as const;
 
 export const useCompany = (enabled = true) => {
   const qc = useQueryClient();
@@ -51,7 +52,12 @@ export const useDocuments = (enabled: boolean) =>
     enabled,
     staleTime: 0,
     refetchOnWindowFocus: true,
-    refetchInterval: (q) => (q.state.data?.some((d) => d.status === "pending") ? REVIEW_POLL_MS : false),
+    refetchInterval: (q) =>
+      q.state.data?.some(
+        (d) => d.status === "pending" || d.scan_status === "pending_scan" || d.scan_status === "scanning",
+      )
+        ? REVIEW_POLL_MS
+        : false,
   });
 
 export const useDocumentTypes = (enabled: boolean) =>
@@ -83,4 +89,17 @@ export const useSalesReport = (range: { start?: string; end?: string }, enabled 
     staleTime: 0,
     refetchOnWindowFocus: true,
     placeholderData: (previous) => previous,
+  });
+
+export const useCustomers = () =>
+  useQuery({ queryKey: qk.customers, queryFn: customerApi.list, staleTime: 10_000, refetchOnWindowFocus: true });
+
+export const useCustomer = (id: number) =>
+  useQuery({
+    queryKey: qk.customer(id),
+    queryFn: () => customerApi.get(id),
+    enabled: id > 0,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });

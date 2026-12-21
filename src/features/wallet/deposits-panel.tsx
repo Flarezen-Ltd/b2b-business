@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/shared/states";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
+import type { Role } from "@/lib/auth/roles";
 import type { Deposit, DepositStatus } from "@/types/api";
+import { InvoiceLink } from "./invoice-sheet";
 import { DEPOSIT_LABEL, DepositBadge, statusOptions, type StatusFilter } from "./parts";
 
 const PAGE = 15;
@@ -22,7 +24,7 @@ const DEPOSIT_ICON: Record<DepositStatus, { icon: LucideIcon; tone: string }> = 
   cancelled: { icon: Ban, tone: "bg-muted text-muted-foreground" },
 };
 
-export function DepositsPanel({ items, onAddFunds }: { items: Deposit[]; onAddFunds: () => void }) {
+export function DepositsPanel({ items, role, onAddFunds }: { items: Deposit[]; role: Role; onAddFunds?: () => void }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [limit, setLimit] = useState(PAGE);
   const matches = items.filter((d) => status === "all" || d.status === status);
@@ -48,8 +50,14 @@ export function DepositsPanel({ items, onAddFunds }: { items: Deposit[]; onAddFu
               ? `No ${status === "all" ? "" : DEPOSIT_LABEL[status].toLowerCase()} deposits`
               : "No deposits yet"
           }
-          description={items.length ? "Try another filter." : "Add funds and your deposit will appear here."}
-          action={items.length ? undefined : <Button onClick={onAddFunds}>Add funds</Button>}
+          description={
+            items.length
+              ? "Try another filter."
+              : onAddFunds
+                ? "Add funds and your deposit will appear here."
+                : "Deposits show up here once they are made."
+          }
+          action={items.length || !onAddFunds ? undefined : <Button onClick={onAddFunds}>Add funds</Button>}
         />
       ) : (
         <ul className="divide-y divide-border">
@@ -79,6 +87,11 @@ export function DepositsPanel({ items, onAddFunds }: { items: Deposit[]; onAddFu
                     Submitted {formatDate(d.created_at)}
                     {d.completed_at && ` · Completed ${formatDate(d.completed_at)}`}
                   </p>
+                  {d.invoice_id && (
+                    <p className="mt-1">
+                      <InvoiceLink role={role} id={d.invoice_id} />
+                    </p>
+                  )}
                 </div>
               </li>
             );

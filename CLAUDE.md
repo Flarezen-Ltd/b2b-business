@@ -13,7 +13,7 @@ Next.js 16 (App Router, webpack), React 19, TypeScript, Tailwind v4, shadcn/ui (
 ```bash
 npm run dev          # next dev --webpack on :3000 (open http://dash.metrovps.localhost:3000)
 npm run build        # production build; the real check that everything compiles
-npm run typecheck    # tsc --noEmit (run `npx next typegen` first if route types are missing)
+npm run typecheck    # tsc --noEmit (run `npx next typegen` first if route types are missing; after moving a route, stale `.next/types` errors clear on the next build)
 npm run lint         # eslint
 npx prettier --check src
 npx knip             # unused files, exports and dependencies
@@ -30,10 +30,21 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 
 ## Talking to the API
 
-- The browser never calls the API. It calls the BFF at `/bff/...` (`app/bff/[...path]/route.ts`), which only forwards paths allowed in `lib/server/routes.ts`, checks CSRF (`X-Requested-With`), rate-limits, and keeps JWTs in httpOnly cookies per role. Adding an endpoint means adding a rule there and a function in `lib/api/endpoints.ts`.
+- The browser never calls the API. It calls the BFF at `/bff/...` (`app/bff/[...path]/route.ts`), which only forwards paths allowed in `lib/server/routes.ts` (query parameters only when the rule lists them in `query`), checks CSRF (`X-Requested-With`), rate-limits, and keeps JWTs in httpOnly cookies per role. Adding an endpoint means adding a rule there and a function in `lib/api/endpoints.ts`.
 - The API learns which site is asking from `X-Forwarded-Host` (`lib/server/upstream.ts`). Media goes through `app/media/[...path]`.
 - Client code uses `lib/api/client.ts` (unwraps the `{success, message, data}` envelope into `ApiError`). Query keys live in `lib/api/keys.ts`; hooks live in each feature's `queries.ts`. Mutations go through `hooks/use-app-mutation.ts` (sonner toasts for success and errors; `silent` when the form shows errors inline).
 - Server-side site context: `lib/server/site.ts` `getSite()` (area, name, logos, favicon, brand colour), exposed to client components by `BrandProvider` / `useBrand()`.
+
+## Screens worth knowing
+
+- **Services** (`/services`, `/services/[id]`) is the page name in both apps for what the API calls VMs/servers; code keeps the `server` name (`features/servers/`, `serverApi`). The reseller console used to call it Orders and both apps used `/servers`; `next.config.ts` 308s old `/servers/...` links. Sales & profit still talks about orders and renewals, which are charges, not services.
+- `ServerDetail` serves both apps: `useServerRole()` picks `/api/provider/...` or `/api/reseller/...`. Owners get the customer card, cost and margin, plus suspend and terminate in `DangerZone` (always last on the page). Power buttons follow the live state (no "boot" while running).
+- **Polling** is never faster than 10 s: server status, setup progress, KYB review and document scans. Wallet data refetches every 30 s.
+- **Invoices** (`/invoices`, `features/wallet/invoice*.tsx`): customers see theirs grouped by month; owners get a period picker (`components/shared/period-picker.tsx`, shared with Sales), totals, CSV export and "To your customers" / "From {platform}" tabs. Any row opens `InvoiceSheet` (lines, server specs, billing details, void reason). Downloads go through `downloadInvoice()` → `requestFile()` (fetch + Blob), never a bare `<a download>`, so an error shows a toast instead of saving a JSON file. `InvoiceLink` opens a receipt from wallet transaction and deposit rows (`invoice_id`); `InvoicesCard` (`id="invoices"`) embeds a short list on a service (`?vm=`) and a customer (`?customer=`), and Sales rows link to `/services/<id>#invoices`.
+- **Billing details** print on invoices: owners edit address, phone and BIN on Company & KYB (`BillingCard`), customers their billing address in Account. Files are saved with `lib/utils/files.ts` (`saveBlob`, `saveCsv` with formula-safe cells).
+- **Customers** (`/customers`): owners create a customer and get a one-time CSV with the generated password (saved via Blob, never stored). While `me.must_change_password` is set, `AppShell` shows only the change-password form.
+- **KYB documents**: each document has a `scan_status`; only `clean` ones get a download button (`/bff/provider/download-document/<id>`), and the list polls while a scan is pending.
+- The customer dashboard hides the profile-completeness bar and line once the profile is 100% complete.
 
 ## White-label rules
 

@@ -185,12 +185,12 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           </TabsList>
           <TabsContent value="transactions">
             <ListState query={transactions}>
-              <TransactionsPanel items={history} currency={currency} />
+              <TransactionsPanel items={history} currency={currency} role={role} />
             </ListState>
           </TabsContent>
           <TabsContent value="deposits">
             <ListState query={deposits}>
-              <DepositsPanel items={mine} onAddFunds={() => setAdding(true)} />
+              <DepositsPanel items={mine} role={role} onAddFunds={() => setAdding(true)} />
             </ListState>
           </TabsContent>
           {provider && (

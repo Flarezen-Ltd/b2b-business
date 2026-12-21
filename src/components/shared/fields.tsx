@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils/cn";
 
 interface Base {
@@ -67,6 +68,23 @@ export function TextField({
   return (
     <Wrapper id={id} label={label} error={error} hint={hint} required={required} className={containerClassName}>
       <Input id={id} required={required} {...aria(id, error, hint)} {...props} />
+    </Wrapper>
+  );
+}
+
+export function TextareaField({
+  label,
+  error,
+  hint,
+  required,
+  containerClassName,
+  ...props
+}: ComponentProps<"textarea"> & Base) {
+  const uid = useId();
+  const id = props.id ?? uid;
+  return (
+    <Wrapper id={id} label={label} error={error} hint={hint} required={required} className={containerClassName}>
+      <Textarea id={id} required={required} {...aria(id, error, hint)} {...props} />
     </Wrapper>
   );
 }
