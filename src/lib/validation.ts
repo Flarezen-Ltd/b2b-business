@@ -123,12 +123,18 @@ export const schemas = {
     identifier: z.string().trim().min(3, "Enter your phone number or email"),
     password: z.string().min(1, "Enter your password"),
   }),
-  register: z.object({
-    full_name: fullName,
-    email,
-    phone,
-    password: newPassword,
-  }),
+  register: z
+    .object({
+      full_name: fullName,
+      email,
+      phone,
+      password: newPassword,
+      confirm_password: z.string().min(1, "Confirm your password"),
+    })
+    .refine((v) => v.password === v.confirm_password, {
+      path: ["confirm_password"],
+      message: "Passwords don't match",
+    }),
   verify: z.object({ phone, code }),
   emailCode: z.object({ code }),
   profile: z.object({ full_name: fullName, phone, billing_address: billingAddress }),

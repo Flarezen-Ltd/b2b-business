@@ -3,14 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormError, PasswordField, TextField } from "@/components/shared/fields";
+import { PasswordChecklist } from "@/features/account/password-checklist";
 import { authApi } from "@/lib/api/endpoints";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import { ROLE_LOGIN, type Role } from "@/lib/auth/roles";
-import { PASSWORD_HINT, schemas } from "@/lib/validation";
+import { schemas } from "@/lib/validation";
 import { AuthHeading } from "./auth-heading";
 import { useEnterPortal } from "./use-enter-portal";
 import { VerifyStep } from "./verify-step";
@@ -25,18 +26,21 @@ export function RegisterForm({ role }: { role: Role }) {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schemas.register),
-    defaultValues: { full_name: "", email: "", phone: "", password: "" },
+    defaultValues: { full_name: "", email: "", phone: "", password: "", confirm_password: "" },
   });
+  const [password, repeat] = useWatch({ control, name: ["password", "confirm_password"] });
 
-  const submit = handleSubmit(async (values) => {
+  // The repeat only guards against typos here; the API never sees it.
+  const submit = handleSubmit(async ({ full_name, email, phone, password }) => {
     setFormError(null);
     try {
-      await authApi.register(role, values);
+      await authApi.register(role, { full_name, email, phone, password });
       toast.success("We've sent a verification code by SMS.");
-      setSentTo(values.phone);
+      setSentTo(phone);
     } catch (e) {
       setFormError(applyApiErrors(e, setError, FIELDS));
     }
@@ -88,11 +92,18 @@ export function RegisterForm({ role }: { role: Role }) {
         <PasswordField
           label="Password"
           autoComplete="new-password"
-          hint={PASSWORD_HINT}
           required
           error={errors.password?.message}
-          {...register("password")}
+          {...register("password", { deps: ["confirm_password"] })}
         />
+        <PasswordField
+          label="Confirm password"
+          autoComplete="new-password"
+          required
+          error={errors.confirm_password?.message}
+          {...register("confirm_password")}
+        />
+        <PasswordChecklist password={password} repeat={repeat} />
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
           Create account
         </Button>
