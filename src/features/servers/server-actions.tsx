@@ -20,7 +20,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card";
@@ -29,6 +29,7 @@ import { ModalDialog } from "@/components/shared/modal-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { TextField } from "@/components/shared/fields";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { ErrorState } from "@/components/shared/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useOsImages, useServerCredentials, useServerRole, useVmStatus } from "./queries";
@@ -632,6 +633,33 @@ function EndServer({ server, mode }: { server: VirtualMachine; mode: Ending }) {
         </div>
       </ModalDialog>
     </>
+  );
+}
+
+/** Renewal on or off; off, the service is suspended at its due date without a charge. */
+export function AutoRenewToggle({ server }: { server: VirtualMachine }) {
+  const qc = useQueryClient();
+  const role = useServerRole();
+  const id = useId();
+  const toggle = useAppMutation({
+    mutationFn: (next: boolean) => serverApi.setAutoRenew(role, server.id, next),
+    onSuccess: (next) => {
+      qc.setQueryData(qk.server(server.id), next);
+      toast.success(next.auto_renew ? "Auto-renewal is on." : "Auto-renewal is off.");
+    },
+    onSettled: () => refreshLists(qc, role),
+  });
+  const on = toggle.isPending ? toggle.variables : server.auto_renew;
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <label htmlFor={id} className="min-w-0 text-muted-foreground">
+        Auto-renew
+        <span className="block text-xs">
+          {on ? "Renews at its due date." : "Suspended at its due date, no charge."}
+        </span>
+      </label>
+      <Switch id={id} checked={on} disabled={toggle.isPending} onCheckedChange={(next) => toggle.mutate(next)} />
+    </div>
   );
 }
 

@@ -15,10 +15,11 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ButtonLink } from "@/components/shared/button-link";
 import { FormError, TextareaField, TextField } from "@/components/shared/fields";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Button } from "@/components/ui/button";
 import { useAppMutation } from "@/hooks/use-app-mutation";
@@ -37,7 +38,7 @@ import { TransactionsPanel } from "@/features/wallet/transactions-panel";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
-import type { CompanyCustomer } from "@/types/api";
+import type { CompanyCustomer, CustomerStatus } from "@/types/api";
 import { ActiveGate } from "./active-gate";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices } from "@/features/wallet/queries";
@@ -171,6 +172,11 @@ function Row({ customer: c }: { customer: CompanyCustomer }) {
           {c.full_name || c.email}
         </Link>
         <p className="break-all text-xs text-muted-foreground">{c.email}</p>
+        {c.status !== "active" && (
+          <div className="mt-1.5">
+            <CustomerStatusBadge status={c.status} />
+          </div>
+        )}
         {c.invite_pending && (
           <div className="relative z-10 mt-1.5 flex flex-wrap items-center gap-2">
             <ToneBadge tone="warning">Invite pending</ToneBadge>
@@ -293,6 +299,113 @@ function AddCustomer() {
   );
 }
 
+function CustomerStatusBadge({ status }: { status: CustomerStatus }) {
+  return (
+    <ToneBadge tone={status === "closed" ? "neutral" : "danger"}>
+      {status === "closed" ? "Closed" : "Suspended"}
+    </ToneBadge>
+  );
+}
+
+type Change = "suspend" | "close" | "reactivate" | "delete-invite";
+
+const CHANGE: Record<Change, { label: string; title: string; description: string; done: string; danger: boolean }> = {
+  suspend: {
+    label: "Suspend",
+    title: "Suspend this customer?",
+    description: "They can no longer sign in and their services are turned off. You can reactivate them later.",
+    done: "Customer suspended.",
+    danger: true,
+  },
+  close: {
+    label: "Close account",
+    title: "Close this account?",
+    description:
+      "They can no longer sign in and their services are cancelled for good. It is refused while they have a balance or a pending deposit. Records are kept.",
+    done: "Account closed.",
+    danger: true,
+  },
+  reactivate: {
+    label: "Reactivate",
+    title: "Reactivate this customer?",
+    description: "They can sign in again. Services that were cancelled do not come back.",
+    done: "Customer reactivated.",
+    danger: false,
+  },
+  "delete-invite": {
+    label: "Delete invitation",
+    title: "Delete this invitation?",
+    description: "The link stops working and their email and phone can be used again.",
+    done: "Invitation deleted.",
+    danger: true,
+  },
+};
+
+/** Suspend, close, reactivate or drop a pending invitation, each after a confirmation. */
+function CustomerActions({ customer: c }: { customer: CompanyCustomer }) {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [asking, setAsking] = useState<Change | null>(null);
+  const change = useAppMutation({
+    mutationFn: (action: Change) =>
+      action === "suspend"
+        ? customerApi.suspend(c.id)
+        : action === "close"
+          ? customerApi.close(c.id)
+          : action === "reactivate"
+            ? customerApi.reactivate(c.id)
+            : customerApi.deleteInvite(c.id),
+    successMessage: (_, action) => CHANGE[action].done,
+    onSuccess: (_, action) => {
+      setAsking(null);
+      if (action === "delete-invite") {
+        qc.removeQueries({ queryKey: qk.customer(c.id) });
+        router.push("/customers");
+      }
+    },
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: qk.customers }),
+        qc.invalidateQueries({ queryKey: qk.customerServers }),
+      ]),
+    onError: () => setAsking(null),
+  });
+  const actions: Change[] = c.invite_pending
+    ? ["delete-invite"]
+    : c.status === "active"
+      ? ["suspend", "close"]
+      : c.status === "suspended"
+        ? ["reactivate", "close"]
+        : ["reactivate"];
+  const text = asking ? CHANGE[asking] : null;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      {c.invite_pending && <ResendInvite id={c.id} />}
+      {actions.map((action) => (
+        <Button
+          key={action}
+          size="sm"
+          variant={action === "reactivate" ? "outline" : "destructive-soft"}
+          onClick={() => setAsking(action)}
+        >
+          {CHANGE[action].label}
+        </Button>
+      ))}
+      <ConfirmDialog
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        onConfirm={() => asking && change.mutate(asking)}
+        title={text?.title ?? ""}
+        description={text?.description ?? ""}
+        confirmLabel={text?.label}
+        danger={text?.danger}
+        loading={change.isPending}
+      />
+    </div>
+  );
+}
+
 /** Sends a new invitation to a customer who has not chosen a password yet. */
 function ResendInvite({ id, className }: { id: number; className?: string }) {
   const resend = useAppMutation({
@@ -376,7 +489,7 @@ export function CustomerDetail() {
       <section className="mb-5 rounded-xl border bg-card p-6 shadow-xs sm:p-8">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="break-all text-2xl font-semibold tracking-tight sm:text-3xl">{c.full_name || c.email}</h1>
-          {!c.is_active && <ToneBadge tone="danger">Disabled</ToneBadge>}
+          {c.status !== "active" && <CustomerStatusBadge status={c.status} />}
           {c.invite_pending && <ToneBadge tone="warning">Invite pending</ToneBadge>}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -396,8 +509,8 @@ export function CustomerDetail() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Verified at={c.phone_verified_at} label="Phone" />
           <Verified at={c.email_verified_at} label="Email" />
-          {c.invite_pending && <ResendInvite id={c.id} className="ml-auto" />}
         </div>
+        <CustomerActions customer={c} />
       </section>
 
       <Stagger className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">

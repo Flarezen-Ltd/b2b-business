@@ -27,7 +27,7 @@ import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
-import { DangerZone, ServerControls } from "./server-actions";
+import { AutoRenewToggle, DangerZone, ServerControls } from "./server-actions";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices, useInvoices } from "@/features/wallet/queries";
 import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, STATUS } from "./parts";
@@ -316,14 +316,17 @@ export function ServerDetail() {
                   </>
                 )}
                 <Row label="Billing cycle">{CYCLE_LABEL[server.cycle] ?? server.cycle}</Row>
+                {renews && (status === "active" || status === "suspended") && <AutoRenewToggle server={server} />}
               </dl>
               <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
                 <CalendarClock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 {ownerSuspended
                   ? "It no longer renews, so your customer is not charged again."
-                  : owner
-                    ? "It renews from your customer's wallet at this price. If their balance runs short, it is suspended."
-                    : "It renews from your wallet at this price. Keep enough balance so it doesn't get suspended."}
+                  : !server.auto_renew
+                    ? "Auto-renewal is off, so it is suspended at its due date without a charge."
+                    : owner
+                      ? "It renews from your customer's wallet at this price. If their balance runs short, it is suspended."
+                      : "It renews from your wallet at this price. Keep enough balance so it doesn't get suspended."}
               </p>
             </CardContent>
           </Card>

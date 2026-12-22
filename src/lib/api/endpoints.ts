@@ -138,6 +138,9 @@ export const serverApi = {
     post<VirtualMachine>(`${ROLE_BASE[role]}/rebuild-vm/${id}`, body),
   status: (role: Role, id: number) => request<VmStatus>(`${ROLE_BASE[role]}/get-vm-status/${id}`),
   cancel: (role: Role, id: number) => post<VirtualMachine>(`${ROLE_BASE[role]}/cancel-vm/${id}`),
+  /** Turning it on for an expired service charges and renews it within the hour. */
+  setAutoRenew: (role: Role, id: number, auto_renew: boolean) =>
+    post<VirtualMachine | CustomerVm>(`${ROLE_BASE[role]}/set-auto-renew/${id}`, { auto_renew }),
   /** Owner only. There is no way back: the server is never renewed again. */
   suspend: (id: number) => post<CustomerVm>(`provider/suspend-vm/${id}`),
 };
@@ -150,6 +153,13 @@ export const customerApi = {
     post<CompanyCustomer>("provider/create-customer", body),
   /** A new link for a customer who has not chosen a password yet. */
   resendInvite: (id: number) => post<null>(`provider/resend-invite/${id}`),
+  /** Only while the invitation is pending; the email and phone can be used again. */
+  deleteInvite: (id: number) => post<null>(`provider/delete-invite/${id}`),
+  /** Blocks login and turns the customer's services off. */
+  suspend: (id: number) => post<null>(`provider/suspend-customer/${id}`),
+  /** Refused with a balance or a pending deposit; cancelled services do not come back. */
+  close: (id: number) => post<null>(`provider/close-customer/${id}`),
+  reactivate: (id: number) => post<null>(`provider/reactivate-customer/${id}`),
 };
 
 export const salesApi = {
