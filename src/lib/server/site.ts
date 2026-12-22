@@ -15,6 +15,9 @@ async function getData<T>(apiDomain: string, path: string): Promise<T | null> {
   return ((await res.json()) as { data?: T }).data ?? null;
 }
 
+// Locally a branding change shows on the next reload instead of after the minute below.
+const DEV = process.env.NODE_ENV !== "production";
+
 const memo = new Map<string, { value: SiteContext; until: number }>();
 
 async function load(host: string): Promise<SiteContext> {
@@ -55,7 +58,7 @@ async function load(host: string): Promise<SiteContext> {
 export const getSite = cache(async (): Promise<SiteContext> => {
   const host = requestHost(await headers());
   const hit = memo.get(host);
-  if (hit && hit.until > Date.now()) return hit.value;
+  if (!DEV && hit && hit.until > Date.now()) return hit.value;
   const value = await load(host);
   if (memo.size > 500) memo.clear();
   memo.set(host, { value, until: Date.now() + (value.area ? 60_000 : 15_000) });
