@@ -78,5 +78,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!bff|media|_next/static|_next/image|brand/|screens/|icon.png|robots.txt).*)"],
+  matcher: ["/((?!bff|media|hooks/|_next/static|_next/image|brand/|screens/|icon.png|robots.txt).*)"],
 };
