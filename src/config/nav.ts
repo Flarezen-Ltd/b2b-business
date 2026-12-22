@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Building2,
   FileText,
   Globe2,
@@ -52,6 +53,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/packages", group: "Services", label: "Packages", icon: Package },
     { href: "/services", group: "Services", label: "Services", icon: Server },
     { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet },
+    { href: "/transactions", group: "Billing", label: "Transactions", icon: ArrowLeftRight },
     { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText },
     { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],

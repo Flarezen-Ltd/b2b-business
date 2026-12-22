@@ -19,6 +19,44 @@ import { InvoiceLink } from "./invoice-dialog";
 const PAGE = 15;
 type Direction = "all" | "in" | "out";
 
+/** One wallet transaction: what happened, when, the amount and the balance after it. */
+export function TransactionRow({ t, currency, role }: { t: WalletTransaction; currency: string; role: Role }) {
+  const minor = toMinor(t.amount);
+  const out = minor < 0;
+  const Icon = out ? ArrowUpRight : ArrowDownLeft;
+  return (
+    <li className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40">
+      <span
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-300",
+          out ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
+        )}
+      >
+        <Icon className="size-4" aria-label={out ? "Money out" : "Money in"} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-sm font-medium">{t.description}</p>
+        <p className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+          <span>{formatDate(t.created_at)}</span>
+          {t.tran_id && (
+            <span className="flex min-w-0 items-center gap-1">
+              <span className="truncate font-mono">{t.tran_id}</span>
+              <CopyButton value={t.tran_id} label="transaction ID" />
+            </span>
+          )}
+          {t.invoice_id && <InvoiceLink role={role} id={t.invoice_id} />}
+        </p>
+      </div>
+      <div className="shrink-0 text-right tabular-nums">
+        <p className={cn("text-sm font-semibold", out ? "text-destructive" : "text-success")}>
+          {formatMoney(minor, currency, { signed: true })}
+        </p>
+        <p className="text-xs text-muted-foreground">{formatMoney(toMinor(t.balance_after), currency)}</p>
+      </div>
+    </li>
+  );
+}
+
 export function TransactionsPanel({
   items,
   currency,
@@ -99,47 +137,9 @@ export function TransactionsPanel({
                 {day}
               </h3>
               <ul className="divide-y divide-border">
-                {rows.map((t) => {
-                  const minor = toMinor(t.amount);
-                  const out = minor < 0;
-                  const Icon = out ? ArrowUpRight : ArrowDownLeft;
-                  return (
-                    <li
-                      key={t.id}
-                      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
-                    >
-                      <span
-                        className={cn(
-                          "grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-300",
-                          out ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
-                        )}
-                      >
-                        <Icon className="size-4" aria-label={out ? "Money out" : "Money in"} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium">{t.description}</p>
-                        <p className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                          <span>{formatDate(t.created_at)}</span>
-                          {t.tran_id && (
-                            <span className="flex min-w-0 items-center gap-1">
-                              <span className="truncate font-mono">{t.tran_id}</span>
-                              <CopyButton value={t.tran_id} label="transaction ID" />
-                            </span>
-                          )}
-                          {t.invoice_id && <InvoiceLink role={role} id={t.invoice_id} />}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <p className={cn("text-sm font-semibold", out ? "text-destructive" : "text-success")}>
-                          {formatMoney(minor, currency, { signed: true })}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatMoney(toMinor(t.balance_after), currency)}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
+                {rows.map((t) => (
+                  <TransactionRow key={t.id} t={t} currency={currency} role={role} />
+                ))}
               </ul>
             </section>
           ))}
