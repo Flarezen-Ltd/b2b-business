@@ -7,6 +7,8 @@ import { csrfOk, fail } from "@/lib/server/http";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { ROUTES, type RouteRule } from "@/lib/server/routes";
 import { clearSessionCookies, setSessionCookies } from "@/lib/server/session";
+import { forgetSites } from "@/lib/server/site";
+import { forgetSiteRoutes } from "@/lib/server/site-route";
 import { requestHost, apiHost, upstreamFetch } from "@/lib/server/upstream";
 import type { User } from "@/types/api";
 
@@ -14,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 /** The largest upload (two 5 MB logos and a 1 MB favicon at once) plus multipart overhead. */
 const MAX_BODY_BYTES = 12 * 1024 * 1024;
+const BRAND_CHANGES = /^provider\/(update-branding|set-slug|set-domain|verify-domain)$/;
 
 function clientIp(req: NextRequest): string | undefined {
   if (!env.trustProxy) return undefined;
@@ -91,6 +94,12 @@ async function handle(req: NextRequest, ctx: RouteContext<"/bff/[...path]">) {
     return err instanceof Error && err.name === "TimeoutError"
       ? fail(504, "The service took too long to respond.", "upstream_timeout")
       : fail(502, "The service is temporarily unavailable.", "upstream_unavailable");
+  }
+
+  // A saved brand, slug or domain shows on the customer site at once instead of after the cache minute.
+  if (upstream.ok && BRAND_CHANGES.test(path)) {
+    forgetSites();
+    forgetSiteRoutes();
   }
 
   const res = await reply(rule, upstream);

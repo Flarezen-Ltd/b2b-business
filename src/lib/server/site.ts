@@ -15,7 +15,14 @@ async function getData<T>(apiDomain: string, path: string): Promise<T | null> {
   return ((await res.json()) as { data?: T }).data ?? null;
 }
 
-const memo = new Map<string, { value: SiteContext; until: number }>();
+// On globalThis so the BFF route can clear what pages read, whichever bundle each was built into.
+const store = globalThis as typeof globalThis & { __siteMemo?: Map<string, { value: SiteContext; until: number }> };
+const memo = (store.__siteMemo ??= new Map());
+
+/** Forgets every host's branding, so the next page load asks the API again. */
+export function forgetSites() {
+  memo.clear();
+}
 
 async function load(host: string): Promise<SiteContext> {
   const fallback: SiteContext = {
