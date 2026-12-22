@@ -13,6 +13,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -58,6 +59,12 @@ export function AppSidebar({ role }: { role: Role }) {
         {groups.map((group, i) => (
           <SidebarGroup key={group} className="px-3 py-0.5 group-data-[collapsible=icon]:px-2">
             {i > 0 && <SidebarSeparator className="mx-auto mb-1 hidden w-6 group-data-[collapsible=icon]:block" />}
+            <SidebarGroupLabel
+              aria-hidden
+              className="h-7 px-3 text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase"
+            >
+              {group}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu aria-label={group}>
                 {NAV[role]
