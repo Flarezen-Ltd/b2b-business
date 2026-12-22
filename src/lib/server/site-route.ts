@@ -11,7 +11,13 @@ export interface SiteRoute {
 }
 
 const TTL_MS = 60_000;
-const memo = new Map<string, { value: SiteRoute; until: number }>();
+const store = globalThis as typeof globalThis & { __siteRouteMemo?: Map<string, { value: SiteRoute; until: number }> };
+const memo = (store.__siteRouteMemo ??= new Map());
+
+/** Forgets every host's answer, so the next request asks the API again. */
+export function forgetSiteRoutes() {
+  memo.clear();
+}
 
 /** What the API says this host is. Null only when the API can't be asked; answers are kept a minute. */
 export async function siteRoute(incoming: string): Promise<SiteRoute | null> {
