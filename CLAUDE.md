@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Next.js 16 (App Router, webpack), React 19, TypeScript, Tailwind v4, shadcn/ui (new-york, neutral, CSS variables), TanStack Query, react-hook-form + zod, sonner, Motion (`motion/react`), lucide icons. Fonts: Plus Jakarta Sans (Fontsource) and Geist Mono, both bundled so the build never needs Google Fonts. The backend is the Django API in `../backend`. This is the main frontend; `../frontend` is an older, secondary one.
+Next.js 16 (App Router, webpack), React 19, TypeScript, Tailwind v4, shadcn/ui (new-york, neutral, CSS variables), TanStack Query, react-hook-form + zod, sonner, Motion (`motion/react`), lucide icons. Fonts: Inter, Outfit (headings, `font-display`) and JetBrains Mono, bundled in `src/app/fonts` so the build never needs Google Fonts. The look is the classic one (pre-shadcn) (gradient buttons, spotlight cards, page entrance animation, dark by default); the effects are utilities in `globals.css`. The backend is the Django API in `../backend`. This is the main frontend; `../frontend` is an older, secondary one.
 
 ## Commands
 
@@ -57,7 +57,7 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 - `src/app/` thin route files that render a feature view. `(auth)` and `(portal)` route groups under `provider/` and `customer/`; each has a `loading.tsx` skeleton.
 - `src/features/<area>/` the screens and their `queries.ts`.
 - `src/components/ui/` shadcn components, added with `npx shadcn@latest add <name>`. The CLI writes `import { cn } from "cn"` and adds a bogus `cn` package: change the import to `@/lib/utils/cn` and `npm uninstall cn` after every add. `button.tsx` has local additions (`loading`, `destructive-soft`, default `type="button"`).
-- `src/components/shared/` app building blocks on top of shadcn: form fields, `StatCard`, `PageHeader`, skeletons (`loading.tsx`), `FileField`, `ModalDialog`, `ConfirmDialog`, status badges, Motion helpers (`motion.tsx`).
+- `src/components/shared/` app building blocks on top of shadcn: form fields, `StatCard`, `PageHeader`, skeletons (`loading.tsx`), `FileField`, `StickyToolbar` (a list's search and filters, which stays under the 64 px header while the list scrolls; its list wrapper uses `scroll-mt-16`), `ModalDialog`, `ConfirmDialog`, status badges, Motion helpers (`motion.tsx`).
 - `src/components/layout/` sidebar, app shell, auth shell. Navigation and sidebar groups come from `src/config/nav.ts`.
 
 ## UI/UX first
@@ -71,5 +71,5 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 
 - Almost no comments; only a short why for something surprising.
 - Use shadcn components and theme tokens; loading states are skeletons shaped like the content, not spinners.
-- Animations are subtle and go through `components/shared/motion.tsx`; `MotionConfig reducedMotion="user"` is set globally. No page-transition animation.
+- Animations are subtle and go through `components/shared/motion.tsx`; `MotionConfig reducedMotion="user"` is set globally. Pages fade up on entry.
 - Keep `src/proxy.ts`'s nonce CSP intact; inline styles are allowed, inline scripts are not.

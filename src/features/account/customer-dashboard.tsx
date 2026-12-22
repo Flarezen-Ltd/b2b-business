@@ -4,7 +4,8 @@ import { Stagger } from "@/components/shared/motion";
 import { LifeBuoy, Mail, Package, Server, ShieldCheck, UserCog } from "lucide-react";
 import { useBrand } from "@/components/providers/brand-provider";
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ProgressRing } from "@/components/motion/progress-ring";
+import { HeroBanner } from "@/components/shared/hero-banner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/shared/stat-card";
 import { useMe } from "./queries";
@@ -31,35 +32,33 @@ export function CustomerDashboard() {
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-5 rounded-xl border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1.5">
-          <p className="text-sm text-muted-foreground">Welcome to {name}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {greeting()}
-            {user && `, ${user.full_name.split(" ")[0]}`}
-          </h1>
-          {(!user || missing.length > 0) && (
-            <p className="max-w-xl text-sm text-muted-foreground">
-              {user ? `Add ${missing.join(" and ")} to complete your profile.` : "Loading your account…"}
-            </p>
-          )}
-        </div>
+      <HeroBanner
+        aside={
+          !user ? (
+            <Skeleton className="size-32 self-center rounded-full" />
+          ) : missing.length > 0 ? (
+            <ProgressRing percent={percent} label="Profile completeness" className="self-center" />
+          ) : undefined
+        }
+      >
+        <p className="text-sm font-medium text-muted-foreground">Welcome to {name}</p>
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">
+          {greeting()}
+          {user && (
+            <>
+              , <span className="text-brand-gradient">{user.full_name.split(" ")[0]}</span>
+            </>
+          )}{" "}
+          <span aria-hidden className="inline-block origin-[70%_80%] animate-wave">
+            👋
+          </span>
+        </h1>
         {(!user || missing.length > 0) && (
-          <div className="flex shrink-0 flex-col gap-2 sm:w-56">
-            {user ? (
-              <>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Profile</span>
-                  <span className="font-medium tabular-nums">{percent}%</span>
-                </div>
-                <Progress value={percent} aria-label="Profile completeness" />
-              </>
-            ) : (
-              <Skeleton className="h-9 w-full" />
-            )}
-          </div>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+            {!user ? "Loading your account…" : `Add ${missing.join(" and ")} to complete your profile.`}
+          </p>
         )}
-      </div>
+      </HeroBanner>
 
       <WalletStrip role="customer" />
 
@@ -88,10 +87,10 @@ export function CustomerDashboard() {
         <div className="space-y-5">
           <Card>
             <CardContent>
-              <span className="mb-3 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
-                <LifeBuoy className="size-4" />
+              <span className="mb-3 grid size-11 animate-float place-items-center rounded-xl bg-brand-1/10 text-brand-ink [animation-duration:5s]">
+                <LifeBuoy className="size-5" />
               </span>
-              <h2 className="text-lg font-semibold">Need a hand?</h2>
+              <h2 className="font-display text-lg font-semibold">Need a hand?</h2>
               {supportEmail ? (
                 <>
                   <p className="mt-1 text-sm text-muted-foreground">Our support team is happy to help.</p>

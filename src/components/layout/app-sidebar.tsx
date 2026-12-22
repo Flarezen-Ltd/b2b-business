@@ -1,20 +1,12 @@
 "use client";
 
-import { ChevronsUpDown, LifeBuoy, Lock, LogOut, UserCog } from "lucide-react";
+import { Lock } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBrand } from "@/components/providers/brand-provider";
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { UserAvatar } from "@/components/shared/user-avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -31,66 +23,50 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { NAV, ROLE_LABEL } from "@/config/nav";
+import { NAV } from "@/config/nav";
 import { useCompany } from "@/features/provider/queries";
 import { useCustomerDeposits } from "@/features/wallet/queries";
 import type { Role } from "@/lib/auth/roles";
 import { STAGE_INFO } from "@/lib/utils/company";
-import type { User } from "@/types/api";
 
-export function AppSidebar({
-  role,
-  user,
-  onSignOut,
-  signingOut,
-}: {
-  role: Role;
-  user: User;
-  onSignOut: () => void;
-  signingOut: boolean;
-}) {
+export function AppSidebar({ role }: { role: Role }) {
   const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { setOpenMobile } = useSidebar();
   const company = useCompany(role === "provider");
   const locked = company.data?.status !== "active";
-  const { name, supportEmail } = useBrand();
+  const { supportEmail } = useBrand();
   const requests = useCustomerDeposits(role === "provider" && !locked);
   const waiting = requests.data?.filter((d) => d.status === "pending").length ?? 0;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const groups = [...new Set(NAV[role].map((item) => item.group))];
-  const workspace = role === "provider" ? (company.data?.name ?? "No company yet") : name;
   const close = () => setOpenMobile(false);
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader className="gap-3">
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-16 justify-center border-b px-4 group-data-[collapsible=icon]:px-2">
         <Link
           href={`/dashboard`}
           onClick={close}
           aria-label="Dashboard home"
-          className="flex h-8 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex h-8 items-center group-data-[collapsible=icon]:justify-center"
         >
-          <Logo className="h-6 group-data-[collapsible=icon]:hidden" />
+          <Logo className="h-7 group-data-[collapsible=icon]:hidden" />
           <LogoMark className="hidden size-8 group-data-[collapsible=icon]:grid" />
         </Link>
-        <div className="rounded-lg border bg-background p-3 shadow-xs group-data-[collapsible=icon]:hidden">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{ROLE_LABEL[role]}</p>
-          <p className="mt-0.5 truncate text-sm font-semibold">{workspace}</p>
-          {company.data && (
-            <div className="mt-2">
-              <StatusBadge status={company.data.stage} label={STAGE_INFO[company.data.stage].label} />
-            </div>
-          )}
-        </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="gap-0 py-3">
         {groups.map((group, i) => (
-          <SidebarGroup key={group} className="py-1 group-data-[collapsible=icon]:py-0">
-            {i > 0 && <SidebarSeparator className="mx-auto mb-2 hidden w-6 group-data-[collapsible=icon]:block" />}
-            <SidebarGroupLabel>{group}</SidebarGroupLabel>
+          <SidebarGroup key={group} className="px-3 py-0.5 group-data-[collapsible=icon]:px-2">
+            {i > 0 && <SidebarSeparator className="mx-auto mb-1 hidden w-6 group-data-[collapsible=icon]:block" />}
+            <SidebarGroupLabel
+              aria-hidden
+              className="h-7 px-3 text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase"
+            >
+              {group}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu aria-label={group}>
                 {NAV[role]
                   .filter((item) => item.group === group)
                   .map((item) => {
@@ -99,25 +75,35 @@ export function AppSidebar({
                     const badge = item.countsDeposits && !locked ? waiting : 0;
                     return (
                       <SidebarMenuItem key={item.href}>
+                        {active && (
+                          <motion.span
+                            layoutId="nav-highlight"
+                            aria-hidden
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-brand-1/12"
+                          >
+                            <span className="bg-brand-gradient absolute top-1/2 left-0 h-1/2 w-1 -translate-y-1/2 rounded-r-full" />
+                          </motion.span>
+                        )}
                         <SidebarMenuButton
                           asChild
                           isActive={active}
                           tooltip={item.label}
-                          className="font-medium text-muted-foreground hover:text-foreground data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-xs data-[active=true]:ring-1 data-[active=true]:ring-border"
+                          className="relative h-11 gap-3 rounded-xl px-3 font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:text-brand-ink [&>svg]:size-[18px] [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:scale-125 hover:[&>svg]:-rotate-6"
                         >
                           <Link href={item.href} onClick={close} aria-current={active ? "page" : undefined}>
-                            <item.icon className={active ? "text-primary" : undefined} />
+                            <item.icon />
                             <span>{item.label}</span>
                             {showLock && (
                               <Lock
-                                className="ml-auto size-3.5 opacity-50"
+                                className="ml-auto size-3.5! opacity-60"
                                 aria-label="Locked until your company is approved"
                               />
                             )}
                           </Link>
                         </SidebarMenuButton>
                         {badge > 0 && (
-                          <SidebarMenuBadge className="bg-warning/15 text-warning">
+                          <SidebarMenuBadge className="top-3! rounded-full bg-warning/15 text-warning">
                             {badge}
                             <span className="sr-only"> waiting for approval</span>
                           </SidebarMenuBadge>
@@ -131,69 +117,26 @@ export function AppSidebar({
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          {role === "customer" && supportEmail && (
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Get help" className="text-muted-foreground hover:text-foreground">
-                <a href={`mailto:${supportEmail}`}>
-                  <LifeBuoy />
-                  <span>Get help</span>
-                </a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent" aria-label="Account menu">
-                  <UserAvatar src={user.avatar} name={user.full_name} className="size-8 text-xs" />
-                  <span className="grid min-w-0 flex-1 text-left leading-tight">
-                    <span className="truncate text-sm font-medium">{user.full_name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-                  </span>
-                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" sideOffset={8} className="w-60">
-                <DropdownMenuLabel className="flex items-center gap-2 font-normal">
-                  <UserAvatar src={user.avatar} name={user.full_name} className="size-8 text-xs" />
-                  <span className="grid min-w-0 leading-tight">
-                    <span className="truncate text-sm font-medium">{user.full_name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-                  </span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href={`/account`} onClick={close}>
-                    <UserCog />
-                    Account settings
-                  </Link>
-                </DropdownMenuItem>
-                {supportEmail && (
-                  <DropdownMenuItem asChild>
-                    <a href={`mailto:${supportEmail}`}>
-                      <LifeBuoy />
-                      Contact support
-                    </a>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={signingOut}
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    onSignOut();
-                  }}
-                >
-                  <LogOut />
-                  {signingOut ? "Signing out…" : "Sign out"}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarFooter className="p-3 group-data-[collapsible=icon]:hidden">
+        {role === "provider" && (
+          <div className="rounded-2xl border bg-muted/50 p-3.5">
+            <p className="truncate text-sm font-semibold">{company.data?.name ?? "No company yet"}</p>
+            {company.data && (
+              <div className="mt-2">
+                <StatusBadge status={company.data.stage} label={STAGE_INFO[company.data.stage].label} />
+              </div>
+            )}
+          </div>
+        )}
+        {role === "customer" && supportEmail && (
+          <a
+            href={`mailto:${supportEmail}`}
+            className="lift spotlight block rounded-2xl border bg-muted/50 p-3.5 text-sm"
+          >
+            <span className="block font-semibold">Need help?</span>
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">{supportEmail}</span>
+          </a>
+        )}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

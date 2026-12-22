@@ -48,7 +48,7 @@ export function TransactionsPanel({
   }
 
   return (
-    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
       <StickyToolbar className="flex flex-col gap-3 rounded-t-xl p-4 sm:flex-row sm:items-center sm:justify-between">
         <Chips
           label="Filter by direction"

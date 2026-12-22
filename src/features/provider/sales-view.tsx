@@ -106,7 +106,7 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
         <CardDescription>{`The ${orders.length} servers charged most recently.`}</CardDescription>
       </CardHeader>
       {/* Its own box, so a new search starts from the top of the rows, not of the card's title. */}
-      <div className="scroll-mt-14">
+      <div className="scroll-mt-16">
         <StickyToolbar className="flex items-center gap-2 border-t p-4">
           <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
             <Search
@@ -234,7 +234,7 @@ function Report() {
 
   return (
     <div className="space-y-5">
-      <div className="scroll-mt-14 space-y-5">
+      <div className="scroll-mt-16 space-y-5">
         <StickyToolbar className="rounded-xl border shadow-sm">
           <PeriodPicker period={period} />
         </StickyToolbar>

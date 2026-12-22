@@ -107,7 +107,7 @@ function List() {
         <StatCard icon={Wallet} label="Wallet balances" value={formatPrice(held)} hint="Held for your customers" />
       </Stagger>
 
-      <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+      <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
         <StickyToolbar className="rounded-t-xl p-4">
           <div className="relative lg:w-72">
             <Search

@@ -1,4 +1,4 @@
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,42 +37,45 @@ export function StatCard({
   // "1 running": the count stands out, the words after it read as its label.
   const lead = value?.match(/^(\d[\d,.]*)(?:\s+(\D.*))?$/);
   const content = (
-    <Card className={cn("h-full gap-3 p-5", interactive && "transition-colors group-hover:bg-accent/50")}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
-        <span className={cn("grid size-8 place-items-center rounded-md", ICON_TONE[tone])}>
-          <Icon className="size-4" />
+    <Card className={cn("h-full gap-0 p-5", interactive && "lift")}>
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={cn(
+            "grid size-11 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
+            ICON_TONE[tone],
+          )}
+        >
+          <Icon className="size-5" />
         </span>
+        {interactive && (
+          <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+        )}
       </div>
-      <div className="min-w-0">
+      <span className="mt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
+      <div className="mt-1 min-w-0">
         {value === null ? (
-          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-7 w-28" />
         ) : (
-          <p title={value} className="flex min-w-0 items-baseline gap-1.5">
+          <p title={value} className="flex min-w-0 items-baseline gap-1.5 font-display">
             {lead ? (
               <>
-                <span className="text-3xl font-bold tracking-tight tabular-nums">{lead[1]}</span>
+                <span className="text-2xl font-semibold tabular-nums">{lead[1]}</span>
                 {lead[2] && <span className="truncate text-sm font-medium text-muted-foreground">{lead[2]}</span>}
               </>
             ) : (
-              <span className="truncate text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+              <span className="truncate text-xl font-semibold tabular-nums">{value}</span>
             )}
           </p>
         )}
-        {hint && (
-          <p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground">
-            {hint}
-            {interactive && <ChevronRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />}
-          </p>
-        )}
+        {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
       </div>
     </Card>
   );
 
   const wrap =
-    "group block h-full min-w-0 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+    "group block h-full min-w-0 rounded-2xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
   return (
-    <StaggerItem className="h-full min-w-0" whileHover={interactive ? { y: -2 } : undefined}>
+    <StaggerItem className="h-full min-w-0">
       {href ? (
         <Link href={href} className={wrap}>
           {content}

@@ -53,7 +53,7 @@ export function CustomerDepositsPanel({ items }: { items: CustomerDeposit[] }) {
   const money = target ? formatMoney(toMinor(target.deposit.amount), target.deposit.currency) : "";
 
   return (
-    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
       <StickyToolbar className="rounded-t-xl p-4">
         <Chips
           label="Filter by status"

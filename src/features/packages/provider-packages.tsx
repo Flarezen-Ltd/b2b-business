@@ -302,7 +302,7 @@ function Catalog() {
         </Alert>
       )}
 
-      <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+      <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
         <StickyToolbar className="rounded-t-xl">
           <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
             <Tabs value={show} onValueChange={(v) => setPicked(v as Show)}>

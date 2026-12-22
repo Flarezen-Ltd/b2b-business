@@ -31,7 +31,7 @@ export function DepositsPanel({ items, role, onAddFunds }: { items: Deposit[]; r
   const matches = items.filter((d) => status === "all" || d.status === status);
 
   return (
-    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
       <StickyToolbar className="rounded-t-xl p-4">
         <Chips
           label="Filter by status"

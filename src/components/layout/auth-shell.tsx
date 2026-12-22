@@ -59,33 +59,40 @@ export function AuthShell({ role, children }: { role: Role; children: ReactNode 
   const copy = COPY[role];
 
   return (
-    <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-2">
-      <aside className="hidden border-r bg-muted/40 lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:p-12 xl:p-16">
-        <Link href="/" aria-label={`${name} home`} className="self-start">
-          <Logo className="h-8" />
-        </Link>
-        <div className="max-w-md">
-          <p className="mb-3 text-sm font-medium text-primary">{ROLE_LABEL[role]}</p>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance xl:text-4xl">
-            {copy.title} <span className="text-muted-foreground">{copy.accent}</span>
-          </h2>
-          <ul className="mt-10 space-y-6">
-            {copy.perks.map((p) => (
-              <li key={p.title} className="flex gap-4">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-background text-primary">
-                  <p.icon className="size-4" />
-                </span>
-                <span>
-                  <span className="block text-sm font-medium">{p.title}</span>
-                  <span className="text-sm text-muted-foreground">{p.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+    <div className="relative grid min-h-dvh grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
+      <aside className="dark relative hidden overflow-hidden bg-background text-foreground lg:block">
+        <div className="grid-bg absolute inset-0 opacity-40" />
+        <div className="absolute top-1/4 -left-24 size-[420px] animate-float rounded-full bg-brand-1/25 blur-[110px]" />
+        <div className="absolute -right-20 bottom-0 size-[380px] animate-float rounded-full bg-brand-2/35 blur-[120px] [animation-delay:-3s]" />
+        <div className="relative flex h-full flex-col justify-between gap-10 p-12 xl:p-16">
+          <Link href="/" aria-label={`${name} home`} className="self-start">
+            <Logo className="h-9" />
+          </Link>
+          <div className="max-w-lg animate-fade-up">
+            <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-brand-1 uppercase">{ROLE_LABEL[role]}</p>
+            <h2 className="font-display text-4xl leading-tight font-semibold xl:text-5xl">
+              {copy.title}
+              <br />
+              <span className="text-brand-gradient">{copy.accent}</span>
+            </h2>
+            <ul className="stagger mt-10 space-y-5">
+              {copy.perks.map((p) => (
+                <li key={p.title} className="flex gap-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border bg-foreground/5 text-brand-1">
+                    <p.icon className="size-5" />
+                  </span>
+                  <span>
+                    <span className="block font-medium">{p.title}</span>
+                    <span className="text-sm text-muted-foreground">{p.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            © {new Date().getFullYear()} {name}. All rights reserved.
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          © {new Date().getFullYear()} {name}. All rights reserved.
-        </p>
       </aside>
 
       <main className="flex min-w-0 flex-col px-5 py-6 sm:px-10">
@@ -110,9 +117,9 @@ export function AuthShell({ role, children }: { role: Role; children: ReactNode 
             <ThemeToggle />
           </div>
         </div>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-10">
           <Logo className="mb-8 h-7 self-start lg:hidden" />
-          {children}
+          <div className="animate-fade-up">{children}</div>
         </div>
       </main>
     </div>
