@@ -31,6 +31,10 @@ function CheckLine({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
+/** Locally a `.localhost` target is reached on the dev server's port. */
+const copyValue = (value: string) =>
+  value.endsWith(".localhost") && window.location.port ? `${value}:${window.location.port}` : value;
+
 export function DomainCard({ domain }: { domain: Domain | null }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: qk.brand });
@@ -125,7 +129,7 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
                           <p className="text-xs uppercase tracking-wide text-muted-foreground">{key}</p>
                           <p className="break-all font-mono text-xs">{record[key] || "—"}</p>
                         </div>
-                        {record[key] && <CopyButton value={record[key]} label={`${record.type} ${key}`} />}
+                        {record[key] && <CopyButton value={copyValue(record[key])} label={`${record.type} ${key}`} />}
                       </div>
                     ))}
                   </li>
