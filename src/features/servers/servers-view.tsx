@@ -202,7 +202,7 @@ export function ServersView() {
       ) : (
         <div className="space-y-5">
           <Summary servers={items} />
-          <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+          <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
             <StickyToolbar className="rounded-t-xl p-4">
               <Tabs value={show} onValueChange={(v) => setShow(v as Show)}>
                 <TabsList className="max-w-full justify-start overflow-x-auto">

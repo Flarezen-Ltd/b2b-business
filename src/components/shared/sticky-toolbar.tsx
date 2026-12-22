@@ -4,7 +4,7 @@ import { useRef, type ReactNode, type SyntheticEvent } from "react";
 import { cn } from "@/lib/utils/cn";
 
 /** Height of the app header, which the toolbar stops under. */
-const HEADER = 56;
+const HEADER = 64;
 
 /**
  * A list's search and filters. It stays under the header while the list scrolls, and after a change
@@ -30,7 +30,7 @@ export function StickyToolbar({ className, children }: { className?: string; chi
       onInput={showTop}
       className={cn(
         // Short screens (a phone held sideways) keep the space for the list instead.
-        "z-[15] border-b border-border bg-card [@media(min-height:500px)]:sticky [@media(min-height:500px)]:top-14",
+        "z-[15] border-b border-border bg-card [@media(min-height:500px)]:sticky [@media(min-height:500px)]:top-16",
         // On phones each filter group is one swipeable line, so the bar stays short.
         "max-sm:[&_[data-slot=toggle-group]]:max-w-full max-sm:[&_[data-slot=toggle-group]]:flex-nowrap max-sm:[&_[data-slot=toggle-group]]:overflow-x-auto",
         className,

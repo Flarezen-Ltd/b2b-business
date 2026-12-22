@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -8,6 +9,7 @@ import { toast } from "sonner";
 import { FullScreenLoader } from "@/components/shared/loading";
 import { ErrorState } from "@/components/shared/states";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,7 +19,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { NAV, ROLE_LABEL } from "@/config/nav";
 import { PasswordForm } from "@/features/account/password-form";
@@ -105,44 +106,63 @@ export function AppShell({ role, defaultOpen, children }: { role: Role; defaultO
       >
         Skip to content
       </a>
-      <AppSidebar role={role} user={me.data} onSignOut={signOut} signingOut={loggingOut} />
-      <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 rounded-t-xl border-b bg-background/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem className="hidden sm:block">{ROLE_LABEL[role]}</BreadcrumbItem>
-              {section && (
-                <>
-                  <BreadcrumbSeparator className="hidden sm:block" />
-                  <BreadcrumbItem>
-                    {isSubpage ? (
-                      <BreadcrumbLink asChild>
-                        <Link href={section.href}>{section.label}</Link>
-                      </BreadcrumbLink>
-                    ) : (
-                      <BreadcrumbPage>{section.label}</BreadcrumbPage>
-                    )}
-                  </BreadcrumbItem>
-                </>
-              )}
-              {isSubpage && (
-                <>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>Details</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </>
-              )}
-            </BreadcrumbList>
-          </Breadcrumb>
-          <div className="ml-auto flex items-center gap-1">
+      <AppSidebar role={role} />
+      <SidebarInset className="isolate min-w-0">
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <div className="absolute -top-40 -right-40 size-[520px] rounded-full bg-brand-1/10 blur-[120px]" />
+          <div className="absolute -bottom-48 left-1/4 size-[460px] rounded-full bg-brand-2/10 blur-[130px]" />
+        </div>
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/75 px-4 backdrop-blur-xl sm:gap-3 sm:px-6">
+          <SidebarTrigger className="-ml-1 shrink-0" />
+          {isSubpage ? (
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link href={section.href}>{section.label}</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>Details</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          ) : (
+            <span className="hidden rounded-full border bg-muted/70 px-3 py-1 text-xs font-medium text-muted-foreground sm:inline">
+              {ROLE_LABEL[role]}
+            </span>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
+            <Link
+              href="/account"
+              aria-label={`Account settings for ${me.data.full_name}`}
+              className="flex items-center gap-3 rounded-xl border bg-card/70 p-1 transition-all hover:border-brand-1/50 hover:shadow-card sm:pr-3"
+            >
+              <UserAvatar src={me.data.avatar} name={me.data.full_name} className="size-8 text-xs" />
+              <span className="hidden min-w-0 leading-tight md:block">
+                <span className="block max-w-36 truncate text-sm font-medium">{me.data.full_name}</span>
+                <span className="block max-w-36 truncate text-xs text-muted-foreground">{me.data.email}</span>
+              </span>
+            </Link>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={signOut}
+              loading={loggingOut}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              {!loggingOut && <LogOut />}
+            </Button>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 sm:px-6 lg:py-8">
-          {children}
+        <main id="main" className="w-full min-w-0 px-4 py-6 sm:px-6 lg:py-8">
+          {/* Keyed so that every page plays its entrance. */}
+          <div key={pathname} className="animate-fade-up">
+            {children}
+          </div>
         </main>
       </SidebarInset>
     </SidebarProvider>

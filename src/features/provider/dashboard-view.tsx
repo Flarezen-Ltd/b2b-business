@@ -1,23 +1,13 @@
 "use client";
 
 import { Stagger } from "@/components/shared/motion";
-import {
-  ArrowRight,
-  Building2,
-  Check,
-  ChevronRight,
-  FileCheck2,
-  FileUp,
-  Globe2,
-  Lock,
-  Palette,
-  Send,
-} from "lucide-react";
+import { ArrowRight, Building2, Check, FileCheck2, FileUp, Globe2, Lock, Palette, Send } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ButtonLink } from "@/components/shared/button-link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ProgressRing } from "@/components/motion/progress-ring";
+import { HeroBanner } from "@/components/shared/hero-banner";
 import { PageSkeleton } from "@/components/shared/loading";
 import { ErrorState } from "@/components/shared/states";
 import { StatCard } from "@/components/shared/stat-card";
@@ -110,30 +100,23 @@ export function ProviderDashboard() {
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-5 rounded-xl border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1.5">
-          <p className="text-sm text-muted-foreground">
-            {greeting()}
-            {user && `, ${user.full_name.split(" ")[0]}`}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {live ? "Your portal is live" : (info?.title ?? "Set up your company")}
-            </h1>
-            {stage && <StatusBadge status={stage} label={STAGE_INFO[stage].label} />}
-          </div>
-          <p className="max-w-xl text-sm break-words text-muted-foreground">
-            {live
-              ? `Customers can sign up at ${portalHost}.`
-              : (info?.text ?? "Create your company to begin verification.")}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col gap-3 sm:w-56">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Setup</span>
-            <span className="font-medium tabular-nums">{percent}%</span>
-          </div>
-          <Progress value={percent} aria-label="Setup progress" />
+      <HeroBanner aside={<ProgressRing percent={percent} label="Setup progress" className="self-center" />}>
+        <p className="text-sm font-medium text-muted-foreground">
+          {greeting()}
+          {user && `, ${user.full_name.split(" ")[0]}`}{" "}
+          <span aria-hidden className="inline-block origin-[70%_80%] animate-wave">
+            👋
+          </span>
+        </p>
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">
+          {live ? "Your portal is live" : (info?.title ?? "Set up your company")}
+        </h1>
+        <p className="mt-2 max-w-xl text-sm break-words text-muted-foreground">
+          {live
+            ? `Customers can sign up at ${portalHost}.`
+            : (info?.text ?? "Create your company to begin verification.")}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           {live ? (
             <ButtonLink href={portalUrl(portalHost!)} target="_blank" rel="noopener noreferrer" prefetch={false}>
               Open portal <ArrowRight />
@@ -143,8 +126,9 @@ export function ProviderDashboard() {
               Continue setup <ArrowRight />
             </ButtonLink>
           )}
+          {stage && <StatusBadge status={stage} label={STAGE_INFO[stage].label} />}
         </div>
-      </div>
+      </HeroBanner>
 
       {stage === "active" && (
         <>
@@ -190,37 +174,57 @@ export function ProviderDashboard() {
         />
       </Stagger>
 
-      <Card>
+      <Card className="reveal">
         <CardHeader>
-          <CardTitle>Setup checklist</CardTitle>
+          <CardTitle>Setup journey</CardTitle>
           <CardDescription>{`${completed} of ${required.length} required steps complete`}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ol className="divide-y rounded-lg border">
+          <div aria-hidden className="mb-5 flex gap-1.5">
+            {required.map((step, i) => (
+              <span key={step.title} className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                {step.done && (
+                  <span
+                    className="bg-brand-gradient block h-full origin-left animate-[grow-x_0.5s_ease-out_backwards]"
+                    style={{ animationDelay: `${200 + i * 110}ms` }}
+                  />
+                )}
+              </span>
+            ))}
+          </div>
+          <ol className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map((step, i) => (
               <li key={step.title} aria-current={i === current ? "step" : undefined}>
                 <Link
                   href={step.href}
                   className={cn(
-                    "group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50",
-                    i === current && "bg-primary/5",
+                    "group spotlight lift relative flex h-full gap-3 overflow-hidden rounded-2xl border p-4",
+                    i === current && "border-brand-1/60 bg-brand-1/5",
                   )}
                 >
                   <span
                     className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-full border",
-                      step.done && "border-success/30 bg-success/10 text-success",
-                      i === current && "border-primary bg-primary text-primary-foreground",
-                      !step.done && i !== current && "text-muted-foreground",
+                      "grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110",
+                      step.done ? "bg-success/12 text-success" : "bg-muted text-muted-foreground",
+                      i === current && "bg-brand-gradient animate-pulse-ring text-brand-fg",
                     )}
                   >
-                    {step.done ? <Check className="size-4" aria-label="Done" /> : <step.icon className="size-4" />}
+                    {step.done ? (
+                      <Check className="size-5 animate-pop" aria-label="Done" />
+                    ) : (
+                      <step.icon className="size-5" />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{step.title}</span>
+                    <span className="block text-sm font-semibold">{step.title}</span>
                     <span className="block text-xs text-muted-foreground">{step.text}</span>
                   </span>
-                  <ChevronRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span
+                    aria-hidden
+                    className="absolute top-2 right-3 font-display text-3xl font-bold text-foreground/5 transition-colors group-hover:text-brand-1/25"
+                  >
+                    {i + 1}
+                  </span>
                 </Link>
               </li>
             ))}

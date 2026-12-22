@@ -116,7 +116,7 @@ export function CustomerPackages() {
           />
         </Card>
       ) : (
-        <div className="scroll-mt-14 space-y-4">
+        <div className="scroll-mt-16 space-y-4">
           <StickyToolbar className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border p-4 shadow-sm max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:*:shrink-0">
             <CycleSwitch value={cycle} onChange={setCycle} />
             <PackageFilters filter={filter} />

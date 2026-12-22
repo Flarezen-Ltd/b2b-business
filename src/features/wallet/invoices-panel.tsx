@@ -204,7 +204,7 @@ export function InvoicesPanel({
   }
 
   return (
-    <Card className="scroll-mt-14 gap-0 overflow-clip py-0">
+    <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
       <StickyToolbar className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl p-4">
         <div className="relative w-full sm:w-72">
           <Search
