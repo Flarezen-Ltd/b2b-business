@@ -14,12 +14,6 @@ const schema = z.object({
   TENANT_HOST_OVERRIDE: optionalHost,
   TRUST_PROXY: z.enum(["true", "false"]).default("true"),
   ALLOWED_ORIGINS: z.string().optional(),
-  SITE_WEBHOOK_SECRET: z
-    .string()
-    .trim()
-    .min(16)
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
 });
 

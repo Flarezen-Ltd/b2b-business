@@ -33,7 +33,6 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 - The browser never calls the API. It calls the BFF at `/bff/...` (`app/bff/[...path]/route.ts`), which only forwards paths allowed in `lib/server/routes.ts` (query parameters only when the rule lists them in `query`), checks CSRF (`X-Requested-With`), rate-limits, and keeps JWTs in httpOnly cookies per role. Adding an endpoint means adding a rule there and a function in `lib/api/endpoints.ts`.
 - The API learns which site is asking from `X-Forwarded-Host` (`lib/server/upstream.ts`). Media goes through `app/media/[...path]`.
 - Client code uses `lib/api/client.ts` (unwraps the `{success, message, data}` envelope into `ApiError`). Query keys live in `lib/api/keys.ts`; hooks live in each feature's `queries.ts`. Mutations go through `hooks/use-app-mutation.ts` (sonner toasts for success and errors; `silent` when the form shows errors inline).
-- Branding and host answers are cached a minute. A save through the BFF clears them, and the API can clear them too with `POST /hooks/site-changed` (`Authorization: Bearer $SITE_WEBHOOK_SECRET`, `app/hooks/site-changed/route.ts`); without the secret the hook is off.
 - Server-side site context: `lib/server/site.ts` `getSite()` (area, name, logos, favicon, brand colour), exposed to client components by `BrandProvider` / `useBrand()`.
 
 ## Screens worth knowing
