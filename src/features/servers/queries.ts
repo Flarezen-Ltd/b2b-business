@@ -37,8 +37,8 @@ export const useServer = (id: number) => {
   });
 };
 
-export const useOsImages = (enabled = true) =>
-  useQuery({ queryKey: qk.osImages, queryFn: serverApi.osImages, enabled, staleTime: 10 * 60_000 });
+export const useOsImages = (role: Role, enabled = true) =>
+  useQuery({ queryKey: qk.osImages(role), queryFn: () => serverApi.osImages(role), enabled, staleTime: 10 * 60_000 });
 
 export const useServerCredentials = (id: number) => {
   const role = useServerRole();

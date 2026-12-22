@@ -105,7 +105,7 @@ function DeployForm({
   const qc = useQueryClient();
   const router = useRouter();
   const packages = useOfferedPackages();
-  const images = useOsImages();
+  const images = useOsImages("customer");
   const balance = useBalance("customer");
 
   const plans = useMemo(

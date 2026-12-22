@@ -5,7 +5,7 @@ import { env } from "@/lib/server/env";
 import { siteRoute } from "@/lib/server/site-route";
 import { isLoopback, requestHost } from "@/lib/server/upstream";
 
-const PUBLIC = new Set(["/", "/login", "/register", "/forgot-password"]);
+const PUBLIC = new Set(["/", "/login", "/register", "/forgot-password", "/accept-invite"]);
 const ROLE: Record<"reseller" | "portal", Role> = { reseller: "provider", portal: "customer" };
 
 function csp(nonce: string): string {

@@ -1,17 +1,25 @@
 "use client";
 
-import { Download, FileText, Receipt } from "lucide-react";
+import { FileText, Printer, Receipt } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ToneBadge } from "@/components/shared/status-badge";
 import { ErrorState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppMutation } from "@/hooks/use-app-mutation";
-import { downloadInvoice } from "@/lib/api/endpoints";
+import { walletApi } from "@/lib/api/endpoints";
 import type { Role } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
+import { printInvoice } from "@/lib/utils/invoice-print";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { Invoice, InvoiceParty } from "@/types/api";
 import { useInvoice } from "./queries";
@@ -22,7 +30,8 @@ export const KIND_LABEL: Record<Invoice["kind"], string> = {
   deposit_receipt: "Receipt",
 };
 
-export function DownloadInvoiceButton({
+/** Prints the invoice (or saves it as PDF). Used where only the row, not the full invoice, is at hand. */
+export function PrintInvoiceButton({
   role,
   invoice,
   label,
@@ -33,21 +42,21 @@ export function DownloadInvoiceButton({
   label?: string;
   className?: string;
 }) {
-  const download = useAppMutation({ mutationFn: () => downloadInvoice(role, invoice) });
+  const print = useAppMutation({ mutationFn: () => walletApi.invoice(role, invoice.id).then(printInvoice) });
   return (
     <Button
       variant={label ? "default" : "ghost"}
       size={label ? "default" : "icon"}
-      loading={download.isPending}
+      loading={print.isPending}
       onClick={(e) => {
         e.stopPropagation();
-        download.mutate();
+        print.mutate();
       }}
-      aria-label={label ? undefined : `Download ${invoice.number} as PDF`}
-      title={label ? undefined : "Download PDF"}
+      aria-label={label ? undefined : `Print or save ${invoice.number} as PDF`}
+      title={label ? undefined : "Print or save as PDF"}
       className={className}
     >
-      {!download.isPending && <Download className="size-4" />}
+      {!print.isPending && <Printer className="size-4" />}
       {label}
     </Button>
   );
@@ -78,28 +87,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Everything on one invoice, with a download button. Open it with an id; `null` closes it. */
-export function InvoiceSheet({ role, id, onClose }: { role: Role; id: number | null; onClose: () => void }) {
+/** Everything on one invoice, in a modal with a print button. Open it with an id; `null` closes it. */
+export function InvoiceDialog({ role, id, onClose }: { role: Role; id: number | null; onClose: () => void }) {
   const query = useInvoice(role, id);
   const invoice = query.data;
   const void_ = invoice?.status === "void";
   const Icon = invoice?.kind === "deposit_receipt" ? Receipt : FileText;
 
   return (
-    <Sheet open={id !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full gap-0 sm:max-w-lg">
-        <SheetHeader className="border-b border-border pr-12">
+    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="border-b border-border px-6 py-4 pr-12 text-left">
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
               <Icon className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">
-              <SheetTitle className="font-mono text-base">
+              <DialogTitle className="font-mono text-base">
                 {invoice?.number ?? <Skeleton className="h-5 w-44" />}
-              </SheetTitle>
-              <SheetDescription>
+              </DialogTitle>
+              <DialogDescription>
                 {invoice ? `${KIND_LABEL[invoice.kind]} · issued ${formatDate(invoice.issued_at, false)}` : "Loading…"}
-              </SheetDescription>
+              </DialogDescription>
             </div>
             {invoice && (
               <ToneBadge tone={void_ ? "neutral" : "success"} className="ml-auto">
@@ -107,9 +116,9 @@ export function InvoiceSheet({ role, id, onClose }: { role: Role; id: number | n
               </ToneBadge>
             )}
           </div>
-        </SheetHeader>
+        </DialogHeader>
 
-        <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+        <div className="space-y-6 overflow-y-auto px-6 py-5">
           {query.isError ? (
             <ErrorState error={query.error} onRetry={() => query.refetch()} />
           ) : !invoice ? (
@@ -189,14 +198,18 @@ export function InvoiceSheet({ role, id, onClose }: { role: Role; id: number | n
           )}
         </div>
 
-        <SheetFooter className="border-t border-border sm:flex-row sm:justify-end">
+        <DialogFooter className="border-t bg-muted/40 px-6 py-3">
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          {invoice && <DownloadInvoiceButton role={role} invoice={invoice} label="Download PDF" />}
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+          {invoice && (
+            <Button onClick={() => printInvoice(invoice)}>
+              <Printer className="size-4" /> Print / Save PDF
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -213,7 +226,7 @@ export function InvoiceLink({ role, id, label = "Receipt" }: { role: Role; id: n
         <Receipt className="size-3.5" aria-hidden />
         {label}
       </button>
-      <InvoiceSheet role={role} id={open ? id : null} onClose={() => setOpen(false)} />
+      <InvoiceDialog role={role} id={open ? id : null} onClose={() => setOpen(false)} />
     </>
   );
 }

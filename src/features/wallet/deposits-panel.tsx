@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { Role } from "@/lib/auth/roles";
 import type { Deposit, DepositStatus } from "@/types/api";
-import { InvoiceLink } from "./invoice-sheet";
+import { InvoiceLink } from "./invoice-dialog";
 import { DEPOSIT_LABEL, DepositBadge, statusOptions, type StatusFilter } from "./parts";
 
 const PAGE = 15;

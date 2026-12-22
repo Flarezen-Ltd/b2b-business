@@ -9,8 +9,6 @@ export interface User {
   email_verified_at: string | null;
   /** Set by the SMS code at signup. Signing in needs it. */
   phone_verified_at: string | null;
-  /** Set on accounts a reseller created: nothing else works until the password is changed. */
-  must_change_password?: boolean;
   billing_address?: string;
 }
 
@@ -158,6 +156,11 @@ export interface InvoiceParty {
 
 export interface InvoiceDetail extends Invoice {
   issuer: InvoiceParty;
+  /** How the document is dressed: the issuer's name, logo and colour. */
+  branding: { name: string; logo: string | null; invoice_header: string | null; brand_color: string };
+  /** Between the platform and a reseller, not a customer's own purchase. */
+  is_b2b: boolean;
+  payment: { method: string; reference: string; transaction_id: string };
   lines: { description: string; detail?: string; start?: string; end?: string; amount: string }[];
 }
 
@@ -281,6 +284,8 @@ export interface CustomerVm extends VirtualMachine {
 /** A customer of the reseller's portal, as the reseller sees them. */
 export interface CompanyCustomer extends User {
   is_active: boolean;
+  /** Invited by the reseller and has not chosen a password yet. */
+  invite_pending: boolean;
   balance: string;
   vm_count: number;
   created_at: string;
@@ -351,4 +356,85 @@ export interface Discount {
   next_tier: DiscountTier | null;
   amount_to_next: string | null;
   tiers: DiscountTier[];
+}
+
+type LogKind =
+  | "email_verify"
+  | "phone_verify"
+  | "password_reset"
+  | "invite"
+  | "invoice"
+  | "receipt"
+  | "welcome"
+  | "vps_launched"
+  | "deposit"
+  | "server"
+  | "low_balance"
+  | "other";
+
+export type DeliveryStatus = "pending" | "sent" | "failed";
+
+interface MessageLog {
+  id: number;
+  kind: LogKind;
+  status: DeliveryStatus;
+  customer_id: number | null;
+  customer_name: string | null;
+  created_at: string;
+}
+
+export interface EmailLog extends MessageLog {
+  to_email: string;
+  subject: string;
+}
+
+export interface EmailLogDetail extends EmailLog {
+  from_name: string;
+  /** Rendered only inside a sandboxed iframe. */
+  html: string;
+  text: string;
+}
+
+export interface SmsLog extends MessageLog {
+  to_phone: string;
+  text: string;
+}
+
+type AuditEvent =
+  | "customer_registered"
+  | "customer_invited"
+  | "invite_accepted"
+  | "phone_verified"
+  | "email_verified"
+  | "profile_updated"
+  | "password_changed"
+  | "password_reset"
+  | "vps_ordered"
+  | "vps_provisioned"
+  | "vps_failed"
+  | "vps_suspended"
+  | "vps_unsuspended"
+  | "vps_cancelled"
+  | "vps_renewed"
+  | "vps_rebuilt"
+  | "vps_power"
+  | "vps_password_reset"
+  | "invoice_issued"
+  | "invoice_voided"
+  | "deposit_requested"
+  | "payment_confirmed"
+  | "deposit_rejected"
+  | "refunded";
+
+export interface AuditLog {
+  id: number;
+  event: AuditEvent;
+  message: string;
+  customer_id: number | null;
+  customer_name: string | null;
+  vm_id: number | null;
+  hostname: string | null;
+  /** Who did it: a person, `System` for scheduled jobs or `MetroVPS staff`. */
+  actor: string;
+  created_at: string;
 }

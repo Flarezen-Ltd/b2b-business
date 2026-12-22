@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { Invoice } from "@/types/api";
-import { DownloadInvoiceButton, InvoiceSheet } from "./invoice-sheet";
+import { PrintInvoiceButton, InvoiceDialog } from "./invoice-dialog";
 
 const PAGE = 15;
 
@@ -111,7 +111,7 @@ function Row({
       >
         {formatMoney(toMinor(invoice.total), invoice.currency)}
       </span>
-      <DownloadInvoiceButton role={role} invoice={invoice} className="relative z-10 shrink-0" />
+      <PrintInvoiceButton role={role} invoice={invoice} className="relative z-10 shrink-0" />
     </li>
   );
 }
@@ -159,7 +159,7 @@ function InvoiceRows({ items, role, showBillTo, showKind, grouped, page = PAGE }
           </Button>
         </div>
       )}
-      <InvoiceSheet role={role} id={open} onClose={() => setOpen(null)} />
+      <InvoiceDialog role={role} id={open} onClose={() => setOpen(null)} />
     </>
   );
 }

@@ -15,7 +15,7 @@ import type { Role } from "@/lib/auth/roles";
 import { saveCsv } from "@/lib/utils/files";
 import { formatMoney, sumMinor } from "@/lib/utils/money";
 import type { Invoice } from "@/types/api";
-import { KIND_LABEL } from "./invoice-sheet";
+import { KIND_LABEL } from "./invoice-dialog";
 import { InvoicesPanel } from "./invoices-panel";
 import { ListState } from "./parts";
 import { useCustomerInvoices, useInvoices } from "./queries";

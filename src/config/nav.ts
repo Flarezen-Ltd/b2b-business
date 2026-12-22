@@ -2,6 +2,7 @@ import {
   Building2,
   FileText,
   Globe2,
+  History,
   LayoutDashboard,
   Package,
   Server,
@@ -43,6 +44,7 @@ export const NAV: Record<Role, NavItem[]> = {
       countsDeposits: true,
     },
     { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText, needsActiveCompany: true },
+    { href: "/activity", group: "Business", label: "Activity log", icon: History, needsActiveCompany: true },
     { href: "/account", group: "Settings", label: "Account", icon: UserCog },
   ],
   customer: [
