@@ -1,5 +1,6 @@
 import { AUTH_BASE, type Role } from "@/lib/auth/roles";
 import type {
+  AuditLog,
   Brand,
   CatalogPackage,
   Company,
@@ -20,9 +21,12 @@ import type {
   InvoiceDetail,
   BillingDetails,
   DomainCheck,
+  EmailLog,
+  EmailLogDetail,
   OsImage,
   ResellerPackage,
   SalesReport,
+  SmsLog,
   PowerAction,
   User,
   VirtualMachine,
@@ -64,6 +68,9 @@ export const authApi = {
   forgotPassword: (role: Role, identifier: string) => authPost(role, "forgot-password", { identifier }),
   resetPassword: (role: Role, body: { identifier: string; code: string; new_password: string }) =>
     authPost(role, "reset-password", body),
+  /** Sets the password of an invited customer from the link's `uid` and `token`. Works once. */
+  acceptInvite: (body: { uid: string; token: string; new_password: string }) =>
+    authPost("customer", "accept-invite", body),
 };
 
 export const companyApi = {
@@ -110,9 +117,9 @@ export const walletApi = {
   customerDeposits: () => request<CustomerDeposit[]>("provider/list-customer-deposits"),
   invoice: (role: Role, id: number) => request<InvoiceDetail>(`${ROLE_BASE[role]}/get-invoice/${id}`),
   invoices: (role: Role, filter: InvoiceFilter = {}) =>
-    request<Invoice[]>(`${ROLE_BASE[role]}/list-invoices${invoiceQuery(filter)}`),
+    request<Invoice[]>(`${ROLE_BASE[role]}/list-invoices${query(filter)}`),
   customerInvoices: (filter: InvoiceFilter = {}) =>
-    request<Invoice[]>(`provider/list-customer-invoices${invoiceQuery(filter)}`),
+    request<Invoice[]>(`provider/list-customer-invoices${query(filter)}`),
   decide: (id: number, decision: "approve" | "reject") =>
     post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
 };
@@ -121,7 +128,8 @@ export const walletApi = {
 export const serverApi = {
   list: () => request<VirtualMachine[]>("reseller/list-vms"),
   get: (role: Role, id: number) => request<VirtualMachine | CustomerVm>(`${ROLE_BASE[role]}/get-vm/${id}`),
-  osImages: () => request<OsImage[]>("reseller/list-os-images"),
+  /** A customer picks one to deploy or rebuild; an owner picks one to rebuild a customer's server. */
+  osImages: (role: Role) => request<OsImage[]>(`${ROLE_BASE[role]}/list-os-images`),
   deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
   credentials: (role: Role, id: number) => request<VmCredentials>(`${ROLE_BASE[role]}/get-vm-password/${id}`),
   resetPassword: (role: Role, id: number) => post<VmCredentials>(`${ROLE_BASE[role]}/reset-vm-password/${id}`),
@@ -137,9 +145,11 @@ export const serverApi = {
 export const customerApi = {
   list: () => request<CompanyCustomer[]>("provider/list-customers"),
   get: (id: number) => request<CompanyCustomerDetail>(`provider/get-customer/${id}`),
-  /** The answer holds the only copy of the generated password, as CSV text. */
+  /** Creates the account without a password and sends the customer an invitation by SMS and email. */
   create: (body: { full_name: string; email: string; phone: string; billing_address?: string }) =>
-    post<{ customer: CompanyCustomer; filename: string; csv: string }>("provider/create-customer", body),
+    post<CompanyCustomer>("provider/create-customer", body),
+  /** A new link for a customer who has not chosen a password yet. */
+  resendInvite: (id: number) => post<null>(`provider/resend-invite/${id}`),
 };
 
 export const salesApi = {
@@ -164,6 +174,24 @@ export const packageApi = {
   disable: (id: number) => post<ResellerPackage>(`provider/disable-package/${id}`),
 };
 
+export interface LogFilter {
+  customer?: number;
+  kind?: string;
+  status?: string;
+  event?: string;
+  vm?: number;
+  q?: string;
+  start?: string;
+  end?: string;
+}
+
+export const logApi = {
+  emails: (filter: LogFilter = {}) => request<EmailLog[]>(`provider/list-email-logs${query(filter)}`),
+  email: (id: number) => request<EmailLogDetail>(`provider/get-email-log/${id}`),
+  sms: (filter: LogFilter = {}) => request<SmsLog[]>(`provider/list-sms-logs${query(filter)}`),
+  audit: (filter: LogFilter = {}) => request<AuditLog[]>(`provider/list-audit-logs${query(filter)}`),
+};
+
 export interface InvoiceFilter {
   vm?: number;
   customer?: number;
@@ -171,14 +199,9 @@ export interface InvoiceFilter {
   end?: string;
 }
 
-const invoiceQuery = (filter: InvoiceFilter) => {
+const query = (filter: object) => {
   const params = new URLSearchParams(
     Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
   ).toString();
   return params ? `?${params}` : "";
 };
-
-export async function downloadInvoice(role: Role, invoice: Pick<Invoice, "id" | "number">) {
-  const { blob, filename } = await requestFile(`${ROLE_BASE[role]}/download-invoice/${invoice.id}`);
-  saveBlob(blob, filename ?? `${invoice.number}.pdf`);
-}

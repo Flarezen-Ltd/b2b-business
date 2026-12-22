@@ -21,10 +21,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { NAV, ROLE_LABEL } from "@/config/nav";
-import { PasswordForm } from "@/features/account/password-form";
 import { useMe } from "@/features/account/queries";
 import { SESSION_EXPIRED_EVENT } from "@/lib/api/client";
-import { qk } from "@/lib/api/keys";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { ROLE_LOGIN, type Role } from "@/lib/auth/roles";
@@ -77,27 +75,6 @@ export function AppShell({ role, defaultOpen, children }: { role: Role; defaultO
     );
   }
   if (!me.data) return <FullScreenLoader />;
-  if (me.data.must_change_password) {
-    return (
-      <main id="main" className="grid min-h-dvh place-items-center p-4 sm:p-6">
-        <div className="w-full max-w-md space-y-3">
-          <PasswordForm
-            role={role}
-            title="Choose your own password"
-            description="Your account was created with a temporary password. Set a new one to continue."
-            onChanged={() => qc.invalidateQueries({ queryKey: qk.me(role) })}
-          />
-          <div className="flex items-center justify-between">
-            <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={signOut} loading={loggingOut}>
-              Sign out
-            </Button>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <a

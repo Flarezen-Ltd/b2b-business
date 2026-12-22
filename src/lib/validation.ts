@@ -155,6 +155,12 @@ export const schemas = {
       confirm_password: z.string().min(1, "Repeat the new password"),
     })
     .refine(passwordsMatch.check, passwordsMatch.issue),
+  acceptInvite: z
+    .object({
+      new_password: newPassword,
+      confirm_password: z.string().min(1, "Repeat the password"),
+    })
+    .refine(passwordsMatch.check, passwordsMatch.issue),
   changePassword: z
     .object({
       current_password: z.string().min(1, "Enter your current password"),

@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { brandApi, companyApi, customerApi, salesApi } from "@/lib/api/endpoints";
+import { brandApi, companyApi, customerApi, logApi, salesApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/keys";
 
@@ -44,6 +44,19 @@ export const useCompany = (enabled = true) => {
 
   return query;
 };
+
+const LOGS = { staleTime: 15_000, refetchOnWindowFocus: true } as const;
+
+export const useAuditLogs = () => useQuery({ queryKey: qk.auditLogs, queryFn: () => logApi.audit(), ...LOGS });
+export const useEmailLogs = () => useQuery({ queryKey: qk.emailLogs, queryFn: () => logApi.emails(), ...LOGS });
+export const useSmsLogs = () => useQuery({ queryKey: qk.smsLogs, queryFn: () => logApi.sms(), ...LOGS });
+export const useEmailLog = (id: number | null) =>
+  useQuery({
+    queryKey: qk.emailLog(id ?? 0),
+    queryFn: () => logApi.email(id ?? 0),
+    enabled: Boolean(id),
+    staleTime: 60_000,
+  });
 
 export const useDocuments = (enabled: boolean) =>
   useQuery({

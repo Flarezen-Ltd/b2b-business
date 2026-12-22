@@ -62,6 +62,8 @@ const owner = (method: RouteRule["method"], path: string) =>
 const customer = (method: RouteRule["method"], path: string) =>
   rule(method, `reseller/${path}`, "tenant", { role: "customer" });
 
+const LOG_QUERY = ["customer", "kind", "status", "q", "start", "end"] as const;
+
 /**
  * Allow-list of the documented endpoints. Anything else is rejected, so the BFF can never be
  * used as an open relay. Paths are relative to the API's `/api/` prefix.
@@ -86,7 +88,7 @@ export const ROUTES: RouteRule[] = [
   owner("GET", "get-balance"),
   owner("GET", "list-deposits"),
   owner("GET", "list-transactions"),
-  owner("GET", "list-customer-deposits"),
+  rule("GET", "provider/list-customer-deposits", "provider", { role: "provider", query: ["status"] }),
   owner("POST", "approve-customer-deposit/\\d{1,18}"),
   owner("POST", "reject-customer-deposit/\\d{1,18}"),
   owner("GET", "get-discount"),
@@ -97,10 +99,10 @@ export const ROUTES: RouteRule[] = [
     query: ["vm", "customer", "start", "end"],
   }),
   owner("GET", "get-invoice/\\d{1,18}"),
-  owner("GET", "download-invoice/\\d{1,18}"),
   owner("POST", "update-billing-details"),
   owner("GET", "list-customers"),
   owner("POST", "create-customer"),
+  owner("POST", "resend-invite/\\d{1,18}"),
   owner("GET", "get-customer/\\d{1,18}"),
   owner("GET", "get-vm/\\d{1,18}"),
   owner("GET", "get-vm-status/\\d{1,18}"),
@@ -111,19 +113,27 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "suspend-vm/\\d{1,18}"),
   owner("POST", "cancel-vm/\\d{1,18}"),
   rule("GET", "provider/get-sales-report", "provider", { role: "provider", query: ["start", "end"] }),
+  owner("GET", "list-os-images"),
+  rule("GET", "provider/list-email-logs", "provider", { role: "provider", query: LOG_QUERY }),
+  rule("GET", "provider/list-sms-logs", "provider", { role: "provider", query: LOG_QUERY }),
+  rule("GET", "provider/list-audit-logs", "provider", {
+    role: "provider",
+    query: ["customer", "vm", "event", "q", "start", "end"],
+  }),
+  owner("GET", "get-email-log/\\d{1,18}"),
   owner("GET", "list-packages"),
   owner("POST", "enable-package"),
   owner("POST", "update-package/\\d{1,18}"),
   owner("POST", "disable-package/\\d{1,18}"),
 
   ...auth("customer", "tenant"),
+  rule("POST", "reseller/auth/accept-invite", "tenant", { sensitive: true }),
   customer("POST", "deposit-funds"),
   customer("GET", "get-balance"),
   customer("GET", "list-deposits"),
   customer("GET", "list-transactions"),
   rule("GET", "reseller/list-invoices", "tenant", { role: "customer", query: ["vm", "start", "end"] }),
   customer("GET", "get-invoice/\\d{1,18}"),
-  customer("GET", "download-invoice/\\d{1,18}"),
   customer("GET", "list-packages"),
   customer("GET", "list-os-images"),
   customer("GET", "list-vms"),

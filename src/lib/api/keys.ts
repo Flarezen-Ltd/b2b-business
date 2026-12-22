@@ -25,9 +25,13 @@ export const qk = {
   vmStatus: (id: number) => ["servers", id, "status"] as const,
   customerServers: ["customer-servers"] as const,
   customers: ["customers"] as const,
+  emailLogs: ["logs", "email"] as const,
+  emailLog: (id: number) => ["logs", "email", id] as const,
+  smsLogs: ["logs", "sms"] as const,
+  auditLogs: ["logs", "audit"] as const,
   customer: (id: number) => ["customers", id] as const,
   sales: (start?: string, end?: string) => ["sales", start ?? "", end ?? ""] as const,
-  osImages: ["os-images"] as const,
+  osImages: (role: Role) => ["os-images", role] as const,
   /** Outside `servers` on purpose: refreshing the servers must not touch a shown password. */
   credentials: (id: number) => ["server-credentials", id] as const,
 };

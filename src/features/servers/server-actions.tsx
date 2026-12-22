@@ -401,7 +401,7 @@ function ServerLogin({ server }: { server: VirtualMachine }) {
 function RebuildDialog({ server, open, onClose }: { server: VirtualMachine; open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const role = useServerRole();
-  const images = useOsImages(open);
+  const images = useOsImages(role, open);
   const [os, setOs] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [missing, setMissing] = useState<string>();

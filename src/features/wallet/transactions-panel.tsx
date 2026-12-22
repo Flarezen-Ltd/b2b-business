@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/utils/format";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { Role } from "@/lib/auth/roles";
 import type { WalletTransaction } from "@/types/api";
-import { InvoiceLink } from "./invoice-sheet";
+import { InvoiceLink } from "./invoice-dialog";
 
 const PAGE = 15;
 type Direction = "all" | "in" | "out";

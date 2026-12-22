@@ -5,11 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BadgeCheck,
-  Download,
-  KeyRound,
   Mail,
   Phone,
   Search,
+  Send,
   Server as ServerIcon,
   UserPlus,
   Users,
@@ -40,7 +39,6 @@ import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { CompanyCustomer } from "@/types/api";
 import { ActiveGate } from "./active-gate";
-import { saveBlob } from "@/lib/utils/files";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices } from "@/features/wallet/queries";
 import { useCustomer, useCustomers } from "./queries";
@@ -173,6 +171,12 @@ function Row({ customer: c }: { customer: CompanyCustomer }) {
           {c.full_name || c.email}
         </Link>
         <p className="break-all text-xs text-muted-foreground">{c.email}</p>
+        {c.invite_pending && (
+          <div className="relative z-10 mt-1.5 flex flex-wrap items-center gap-2">
+            <ToneBadge tone="warning">Invite pending</ToneBadge>
+            <ResendInvite id={c.id} />
+          </div>
+        )}
       </td>
       <td className="px-4 py-3.5 font-mono text-xs">{c.phone ?? <span className="text-muted-foreground">—</span>}</td>
       <td className="px-4 py-3.5 text-right tabular-nums">{c.vm_count}</td>
@@ -184,28 +188,24 @@ function Row({ customer: c }: { customer: CompanyCustomer }) {
 
 const EMPTY = { full_name: "", email: "", phone: "", billing_address: "" };
 
-const saveText = (filename: string, csv: string) => saveBlob(new Blob([csv], { type: "text/csv" }), filename);
-
 function AddCustomer() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
-  const [file, setFile] = useState<{ filename: string; csv: string } | null>(null);
+  const [invited, setInvited] = useState<CompanyCustomer | null>(null);
   const create = useAppMutation({
     mutationFn: customerApi.create,
     silent: true,
-    onSuccess: ({ filename, csv }) => {
-      setFile({ filename, csv });
-      saveText(filename, csv);
+    onSuccess: (customer) => {
+      setInvited(customer);
       void qc.invalidateQueries({ queryKey: qk.customers });
     },
   });
-  // The password exists only in this dialog: closing it drops the CSV from memory.
   const close = () => {
     if (create.isPending) return;
     setOpen(false);
     setForm(EMPTY);
-    setFile(null);
+    setInvited(null);
     create.reset();
   };
   const field = (name: keyof typeof EMPTY) => ({
@@ -226,38 +226,34 @@ function AddCustomer() {
       <ModalDialog
         open={open}
         onClose={close}
-        title={file ? "Customer created" : "Add a customer"}
+        title={invited ? "Invitation sent" : "Add a customer"}
         description={
-          file
-            ? "Their sign-in details were downloaded as a CSV file."
-            : "We create the account with a one-time password."
+          invited
+            ? "They can now choose their own password."
+            : "We email and text them a link to choose their own password."
         }
         footer={
-          file ? (
-            <>
-              <Button variant="outline" onClick={() => saveText(file.filename, file.csv)}>
-                <Download className="size-4" /> Download again
-              </Button>
-              <Button onClick={close}>Done</Button>
-            </>
+          invited ? (
+            <Button onClick={close}>Done</Button>
           ) : (
             <>
               <Button variant="ghost" onClick={close} disabled={create.isPending}>
                 Cancel
               </Button>
               <Button type="submit" form="add-customer" loading={create.isPending}>
-                Create customer
+                Send invitation
               </Button>
             </>
           )
         }
       >
-        {file ? (
-          <p className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm">
-            <KeyRound className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        {invited ? (
+          <p className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-sm">
+            <Send className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span>
-              Send the file to your customer securely. The password is shown only now and is never stored where we can
-              read it. They confirm their phone by SMS and choose their own password when they first sign in.
+              The link was sent to <span className="font-medium break-all">{invited.email}</span> and{" "}
+              <span className="font-medium">{invited.phone}</span>. It works once and expires after 3 days; you can send
+              a new one from the customer list. They confirm their phone by SMS when they first sign in.
             </span>
           </p>
         ) : (
@@ -294,6 +290,28 @@ function AddCustomer() {
         )}
       </ModalDialog>
     </>
+  );
+}
+
+/** Sends a new invitation to a customer who has not chosen a password yet. */
+function ResendInvite({ id, className }: { id: number; className?: string }) {
+  const resend = useAppMutation({
+    mutationFn: () => customerApi.resendInvite(id),
+    successMessage: "A new invitation was sent.",
+  });
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      loading={resend.isPending}
+      onClick={(e) => {
+        e.stopPropagation();
+        resend.mutate();
+      }}
+      className={className}
+    >
+      {!resend.isPending && <Send className="size-3.5" />} Resend invite
+    </Button>
   );
 }
 
@@ -359,6 +377,7 @@ export function CustomerDetail() {
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="break-all text-2xl font-semibold tracking-tight sm:text-3xl">{c.full_name || c.email}</h1>
           {!c.is_active && <ToneBadge tone="danger">Disabled</ToneBadge>}
+          {c.invite_pending && <ToneBadge tone="warning">Invite pending</ToneBadge>}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <a
@@ -374,9 +393,10 @@ export function CustomerDetail() {
           )}
           <span>Joined {formatDate(c.created_at, false)}</span>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Verified at={c.phone_verified_at} label="Phone" />
           <Verified at={c.email_verified_at} label="Email" />
+          {c.invite_pending && <ResendInvite id={c.id} className="ml-auto" />}
         </div>
       </section>
 
@@ -428,7 +448,7 @@ export function CustomerDetail() {
           query={invoices}
           items={invoices.data}
           role="provider"
-          description="Everything you billed this customer. Download any as PDF."
+          description="Everything you billed this customer. Print or save any as PDF."
         />
 
         <section>
