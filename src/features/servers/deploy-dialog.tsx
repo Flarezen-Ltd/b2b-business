@@ -7,6 +7,7 @@ import { Check, Rocket, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,8 @@ function DeployForm({
   const [picked, setPicked] = useState<number | null>(packageId ?? null);
   const [cyclePicked, setCyclePicked] = useState<Cycle>("monthly");
   const [osId, setOsId] = useState<number | null>(null);
+  const [autoRenew, setAutoRenew] = useState(true);
+  const autoRenewId = useId();
   const [formError, setFormError] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ plan?: string; os?: string }>({});
 
@@ -186,6 +189,7 @@ function DeployForm({
       cycle,
       hostname: values.hostname.trim().toLowerCase(),
       os_image: os.value,
+      auto_renew: autoRenew,
     });
   });
 
@@ -362,10 +366,15 @@ function DeployForm({
             </Link>
           </p>
         )}
-        <p className="pt-1 text-xs text-muted-foreground">
-          It renews automatically at this price every {CYCLE_UNIT[cycle]}. If your balance can&apos;t cover a renewal,
-          the server is suspended.
-        </p>
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
+          <label htmlFor={autoRenewId} className="min-w-0 text-xs text-muted-foreground">
+            <span className="block text-sm font-medium text-foreground">Auto-renew</span>
+            {autoRenew
+              ? `Renews at this price every ${CYCLE_UNIT[cycle]}. If your balance can't cover it, the server is suspended.`
+              : "The server is suspended at its due date, without a charge."}
+          </label>
+          <Switch id={autoRenewId} checked={autoRenew} onCheckedChange={setAutoRenew} />
+        </div>
       </section>
     </form>
   );

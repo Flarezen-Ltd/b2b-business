@@ -233,6 +233,8 @@ export interface VirtualMachine {
   os_label: string | null;
   os_icon: string | null;
   cycle: "monthly" | "yearly";
+  /** Renews by itself at its due date; off, it is suspended then without a charge. */
+  auto_renew: boolean;
   /** Charged every cycle. */
   price: string;
   status: ServerStatus;
@@ -253,6 +255,7 @@ export interface DeployInput {
   cycle: "monthly" | "yearly";
   hostname: string;
   os_image: number;
+  auto_renew: boolean;
 }
 
 /** The login of a server. Fetched live each time and never kept anywhere but memory. */
@@ -282,8 +285,11 @@ export interface CustomerVm extends VirtualMachine {
 }
 
 /** A customer of the reseller's portal, as the reseller sees them. */
+export type CustomerStatus = "active" | "suspended" | "closed";
+
 export interface CompanyCustomer extends User {
   is_active: boolean;
+  status: CustomerStatus;
   /** Invited by the reseller and has not chosen a password yet. */
   invite_pending: boolean;
   balance: string;
