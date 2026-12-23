@@ -3,6 +3,12 @@ import { formatDate, isHexColor, resolveAsset } from "@/lib/utils/format";
 import { toMinor } from "@/lib/utils/money";
 import type { InvoiceDetail } from "@/types/api";
 
+const FOOT = "#2e3191";
+const ALIGNS = ["left", "center", "right"] as const;
+const BACKDROPS = ["top", "center", "bottom"] as const;
+const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
+  allowed.find((a) => a === value) ?? fallback;
+
 const esc = (value: string | null | undefined) => (value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const plain = (amount: string) => (toMinor(amount) / 100).toFixed(2);
@@ -22,17 +28,87 @@ const stamp = (value: string) =>
 
 const row = (label: string, value: string) => `<tr><td>${esc(label)}</td><td><b>${value}</b></td></tr>`;
 
-/** The invoice as a standalone A4 page. Its colours are the issuer's own brand, not the app theme. */
-function invoiceHtml(invoice: InvoiceDetail): string {
-  const accent = isHexColor(invoice.branding?.brand_color) ? invoice.branding.brand_color : "#2e3192";
-  const banner = resolveAsset(invoice.branding?.invoice_header);
-  const logo = resolveAsset(invoice.branding?.logo);
+/**
+ * The invoice as a standalone A4 page. Its colours and images are the issuer's own design, not the app theme.
+ * `preview` also accepts blob: URLs, for files picked but not yet saved.
+ */
+export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
+  const design = invoice.branding ?? ({} as Partial<InvoiceDetail["branding"]>);
+  const asset = (url: string | null | undefined) => (preview && url?.startsWith("blob:") ? url : resolveAsset(url));
+  const accent = isHexColor(design.brand_color) ? design.brand_color : "#2e3192";
+  const headColor = isHexColor(design.invoice_header_color) ? design.invoice_header_color : accent;
+  const footColor = isHexColor(design.invoice_footer_color) ? design.invoice_footer_color : FOOT;
+  const paper = isHexColor(design.invoice_background_color) ? design.invoice_background_color : "#ffffff";
+  const size_ = (v: unknown, min: number, max: number) => {
+    const n = v === null || v === "" || v === undefined ? NaN : Number(v);
+    return n >= min && n <= max ? Math.round(n) : null;
+  };
+  const headHeight = size_(design.invoice_header_height, 60, 300);
+  const footHeight = size_(design.invoice_footer_height, 4, 80) ?? 14;
+  const headOpacity = size_(design.invoice_header_opacity, 5, 100) ?? 100;
+  const banner = asset(design.invoice_header);
+  const ownLogo = asset(design.invoice_logo);
+  // On a banner only a logo chosen for the invoice is drawn; the portal logo belongs to the plain bar.
+  const logo = ownLogo ?? (banner ? null : asset(design.logo));
+  const extra = asset(design.invoice_extra_logo);
+  const spot = (x: unknown, y: unknown) => {
+    const [a, b] = [x, y].map((v) => (v === null || v === "" || v === undefined ? NaN : Number(v)));
+    return a >= 0 && a <= 100 && b >= 0 && b <= 100 ? { x: a, y: b } : null;
+  };
+  type Logo = { id: string; src: string; side: (typeof ALIGNS)[number]; at: { x: number; y: number } | null };
+  const logos: Logo[] = [
+    ...(logo
+      ? [
+          {
+            id: "logo",
+            src: logo,
+            side: pick(design.invoice_logo_position, ALIGNS, "left"),
+            at: spot(design.invoice_logo_x, design.invoice_logo_y),
+          },
+        ]
+      : []),
+    ...(extra
+      ? [
+          {
+            id: "extra",
+            src: extra,
+            side: pick(design.invoice_extra_logo_position, ALIGNS, "right"),
+            at: spot(design.invoice_extra_logo_x, design.invoice_extra_logo_y),
+          },
+        ]
+      : []),
+  ];
+  const tag = (l: (typeof logos)[number], style = "") =>
+    `<img${l.at ? ' class="free"' : ""} src="${esc(l.src)}" alt=""${preview ? ` data-drag="${l.id}" draggable="false"` : ""}${style}>`;
+  const flow = logos.filter((l) => !l.at);
+  const slots =
+    (flow.length
+      ? `<div class="slots">${ALIGNS.map(
+          (side) =>
+            `<div class="s ${side}">${flow
+              .filter((l) => l.side === side)
+              .map((l) => tag(l))
+              .join("")}</div>`,
+        ).join("")}</div>`
+      : "") +
+    logos
+      .filter((l) => l.at)
+      .map((l) => tag(l, ` style="left:${l.at!.x}%;top:${l.at!.y}%;transform:translate(-${l.at!.x}%,-${l.at!.y}%)"`))
+      .join("");
+  const backdrop = asset(design.invoice_background);
+  const opacity = Math.min(100, Math.max(5, Number(design.invoice_background_opacity) || 15)) / 100;
+  const size = Math.min(100, Math.max(20, Number(design.invoice_background_size) || 100));
+  const named = pick(design.invoice_background_position, BACKDROPS, "center");
+  const backdropAt = spot(design.invoice_background_x, design.invoice_background_y) ?? {
+    x: 50,
+    y: named === "top" ? 0 : named === "bottom" ? 100 : 50,
+  };
   const issuer = invoice.issuer;
   const to = invoice.bill_to;
   const cur = invoice.currency;
   const void_ = invoice.status === "void";
   const receipt = invoice.kind === "deposit_receipt";
-  const price = (amount: string) => (cur === "BDT" ? `Tk ${plain(amount)}` : `${plain(amount)} ${esc(cur)}`);
+  const price = (amount: string) => (cur === "BDT" ? `Tk\u00a0${plain(amount)}` : `${plain(amount)} ${esc(cur)}`);
   const title = issuer.tax_id ? "Mushak-6.3 Tax Invoice" : receipt ? "Receipt" : "Invoice";
   const paid = void_ ? "0.00" : plain(invoice.total);
   const pay = invoice.payment;
@@ -47,10 +123,16 @@ function invoiceHtml(invoice: InvoiceDetail): string {
     })
     .join("");
 
+  // A handful of specs sit in one row, as before; a long list (OS, IPs, bandwidth…) wraps into rows of four instead of running off the page.
+  const cells =
+    invoice.server?.specs.map((spec) => `<td><span>${esc(spec.label)}</span><b>${esc(spec.value)}</b></td>`) ?? [];
+  const perRow = cells.length > 5 ? 4 : Math.max(cells.length, 1);
+  const specRows = Array.from({ length: Math.ceil(cells.length / perRow) }, (_, i) => {
+    const row = cells.slice(i * perRow, (i + 1) * perRow);
+    return `<tr>${row.concat(Array(perRow - row.length).fill("<td></td>")).join("")}</tr>`;
+  }).join("");
   const specs = invoice.server
-    ? `<h3>Server · ${esc(invoice.server.name)}</h3><table class="grid specs"><tr>${invoice.server.specs
-        .map((spec) => `<td><span>${esc(spec.label)}</span><b>${esc(spec.value)}</b></td>`)
-        .join("")}</tr></table>`
+    ? `<h3>Server · ${esc(invoice.server.name)}</h3><table class="grid specs${cells.length > 5 ? " wrap" : ""}">${specRows}</table>`
     : "";
 
   const toLines = [to.address, [to.phone, to.email].filter(Boolean).join(", ")].filter(Boolean);
@@ -63,41 +145,49 @@ function invoiceHtml(invoice: InvoiceDetail): string {
   const contact = [issuer.address || fallback?.address, reach.join(" | ")].filter(Boolean);
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(invoice.number)}</title><style>
-:root{--accent:${accent};--ink:#1f2937;--mute:#4b5563;--foot:#2e3191;--shape:#f1f2f2;--panel:#e5e7eb}
+:root{--head:${headColor};--ink:#1f2937;--mute:#4b5563;--foot:${footColor};--shape:#f1f2f2;--panel:#e5e7eb;--paper:${paper}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;background:#fff;color:var(--ink);font:12.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
-.page{position:relative;display:flex;flex-direction:column;width:100%;max-width:794px;min-height:1123px;margin:0 auto;overflow:hidden}
+body{margin:0;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);font:12.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{position:relative;background:var(--paper);display:flex;flex-direction:column;width:100%;max-width:794px;min-height:1123px;margin:0 auto;overflow:hidden}
 .shape{position:absolute;right:0;bottom:0;height:100%;width:auto;fill:var(--shape);pointer-events:none}
-.banner,.plain,.body,.foot,.bar{position:relative}
-.banner{display:block;width:100%;height:auto}
-.plain{display:flex;align-items:center;min-height:96px;padding:0 48px;background:var(--accent)}.plain img{max-height:52px;max-width:220px}
+${headOpacity < 100 ? ".hero{background:var(--head)}\n" : ""}.hero,.banner,.plain,.body,.foot,.bar{position:relative}
+.bg{position:absolute;left:${backdropAt.x}%;top:${backdropAt.y}%;transform:translate(-${backdropAt.x}%,-${backdropAt.y}%);width:${size}%;height:auto;max-height:100%;object-fit:contain;opacity:${opacity};pointer-events:none}
+.free{position:absolute;max-height:52px;max-width:220px}${preview ? "\n[data-drag]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.page{cursor:move}" : ""}
+.banner{display:block;width:100%;${headOpacity < 100 ? `opacity:${headOpacity / 100};` : ""}${headHeight ? `height:${headHeight}px;object-fit:cover` : "height:auto"}}
+.plain{min-height:${headHeight ?? 96}px;background:var(--head)}
+.slots{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:${headHeight ?? 96}px;padding:0 48px}.hero .slots{position:absolute;inset:0}
+.s{display:flex;align-items:center;gap:14px;min-width:0}.s.center{justify-content:center}.s.right{justify-content:flex-end}.s img{max-height:52px;max-width:220px}
 .body{flex:1;padding:0 48px 24px}
 .head{display:flex;justify-content:space-between;gap:24px;margin-top:32px;padding:22px 20px;background:var(--panel)}
 .head h1{margin:0 0 12px;font-size:20px;line-height:1.2;letter-spacing:-.01em}.head p{margin:2px 0}
-.head .r{text-align:right}.head .tt{margin:0 0 6px;font-size:16px;font-weight:700}
+.head>div,.two>div{min-width:0}.head .r{text-align:right}.head .tt{margin:0 0 6px;font-size:16px;font-weight:700}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;margin-top:26px}
-h3{margin:22px 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.two h3{margin-top:0}
+h3{break-after:avoid;margin:22px 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.two h3{margin-top:0}
 .name{margin:10px 0 4px;font-size:14px;font-weight:700}
-.kv td{padding:2px 14px 2px 0}.kv td:first-child{color:var(--mute)}
+.kv td{padding:2px 14px 2px 0}.kv td:first-child{color:var(--mute);white-space:nowrap}
 .badge{display:inline-block;padding:1px 12px;border-radius:999px;background:#2f7d32;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em}
 .badge.void{background:#6b7280}
-table.grid{width:100%;margin-top:24px;border-collapse:collapse;border:1px solid #111}
+table.grid{width:100%;max-width:100%;margin-top:24px;border-collapse:collapse;border:1px solid #111}
 .grid th,.grid td{padding:7px 10px;border:1px solid #111;text-align:left}.grid th{font-size:12px}
+.grid:not(.tx):not(.specs){table-layout:fixed}thead{display:table-header-group}tfoot{display:table-row-group}
 .grid col.d{width:50%}.grid col.q{width:12%}.grid col.u{width:19%}.grid col.t{width:19%}.grid .r{text-align:right}.grid .c{text-align:center}.grid tr{break-inside:avoid}
 .sub{margin-top:1px;font-size:11px;color:var(--mute)}
 .sum td{padding:8px 10px;font-weight:700;text-align:right}.sum td:first-child{border-right:1px solid #111}.big td{font-size:14px;padding:11px 10px}
 .tx{margin-top:8px}.tx th{background:var(--panel);text-align:center}.tx td{text-align:center}
-.specs{margin-top:0}.specs td{padding:9px 12px}.specs span{display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.specs{margin-top:0}.specs.wrap{table-layout:fixed}.specs td{padding:9px 12px}.specs span{overflow-wrap:normal;display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .void-note{margin:18px 0 0;padding:10px 12px;border:1px solid #9ca3af;background:#f3f4f6}
 .foot{padding:0 48px 22px;text-align:center;color:var(--mute);font-size:11.5px}.foot p{margin:2px 0}.foot .ink{margin-top:6px;color:var(--ink);font-weight:500}
-.bar{height:14px;background:var(--foot)}
+.bar{height:${footHeight}px;background:var(--foot)}
 .mark{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:150px;font-weight:800;letter-spacing:.12em;color:#9ca3af;opacity:.14;pointer-events:none}
+.fit1 .head{margin-top:20px;padding:16px 20px}.fit1 .two{margin-top:18px}.fit1 h3{margin:14px 0 6px}.fit1 table.grid{margin-top:16px}.fit1 table.specs{margin-top:0}.fit1 .grid th,.fit1 .grid td{padding:5px 10px}.fit1 .foot{padding-bottom:14px}
+.fit2 .head{margin-top:14px;padding:12px 16px}.fit2 .two{margin-top:12px}.fit2 h3{margin:10px 0 4px}.fit2 table.grid{margin-top:12px}.fit2 table.specs{margin-top:0}.fit2 .grid th,.fit2 .grid td{padding:3px 8px}.fit2 .body{padding-bottom:8px}.fit2 .foot{padding-bottom:10px;font-size:11px}
 @page{size:A4;margin:0}
 @media print{.page{max-width:none;min-height:297mm}}
 @media (max-width:640px){.two{grid-template-columns:1fr}}
 </style></head><body><div class="page">
-${banner ? `<img class="banner" src="${esc(banner)}" alt="">` : `<div class="plain">${logo ? `<img src="${esc(logo)}" alt="">` : ""}</div>`}
-<svg class="shape" viewBox="0 0 924 1308" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M584 1035C590 880 740 730 924 694V812C800 850 718 930 703 1035Z"/><path d="M600 1308C610 1130 740 990 924 958V1075C820 1100 740 1180 722 1308Z"/></svg>
+${backdrop ? `<img class="bg" src="${esc(backdrop)}" alt=""${preview ? ' data-drag="bg" draggable="false"' : ""}>` : ""}
+${banner ? `<div class="hero"><img class="banner" src="${esc(banner)}" alt="">${slots}</div>` : `<div class="plain">${slots}</div>`}
+${invoice.is_b2b ? `<svg class="shape" viewBox="0 0 924 1308" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M584 1035C590 880 740 730 924 694V812C800 850 718 930 703 1035Z"/><path d="M600 1308C610 1130 740 990 924 958V1075C820 1100 740 1180 722 1308Z"/></svg>` : ""}
 ${void_ ? '<div class="mark">VOID</div>' : ""}
 <div class="body">
 <div class="head"><div><h1>Invoice # ${esc(invoice.number)}</h1><p>Date Issued: <b>${esc(
@@ -133,11 +223,28 @@ ${specs}
 </div></body></html>`;
 }
 
+/**
+ * An invoice that runs only a little past one A4 sheet would print its footer bar alone on a second page.
+ * Tighten the spacing in steps until it fits; a genuinely longer invoice keeps the normal layout and flows over.
+ */
+function fitToPage(doc: Document) {
+  const page = doc.querySelector<HTMLElement>(".page");
+  if (!page) return;
+  const sheet = 1123;
+  if (page.offsetHeight <= sheet || page.offsetHeight > sheet * 1.2) return;
+  for (const step of ["fit1", "fit2"]) {
+    page.classList.add(step);
+    if (page.offsetHeight <= sheet) return;
+  }
+  page.classList.remove("fit1", "fit2");
+}
+
 /** Opens the browser's print dialog for the invoice; "Save as PDF" is one of its printers. */
 export function printInvoice(invoice: InvoiceDetail) {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  // A4-sized and off screen: some browsers lay a printed frame out at its own size, and a 0 x 0 or hidden one prints wrong.
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0";
   frame.srcdoc = invoiceHtml(invoice);
   // Browsers name the saved PDF after the page title.
   const title = document.title;
@@ -148,6 +255,7 @@ export function printInvoice(invoice: InvoiceDetail) {
   frame.onload = () => {
     const win = frame.contentWindow;
     if (!win) return done();
+    fitToPage(win.document);
     document.title = invoice.number;
     win.addEventListener("afterprint", done);
     win.focus();
