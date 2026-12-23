@@ -42,14 +42,14 @@ export function DiscountCard() {
         <CardTitle>
           {
             <span className="flex items-center gap-2">
-              <BadgePercent className="size-5 text-primary" /> Your B2B discount
+              <BadgePercent className="size-5 text-brand-ink" /> Your B2B discount
             </span>
           }
         </CardTitle>
         <CardDescription>{`Based on ${formatMoney(toMinor(data.cumulative_deposit))} of approved deposits`}</CardDescription>
         <CardAction>
           {
-            <Link href="/wallet?add=1" className="text-sm font-semibold text-primary hover:underline">
+            <Link href="/wallet?add=1" className="text-sm font-semibold text-brand-ink hover:underline">
               Add funds
             </Link>
           }
@@ -65,7 +65,7 @@ export function DiscountCard() {
           ).map(([name, value]) => (
             <div key={name} className="rounded-xl border bg-muted/40 p-4 text-center">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{name}</p>
-              <p className="mt-1 text-3xl font-semibold text-primary">{formatPercent(value)}</p>
+              <p className="mt-1 text-3xl font-semibold text-brand-ink">{formatPercent(value)}</p>
               <p className="text-xs text-muted-foreground">off list price</p>
             </div>
           ))}

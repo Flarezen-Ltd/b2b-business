@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
-import { PageSkeleton } from "@/components/shared/loading";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { ErrorState } from "@/components/shared/states";
 import { useCompany, useDocuments } from "./queries";
 import { useAppMutation } from "@/hooks/use-app-mutation";

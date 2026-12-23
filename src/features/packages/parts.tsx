@@ -98,7 +98,7 @@ export function PackageSpecs({ item }: { item: CustomerPackage }) {
     <ul className="space-y-2 text-sm">
       {specs.map(({ icon: Icon, label, value }) => (
         <li key={label} className="flex items-center gap-2.5">
-          <Icon className="size-4 shrink-0 text-primary" aria-label={label} />
+          <Icon className="size-4 shrink-0 text-brand-ink" aria-label={label} />
           <span>{value}</span>
         </li>
       ))}
@@ -122,7 +122,7 @@ export function NoMatches({ onReset }: { onReset: () => void }) {
         title="No packages match"
         description="Try another processor, region or search."
         action={
-          <button type="button" onClick={onReset} className="text-sm font-semibold text-primary hover:underline">
+          <button type="button" onClick={onReset} className="text-sm font-semibold text-brand-ink hover:underline">
             Clear filters
           </button>
         }

@@ -265,7 +265,8 @@ export interface OsImage {
   icon: string;
 }
 
-export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
+/** `unpaid`: ordered by the reseller, waiting for the customer to pay. */
+export type ServerStatus = "unpaid" | "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
 
 export interface VirtualMachine {
   id: number;

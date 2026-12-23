@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
-import { Stagger } from "@/components/shared/motion";
-import { Coins, Download, FileText, PiggyBank, Receipt, Search, ShoppingCart, TrendingUp } from "lucide-react";
+import { Coins, Download, FileText, PiggyBank, Receipt, Search, ShoppingCart, TrendingDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { TextField } from "@/components/shared/fields";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ServerStatusBadge } from "@/features/servers/parts";
 import { useSalesReport } from "./queries";
@@ -129,8 +128,8 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
             variant="outline"
             size="sm"
             className="ml-auto"
-            onClick={() => exportOrders(orders)}
-            disabled={!orders.length}
+            onClick={() => exportOrders(matches)}
+            disabled={!matches.length}
           >
             <Download className="size-3.5" /> Export CSV
           </Button>
@@ -170,7 +169,7 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
                         <td className="px-4 py-3">
                           <Link
                             href={`/services/${o.vm_id}`}
-                            className="break-all font-medium leading-tight transition-colors hover:text-primary"
+                            className="break-all font-medium leading-tight transition-colors hover:text-brand-ink"
                           >
                             {o.hostname}
                           </Link>
@@ -178,7 +177,7 @@ function OrdersTable({ orders }: { orders: SalesOrder[] }) {
                             {o.plan} <ServerStatusBadge status={o.status} />
                             <Link
                               href={`/services/${o.vm_id}#invoices`}
-                              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                              className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline"
                             >
                               <FileText className="size-3.5" aria-hidden /> Invoices
                             </Link>
@@ -241,7 +240,7 @@ function Report() {
 
         {report.isPending ? (
           <div className="space-y-5" aria-busy="true" aria-label="Loading report">
-            <StatGridSkeleton />
+            <StatGridSkeleton count={4} />
             <CardSkeleton chart />
             <CardSkeleton rows={4} />
           </div>
@@ -254,7 +253,7 @@ function Report() {
             className={cn("space-y-5 transition-opacity", report.isFetching && "opacity-60")}
             aria-busy={report.isFetching}
           >
-            <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <StatStrip>
               <StatCard icon={ShoppingCart} label="Sales" value={String(totals.sales)} hint="Orders and renewals" />
               <StatCard icon={Coins} label="Revenue" value={formatMoney(revenue)} hint="Paid by your customers" />
               <StatCard
@@ -262,16 +261,15 @@ function Report() {
                 label="Cost"
                 value={formatMoney(toMinor(totals.total_cost))}
                 hint="Paid to MetroVPS"
-                tone="warning"
               />
               <StatCard
-                icon={profit < 0 ? TrendingUp : PiggyBank}
+                icon={profit < 0 ? TrendingDown : PiggyBank}
                 label="Profit"
                 value={formatMoney(profit, "BDT", { signed: true })}
                 hint={revenue > 0 ? `${margin}% margin` : "No sales in this period"}
                 tone={profit < 0 ? "danger" : profit > 0 ? "success" : "neutral"}
               />
-            </Stagger>
+            </StatStrip>
 
             {totals.sales === 0 && !data.orders.length ? (
               <Card>
@@ -310,7 +308,8 @@ function Report() {
                           <span className="size-2.5 rounded-full bg-warning/70" /> Cost to MetroVPS
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="size-2.5 rounded-full bg-success" /> Your profit
+                          <span className={cn("size-2.5 rounded-full", profit < 0 ? "bg-destructive" : "bg-success")} />{" "}
+                          {profit < 0 ? "Your loss" : "Your profit"}
                         </span>
                       </div>
                     </CardContent>

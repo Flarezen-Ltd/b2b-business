@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function PageHeader({
   title,
@@ -7,20 +8,18 @@ export function PageHeader({
   eyebrow,
 }: {
   title: string;
-  description?: string;
+  /** Null while it loads. */
+  description?: string | null;
   actions?: ReactNode;
   eyebrow?: string;
 }) {
   return (
-    <div className="mb-6 flex animate-fade-up flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-xs font-semibold tracking-[0.14em] text-brand-ink uppercase">{eyebrow}</p>}
-        <h1 className="font-display text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{title}</h1>
-        <span
-          aria-hidden
-          className="bg-brand-gradient mt-2 block h-1 w-12 origin-left animate-[grow-x_0.7s_0.2s_ease-out_backwards] rounded-full"
-        />
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 space-y-1">
+        {eyebrow && <p className="text-xs font-medium text-muted-foreground">{eyebrow}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{title}</h1>
+        {description === null && <Skeleton className="h-5 w-72 max-w-full" />}
+        {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

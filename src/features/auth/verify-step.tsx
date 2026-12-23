@@ -77,7 +77,7 @@ export function VerifyStep({ role, phone, justSent = true, onVerified, onBack }:
         <ArrowLeft className="size-4" />
         Back
       </button>
-      <div className="mb-5 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+      <div className="mb-5 grid size-9 place-items-center rounded-lg bg-primary/10 text-brand-ink">
         <Smartphone className="size-4" />
       </div>
       <AuthHeading

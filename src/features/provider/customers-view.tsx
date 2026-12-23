@@ -25,9 +25,9 @@ import { Button } from "@/components/ui/button";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { customerApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/keys";
-import { CardSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
-import { Stagger } from "@/components/shared/motion";
-import { StatCard } from "@/components/shared/stat-card";
+import { CardSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ToneBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -62,7 +62,7 @@ function List() {
   if (customers.isPending) {
     return (
       <div className="space-y-5" aria-busy="true" aria-label="Loading customers">
-        <StatGridSkeleton count={3} className="grid-cols-2 gap-3 sm:gap-4" />
+        <StatGridSkeleton count={3} />
         <CardSkeleton rows={5} />
       </div>
     );
@@ -94,7 +94,7 @@ function List() {
 
   return (
     <div className="space-y-5">
-      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <StatStrip>
         <StatCard icon={Users} label="Customers" value={String(items.length)} hint="Signed up on your portal" />
         <StatCard
           icon={ServerIcon}
@@ -104,7 +104,7 @@ function List() {
           tone="success"
         />
         <StatCard icon={Wallet} label="Wallet balances" value={formatPrice(held)} hint="Held for your customers" />
-      </Stagger>
+      </StatStrip>
 
       <Card className="scroll-mt-16 gap-0 overflow-clip py-0">
         <StickyToolbar className="rounded-t-xl p-4">
@@ -167,7 +167,7 @@ function Row({ customer: c }: { customer: CompanyCustomer }) {
       <td className="px-4 py-3.5">
         <Link
           href={`/customers/${c.id}`}
-          className="font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-primary"
+          className="font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-brand-ink"
         >
           {c.full_name || c.email}
         </Link>
@@ -255,7 +255,7 @@ function AddCustomer() {
       >
         {invited ? (
           <p className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-sm">
-            <Send className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <Send className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
             <span>
               The link was sent to <span className="font-medium break-all">{invited.email}</span> and{" "}
               <span className="font-medium">{invited.phone}</span>. It works once and expires after 3 days; you can send
@@ -495,7 +495,7 @@ export function CustomerDetail() {
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <a
             href={`mailto:${c.email}`}
-            className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-primary"
+            className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-brand-ink"
           >
             <Mail className="size-4 shrink-0" aria-hidden /> {c.email}
           </a>
@@ -513,10 +513,10 @@ export function CustomerDetail() {
         <CustomerActions customer={c} />
       </section>
 
-      <Stagger className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">
+      <StatStrip className="mb-5">
         <StatCard icon={Wallet} label="Wallet balance" value={formatPrice(toFine(c.balance))} hint="Pays renewals" />
         <StatCard icon={ServerIcon} label="Servers" value={String(c.vm_count)} hint="Ordered on your portal" />
-      </Stagger>
+      </StatStrip>
 
       <div className="space-y-5">
         <Card className="overflow-hidden">
@@ -532,7 +532,7 @@ export function CustomerDetail() {
                   <div className="min-w-40 flex-1">
                     <Link
                       href={`/services/${vm.id}`}
-                      className="break-all font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-primary"
+                      className="break-all font-medium leading-tight transition-colors after:absolute after:inset-0 hover:text-brand-ink"
                     >
                       {vm.hostname}
                     </Link>

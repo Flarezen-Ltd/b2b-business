@@ -1,31 +1,22 @@
+import { StatStrip } from "@/components/shared/stat-card";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils/cn";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/** Same frame as `StatCard`: label and icon, value, hint. */
-export function StatCardSkeleton() {
+/** Same frame as a `StatStrip` of `StatCard`s. */
+export function StatGridSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <Card className="gap-3 p-5">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="size-8 rounded-md" />
-      </div>
-      <Skeleton className="h-7 w-32" />
-      <Skeleton className="h-3 w-20" />
-    </Card>
-  );
-}
-
-export function StatGridSkeleton({ count = 4, className }: { count?: number; className?: string }) {
-  return (
-    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4", className)}>
+    <StatStrip>
       {range(count).map((i) => (
-        <StatCardSkeleton key={i} />
+        <div key={i} className="space-y-3 bg-card p-4 sm:p-5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-3 w-20" />
+        </div>
       ))}
-    </div>
+    </StatStrip>
   );
 }
 
@@ -100,30 +91,6 @@ export function CardGridSkeleton({ count = 3, className }: { count?: number; cla
           <Skeleton className="mt-2 h-9 w-full" />
         </Card>
       ))}
-    </div>
-  );
-}
-
-export function PageSkeleton() {
-  return (
-    <div className="space-y-6" role="status" aria-busy="true" aria-label="Loading">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
-      <StatGridSkeleton />
-      <CardSkeleton rows={4} />
-    </div>
-  );
-}
-
-export function FullScreenLoader() {
-  return (
-    <div className="grid min-h-dvh place-items-center bg-background">
-      <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
-        <Spinner className="size-6" />
-        Loading your workspace…
-      </div>
     </div>
   );
 }

@@ -28,7 +28,7 @@ function Delivery({ status }: { status: DeliveryStatus }) {
 function Person({ id, name }: { id: number | null; name: string | null }) {
   if (!name) return <span className="text-muted-foreground">—</span>;
   return id ? (
-    <Link href={`/customers/${id}`} className="relative z-10 hover:text-primary hover:underline">
+    <Link href={`/customers/${id}`} className="relative z-10 hover:text-brand-ink hover:underline">
       {name}
     </Link>
   ) : (
@@ -150,7 +150,7 @@ function Audit() {
           </td>
           <td className="px-4 py-3">
             {l.vm_id ? (
-              <Link href={`/services/${l.vm_id}`} className="break-all hover:text-primary hover:underline">
+              <Link href={`/services/${l.vm_id}`} className="break-all hover:text-brand-ink hover:underline">
                 {l.hostname ?? `#${l.vm_id}`}
               </Link>
             ) : (
@@ -187,7 +187,7 @@ function Emails({ onOpen }: { onOpen: (id: number) => void }) {
             <button
               type="button"
               onClick={() => onOpen(l.id)}
-              className="text-left font-medium leading-tight after:absolute after:inset-0 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+              className="text-left font-medium leading-tight after:absolute after:inset-0 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-ring"
             >
               {l.subject}
             </button>

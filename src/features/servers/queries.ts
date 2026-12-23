@@ -11,10 +11,11 @@ import { qk } from "@/lib/api/keys";
 const SETTING_UP = new Set(["pending", "provisioning"]);
 const SERVER_POLL = { pending: 10_000, idle: 60_000 } as const;
 
-export const useServers = () =>
+export const useServers = (enabled = true) =>
   useQuery({
     queryKey: qk.servers,
     queryFn: serverApi.list,
+    enabled,
     staleTime: 5_000,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>

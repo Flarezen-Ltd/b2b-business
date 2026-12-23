@@ -99,7 +99,7 @@ export function InvoiceDialog({ role, id, onClose }: { role: Role; id: number | 
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-lg">
         <DialogHeader className="border-b border-border px-6 py-4 pr-12 text-left">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-brand-ink">
               <Icon className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -221,7 +221,7 @@ export function InvoiceLink({ role, id, label = "Receipt" }: { role: Role; id: n
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative z-10 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative z-10 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         <Receipt className="size-3.5" aria-hidden />
         {label}

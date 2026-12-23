@@ -93,7 +93,7 @@ export function FileField({
           <p className={cn("text-xs text-muted-foreground", file && "truncate")}>
             {file ? `${file.name} · ${size(file.size)}` : removed ? "Will be removed when you save" : hint}
           </p>
-          <p className="text-xs text-muted-foreground/80">
+          <p className="text-xs text-muted-foreground">
             {rule.extensions.join(", ").toUpperCase()} · up to {rule.maxMB} MB
           </p>
         </div>

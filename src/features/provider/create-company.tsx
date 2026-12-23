@@ -44,7 +44,7 @@ export function CreateCompany() {
   return (
     <Card className="mx-auto max-w-lg">
       <CardContent className="p-6 sm:p-8">
-        <span className="mb-4 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+        <span className="mb-4 grid size-9 place-items-center rounded-lg bg-primary/10 text-brand-ink">
           <Building2 className="size-4" />
         </span>
         <h2 className="text-xl font-semibold">Create your company</h2>

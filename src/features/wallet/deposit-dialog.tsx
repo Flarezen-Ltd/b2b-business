@@ -155,7 +155,7 @@ function DepositForm({ role, balance, approver, onClose, onBusy }: Props & { onB
               className={cn(
                 "rounded-xl border py-2 text-xs font-semibold tabular-nums transition-all",
                 amount === value * 100
-                  ? "border-primary bg-primary/12 text-primary"
+                  ? "border-primary bg-primary/12 text-brand-ink"
                   : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
               )}
             >

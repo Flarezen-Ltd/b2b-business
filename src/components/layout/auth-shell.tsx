@@ -68,14 +68,14 @@ export function AuthShell({ role, children }: { role: Role; children: ReactNode 
           <Link href="/" aria-label={`${name} home`} className="self-start">
             <Logo className="h-9" />
           </Link>
-          <div className="max-w-lg animate-fade-up">
+          <div className="max-w-lg">
             <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-brand-1 uppercase">{ROLE_LABEL[role]}</p>
             <h2 className="font-display text-4xl leading-tight font-semibold xl:text-5xl">
               {copy.title}
               <br />
               <span className="text-brand-gradient">{copy.accent}</span>
             </h2>
-            <ul className="stagger mt-10 space-y-5">
+            <ul className="mt-10 space-y-5">
               {copy.perks.map((p) => (
                 <li key={p.title} className="flex gap-4">
                   <span className="grid size-11 shrink-0 place-items-center rounded-xl border bg-foreground/5 text-brand-1">
@@ -119,7 +119,7 @@ export function AuthShell({ role, children }: { role: Role; children: ReactNode 
         </div>
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-10">
           <Logo className="mb-8 h-7 self-start lg:hidden" />
-          <div className="animate-fade-up">{children}</div>
+          {children}
         </div>
       </main>
     </div>

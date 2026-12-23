@@ -40,7 +40,7 @@ function PlanCard({
   return (
     <article
       aria-label={item.name}
-      className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs lift"
+      className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-colors hover:border-primary/40"
     >
       <span
         aria-hidden
@@ -138,7 +138,12 @@ export function CustomerPackages() {
           )}
         </div>
       )}
-      <DeployDialog open={deploying !== null} packageId={deploying ?? undefined} onClose={() => setDeploying(null)} />
+      <DeployDialog
+        open={deploying !== null}
+        packageId={deploying ?? undefined}
+        cycle={cycle}
+        onClose={() => setDeploying(null)}
+      />
     </>
   );
 }

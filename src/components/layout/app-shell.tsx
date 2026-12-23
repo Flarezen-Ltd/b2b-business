@@ -1,15 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { FullScreenLoader } from "@/components/shared/loading";
+import { AppSkeleton } from "@/components/shared/page-skeleton";
+import { useBrand } from "@/components/providers/brand-provider";
 import { ErrorState } from "@/components/shared/states";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -20,19 +19,23 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { NAV, ROLE_LABEL } from "@/config/nav";
+import { NAV } from "@/config/nav";
 import { useMe } from "@/features/account/queries";
 import { SESSION_EXPIRED_EVENT } from "@/lib/api/client";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import { ROLE_LOGIN, type Role } from "@/lib/auth/roles";
 import { AppSidebar } from "./app-sidebar";
+import { MobileNav } from "./mobile-nav";
+import { QuickSearch } from "./quick-search";
+import { HeaderBalance } from "./sidebar-balance";
 
 export function AppShell({ role, defaultOpen, children }: { role: Role; defaultOpen: boolean; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const qc = useQueryClient();
   const me = useMe(role);
+  const { name } = useBrand();
   const [loggingOut, setLoggingOut] = useState(false);
   const section = NAV[role].find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const isSubpage = section && pathname !== section.href;
@@ -74,7 +77,7 @@ export function AppShell({ role, defaultOpen, children }: { role: Role; defaultO
       </div>
     );
   }
-  if (!me.data) return <FullScreenLoader />;
+  if (!me.data) return <AppSkeleton sidebarOpen={defaultOpen} />;
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <a
@@ -83,14 +86,10 @@ export function AppShell({ role, defaultOpen, children }: { role: Role; defaultO
       >
         Skip to content
       </a>
-      <AppSidebar role={role} />
-      <SidebarInset className="isolate min-w-0">
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -top-40 -right-40 size-[520px] rounded-full bg-brand-1/10 blur-[120px]" />
-          <div className="absolute -bottom-48 left-1/4 size-[460px] rounded-full bg-brand-2/10 blur-[130px]" />
-        </div>
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/75 px-4 backdrop-blur-xl sm:gap-3 sm:px-6">
-          <SidebarTrigger className="-ml-1 shrink-0" />
+      <AppSidebar role={role} user={me.data} onSignOut={signOut} signingOut={loggingOut} />
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4 sm:px-6">
+          <SidebarTrigger className="-ml-1 shrink-0 max-md:hidden" />
           {isSubpage ? (
             <Breadcrumb className="min-w-0">
               <BreadcrumbList className="flex-nowrap">
@@ -106,42 +105,20 @@ export function AppShell({ role, defaultOpen, children }: { role: Role; defaultO
               </BreadcrumbList>
             </Breadcrumb>
           ) : (
-            <span className="hidden rounded-full border bg-muted/70 px-3 py-1 text-xs font-medium text-muted-foreground sm:inline">
-              {ROLE_LABEL[role]}
-            </span>
+            <span className="truncate text-sm font-medium md:hidden">{name}</span>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <HeaderBalance role={role} />
+            <QuickSearch role={role} />
             <ThemeToggle />
-            <Link
-              href="/account"
-              aria-label={`Account settings for ${me.data.full_name}`}
-              className="flex items-center gap-3 rounded-xl border bg-card/70 p-1 transition-all hover:border-brand-1/50 hover:shadow-card sm:pr-3"
-            >
-              <UserAvatar src={me.data.avatar} name={me.data.full_name} className="size-8 text-xs" />
-              <span className="hidden min-w-0 leading-tight md:block">
-                <span className="block max-w-36 truncate text-sm font-medium">{me.data.full_name}</span>
-                <span className="block max-w-36 truncate text-xs text-muted-foreground">{me.data.email}</span>
-              </span>
-            </Link>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={signOut}
-              loading={loggingOut}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              {!loggingOut && <LogOut />}
-            </Button>
           </div>
         </header>
-        <main id="main" className="w-full min-w-0 px-4 py-6 sm:px-6 lg:py-8">
-          {/* Keyed so that every page plays its entrance. */}
-          <div key={pathname} className="animate-fade-up">
-            {children}
-          </div>
+        <main id="main" className="mx-auto w-full max-w-7xl min-w-0 px-4 pt-6 pb-24 sm:px-6 md:pb-10 lg:pt-8">
+          {/* Keyed so that moving to another service or customer starts fresh. */}
+          <div key={pathname}>{children}</div>
         </main>
       </SidebarInset>
+      <MobileNav role={role} />
     </SidebarProvider>
   );
 }

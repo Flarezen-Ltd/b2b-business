@@ -5,7 +5,7 @@ import { titleCase } from "@/lib/utils/format";
 
 const tones = {
   neutral: "border-border bg-muted text-muted-foreground",
-  brand: "border-brand-1/25 bg-brand-1/10 text-brand-ink",
+  brand: "border-primary/20 bg-primary/10 text-brand-ink",
   success: "border-success/25 bg-success/10 text-success",
   warning: "border-warning/30 bg-warning/10 text-warning",
   danger: "border-destructive/25 bg-destructive/10 text-destructive",
@@ -18,6 +18,7 @@ const STATUS_TONE: Record<string, Tone> = {
   approved: "success",
   verified: "success",
   completed: "success",
+  unpaid: "warning",
   pending: "warning",
   documents: "warning",
   provisioning: "brand",

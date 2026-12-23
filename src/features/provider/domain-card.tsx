@@ -120,7 +120,7 @@ export function DomainCard({ domain }: { domain: Domain | null }) {
                     key={`${record.type}-${record.name}-${record.value}`}
                     className="grid grid-cols-1 gap-2 rounded-xl border bg-muted/40 p-3 transition-colors hover:border-primary/45 sm:grid-cols-[72px_1fr_1fr] sm:items-center"
                   >
-                    <span className="w-fit rounded-md bg-primary/12 px-2 py-1 font-mono text-xs font-semibold text-primary">
+                    <span className="w-fit rounded-md bg-primary/12 px-2 py-1 font-mono text-xs font-semibold text-brand-ink">
                       {record.type}
                     </span>
                     {(["name", "value"] as const).map((key) => (

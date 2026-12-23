@@ -3,10 +3,9 @@
 import { Ban, Download, FileText, Receipt } from "lucide-react";
 import { useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
-import { Stagger } from "@/components/shared/motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { PeriodPicker, usePeriod } from "@/components/shared/period-picker";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -59,7 +58,7 @@ function Totals({ items }: { items: Invoice[] | undefined }) {
   const voided = items?.filter((i) => i.status === "void");
   const money = (list: Invoice[] | undefined) => (list ? formatMoney(sumMinor(list, (i) => i.total)) : null);
   return (
-    <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+    <StatStrip>
       <StatCard icon={FileText} label="Invoiced" value={money(charges)} hint={`${charges?.length ?? 0} invoices`} />
       <StatCard
         icon={Receipt}
@@ -68,7 +67,7 @@ function Totals({ items }: { items: Invoice[] | undefined }) {
         hint={`${receipts?.length ?? 0} receipts`}
       />
       <StatCard icon={Ban} label="Void" value={money(voided)} hint="Refused orders, refunded" tone="neutral" />
-    </Stagger>
+    </StatStrip>
   );
 }
 

@@ -10,22 +10,31 @@ import { contrastOn } from "@/lib/utils/format";
 import "./globals.css";
 
 // Self-hosted (variable, latin): the build and the first paint never depend on Google Fonts being reachable.
+const manrope = localFont({
+  src: "./fonts/manrope-latin-wght-normal.woff2",
+  variable: "--font-manrope",
+  weight: "200 800",
+  display: "swap",
+});
+// Inter and Outfit are only for the landing page.
 const inter = localFont({
   src: "./fonts/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
   weight: "100 900",
   display: "swap",
+  preload: false,
 });
 const outfit = localFont({
   src: "./fonts/outfit-latin-wght-normal.woff2",
   variable: "--font-outfit",
   weight: "100 900",
   display: "swap",
+  preload: false,
 });
 const mono = localFont({
-  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  src: "./fonts/geist-mono-latin-wght-normal.woff2",
   variable: "--font-mono-face",
-  weight: "100 800",
+  weight: "100 900",
   display: "swap",
 });
 
@@ -59,6 +68,7 @@ export const viewport: Viewport = {
 function brandStyle(color: string | null): CSSProperties | undefined {
   if (!color) return undefined;
   return {
+    "--brand": color,
     "--brand-1": color,
     "--brand-2": `color-mix(in srgb, ${color} 85%, black)`,
     "--brand-fg": contrastOn(color),
@@ -74,7 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${outfit.variable} ${mono.variable} ${dark ? "dark" : ""}`}
+      className={`${manrope.variable} ${inter.variable} ${outfit.variable} ${mono.variable} ${dark ? "dark" : ""}`}
       style={brandStyle(site.color)}
       suppressHydrationWarning
     >

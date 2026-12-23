@@ -1,20 +1,34 @@
-import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
+import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StaggerItem } from "./motion";
 import { cn } from "@/lib/utils/cn";
 import type { Tone } from "./status-badge";
 
+/** Only states that need a look are coloured; the rest stays quiet. */
 const ICON_TONE: Record<Tone, string> = {
-  neutral: "bg-muted text-muted-foreground",
-  brand: "bg-primary/10 text-primary",
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  danger: "bg-destructive/10 text-destructive",
+  neutral: "text-muted-foreground",
+  brand: "text-muted-foreground",
+  success: "text-muted-foreground",
+  warning: "text-warning",
+  danger: "text-destructive",
 };
 
-/** A summary of one thing; a link with `href`, a button with `onClick`, otherwise plain. */
+/** Figures that belong together, side by side in one panel. They wrap by themselves on narrow screens. */
+export function StatStrip({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border *:min-w-0 *:flex-1 *:basis-36 lg:*:basis-44",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** One figure in a `StatStrip`; a link with `href`, a button with `onClick`, otherwise plain. */
 export function StatCard({
   href,
   onClick,
@@ -22,7 +36,7 @@ export function StatCard({
   label,
   value,
   hint,
-  tone = "brand",
+  tone = "neutral",
 }: {
   href?: string;
   onClick?: () => void;
@@ -30,63 +44,56 @@ export function StatCard({
   label: string;
   /** Null while it loads. */
   value: string | null;
-  hint?: string;
+  hint?: string | null;
   tone?: Tone;
 }) {
   const interactive = Boolean(href || onClick);
-  // "1 running": the count stands out, the words after it read as its label.
-  const lead = value?.match(/^(\d[\d,.]*)(?:\s+(\D.*))?$/);
   const content = (
-    <Card className={cn("h-full gap-0 p-5", interactive && "lift")}>
-      <div className="flex items-start justify-between gap-3">
-        <span
-          className={cn(
-            "grid size-11 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
-            ICON_TONE[tone],
-          )}
-        >
-          <Icon className="size-5" />
-        </span>
+    <>
+      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Icon aria-hidden className={cn("size-4 shrink-0", ICON_TONE[tone])} />
+        <span className="truncate">{label}</span>
         {interactive && (
-          <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+          <ChevronRight
+            aria-hidden
+            className="ml-auto size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+          />
         )}
-      </div>
-      <span className="mt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
-      <div className="mt-1 min-w-0">
-        {value === null ? (
-          <Skeleton className="h-7 w-28" />
-        ) : (
-          <p title={value} className="flex min-w-0 items-baseline gap-1.5 font-display">
-            {lead ? (
-              <>
-                <span className="text-2xl font-semibold tabular-nums">{lead[1]}</span>
-                {lead[2] && <span className="truncate text-sm font-medium text-muted-foreground">{lead[2]}</span>}
-              </>
-            ) : (
-              <span className="truncate text-xl font-semibold tabular-nums">{value}</span>
-            )}
-          </p>
-        )}
-        {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
-      </div>
-    </Card>
+      </span>
+      {value === null ? (
+        <Skeleton className="mt-2 h-7 w-28 sm:h-8" />
+      ) : (
+        <span
+          title={value}
+          className="mt-2 block truncate text-xl font-semibold tracking-tight tabular-nums sm:text-2xl"
+        >
+          {value}
+        </span>
+      )}
+      {value === null || hint === null ? (
+        <Skeleton className="mt-1 h-4 w-32 max-w-full" />
+      ) : (
+        hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
+      )}
+    </>
   );
 
-  const wrap =
-    "group block h-full min-w-0 rounded-2xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
-  return (
-    <StaggerItem className="h-full min-w-0">
-      {href ? (
-        <Link href={href} className={wrap}>
-          {content}
-        </Link>
-      ) : onClick ? (
-        <button type="button" onClick={onClick} className={cn(wrap, "w-full")}>
-          {content}
-        </button>
-      ) : (
-        content
-      )}
-    </StaggerItem>
+  const cell = "block bg-card p-4 text-left sm:p-5";
+  const action = cn(
+    cell,
+    "group outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
   );
+  if (href)
+    return (
+      <Link href={href} className={action}>
+        {content}
+      </Link>
+    );
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} className={action}>
+        {content}
+      </button>
+    );
+  return <div className={cell}>{content}</div>;
 }

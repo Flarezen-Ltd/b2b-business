@@ -19,18 +19,18 @@ import { useBrand } from "@/components/providers/brand-provider";
 import { ButtonLink } from "@/components/shared/button-link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/shared/copy-button";
-import { PageSkeleton } from "@/components/shared/loading";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { useServer, useServerRole } from "./queries";
 import { CYCLE_LABEL, CYCLE_UNIT, PROCESSOR_LABEL, REGION_LABEL } from "@/features/packages/parts";
 import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
-import { formatPrice, toFine } from "@/lib/utils/money";
+import { formatMoney, formatPrice, toFine, toMinor } from "@/lib/utils/money";
 import { AutoRenewToggle, DangerZone, ServerControls } from "./server-actions";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
-import { useCustomerInvoices, useInvoices } from "@/features/wallet/queries";
-import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, STATUS } from "./parts";
+import { useBalance, useCustomerInvoices, useInvoices } from "@/features/wallet/queries";
+import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, statusInfo } from "./parts";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -53,7 +53,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Spec({ icon: Icon, label, value }: { icon: typeof Cpu; label: string; value: string }) {
   return (
     <div className="rounded-xl bg-muted/50 p-3.5">
-      <Icon className="size-4 text-primary" aria-hidden />
+      <Icon className="size-4 text-brand-ink" aria-hidden />
       <p className="mt-2 text-lg font-semibold tabular-nums">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
@@ -86,6 +86,7 @@ export function ServerDetail() {
   const query = useServer(id);
   const { supportEmail } = useBrand();
   const owner = useServerRole() === "provider";
+  const balance = useBalance("customer", !owner);
 
   const back = (
     <Link
@@ -129,6 +130,7 @@ export function ServerDetail() {
 
   const server = query.data;
   const { status } = server;
+  const short = toMinor(server.price) - toMinor(balance.data?.balance);
   const sold = "customer" in server ? server : null;
   const mail =
     !owner && supportEmail
@@ -136,12 +138,12 @@ export function ServerDetail() {
       : null;
 
   const ownerSuspended = Boolean(sold?.suspended_by_owner);
-  const renews = status !== "failed" && status !== "cancelled" && !ownerSuspended;
+  const renews = status !== "unpaid" && status !== "failed" && status !== "cancelled" && !ownerSuspended;
   const statusText = ownerSuspended
     ? "You suspended this server. It is offline and will not renew."
     : owner && status === "suspended"
       ? "Your customer's wallet did not cover the renewal."
-      : STATUS[status].text;
+      : statusInfo(status).text;
 
   return (
     <>
@@ -207,14 +209,29 @@ export function ServerDetail() {
               <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[server.cycle]}</span>
             </span>
           </Fact>
-          <Fact label={status === "suspended" && !ownerSuspended ? "Renewal was due" : "Next renewal"}>
+          <Fact
+            label={
+              status === "suspended" && !ownerSuspended
+                ? "Renewal was due"
+                : renews && !server.auto_renew
+                  ? "Suspends on"
+                  : "Next renewal"
+            }
+          >
             {renews ? (
               <span className="block">
                 {formatDate(server.next_due_at, false)}
-                <span className="block text-xs font-normal text-muted-foreground">{dueIn(server.next_due_at)}</span>
+                <span
+                  className={cn(
+                    "block text-xs font-normal",
+                    server.auto_renew || status === "suspended" ? "text-muted-foreground" : "text-warning",
+                  )}
+                >
+                  {dueIn(server.next_due_at)}
+                </span>
               </span>
             ) : (
-              <span className="text-muted-foreground">Does not renew</span>
+              <span className="text-muted-foreground">{status === "unpaid" ? "Set once paid" : "Does not renew"}</span>
             )}
           </Fact>
         </dl>
@@ -228,11 +245,13 @@ export function ServerDetail() {
             </span>
             <p className="min-w-48 flex-1 text-sm">
               {status === "suspended"
-                ? `Add at least ${formatPrice(toFine(server.price))} to your wallet. The server comes back once the renewal is paid.`
+                ? short > 0
+                  ? `Add at least ${formatMoney(short)} to your wallet. The server comes back once the renewal is paid.`
+                  : "The server comes back once the renewal is paid."
                 : "Tell our team the server number and we will look into it."}
             </p>
             {status === "suspended" ? (
-              <ButtonLink href="/wallet">Add funds</ButtonLink>
+              <ButtonLink href="/wallet?add=1">Add funds</ButtonLink>
             ) : (
               mail && <ButtonLink href={mail}>Contact support</ButtonLink>
             )}
@@ -265,19 +284,19 @@ export function ServerDetail() {
                 <CardTitle>Customer</CardTitle>
               </CardHeader>
               <CardContent className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-brand-ink">
                   <UserRound className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/customers/${sold.customer.id}`}
-                    className="block truncate font-medium transition-colors hover:text-primary"
+                    className="block truncate font-medium transition-colors hover:text-brand-ink"
                   >
                     {sold.customer.full_name || sold.customer.email}
                   </Link>
                   <a
                     href={`mailto:${sold.customer.email}`}
-                    className="block break-all text-xs text-muted-foreground transition-colors hover:text-primary"
+                    className="block break-all text-xs text-muted-foreground transition-colors hover:text-brand-ink"
                   >
                     {sold.customer.email}
                   </a>
@@ -364,10 +383,10 @@ export function ServerDetail() {
           {mail && status !== "failed" && (
             <Card>
               <CardContent className="flex items-center gap-3">
-                <LifeBuoy className="size-5 shrink-0 text-primary" />
+                <LifeBuoy className="size-5 shrink-0 text-brand-ink" />
                 <p className="text-sm text-muted-foreground">
                   Need a change or a hand?{" "}
-                  <a href={mail} className="font-semibold text-primary hover:underline">
+                  <a href={mail} className="font-semibold text-brand-ink hover:underline">
                     Email support
                   </a>
                 </p>

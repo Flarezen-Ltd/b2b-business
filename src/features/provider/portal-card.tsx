@@ -89,7 +89,7 @@ export function PortalCard({
       <CardContent className="space-y-5">
         {slugHost ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-brand-ink">
               <Globe2 className="size-4" />
             </span>
             <div className="min-w-48 flex-1">
@@ -105,7 +105,7 @@ export function PortalCard({
 
         {redirects && domain && (
           <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
-            <Link2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <Link2 className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
             <span>
               Your domain <strong className="font-semibold text-foreground">{domain.hostname}</strong> is verified, so
               visitors to this address are sent there.

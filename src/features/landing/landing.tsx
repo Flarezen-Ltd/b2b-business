@@ -3,12 +3,13 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useBrand } from "@/components/providers/brand-provider";
-import { ButtonLink } from "@/components/shared/button-link";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { BrandDemo } from "./brand-demo";
 import { PLATFORM, PORTAL } from "./content";
+import { LandingButton } from "./landing-button";
 import { Faq, Guide, ItemGrid, RoleCards, Section } from "./sections";
+import { Spotlight } from "./spotlight";
 import { ProductTour } from "./tour";
 
 export function Landing() {
@@ -23,7 +24,8 @@ export function Landing() {
   ];
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
+    <div className="landing relative flex min-h-dvh flex-col overflow-x-clip">
+      <Spotlight />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[720px] grid-bg" />
       <div className="pointer-events-none absolute -top-40 left-1/2 size-[560px] -translate-x-1/2 animate-float rounded-full bg-brand-1/20 blur-[130px]" />
       <div className="pointer-events-none absolute -left-40 top-80 size-[420px] animate-float rounded-full bg-brand-2/15 blur-[120px] [animation-delay:-3s]" />
@@ -44,13 +46,13 @@ export function Landing() {
             ))}
           </nav>
           <nav aria-label="Primary" className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
-            <ButtonLink href="/login" size="sm" variant="secondary">
+            <ThemeToggle className="rounded-xl" />
+            <LandingButton href="/login" size="sm" variant="secondary">
               Sign in
-            </ButtonLink>
-            <ButtonLink href="/register" size="sm" className="hidden sm:inline-flex">
+            </LandingButton>
+            <LandingButton href="/register" size="sm" className="hidden sm:inline-flex">
               {page.cta}
-            </ButtonLink>
+            </LandingButton>
           </nav>
         </div>
       </header>
@@ -70,12 +72,12 @@ export function Landing() {
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">{page.text}</p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <ButtonLink href="/register" size="lg">
+            <LandingButton href="/register" size="lg">
               {page.cta} <ArrowRight className="size-4" />
-            </ButtonLink>
-            <ButtonLink href="/login" size="lg" variant="outline">
+            </LandingButton>
+            <LandingButton href="/login" size="lg" variant="outline">
               I have an account
-            </ButtonLink>
+            </LandingButton>
           </div>
         </section>
 

@@ -10,7 +10,9 @@ export function UserAvatar({ src, name, className }: { src?: string | null; name
   return (
     <Avatar className={cn("rounded-lg", className)}>
       {url && <AvatarImage src={url} alt="" className="object-cover" />}
-      <AvatarFallback className="bg-brand-gradient rounded-lg font-bold text-brand-fg">{initials(name)}</AvatarFallback>
+      <AvatarFallback className="rounded-lg bg-primary/10 font-semibold text-brand-ink">
+        {initials(name)}
+      </AvatarFallback>
     </Avatar>
   );
 }

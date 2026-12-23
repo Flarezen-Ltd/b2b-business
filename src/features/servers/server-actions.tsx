@@ -1,6 +1,6 @@
 "use client";
 
-import { StatCardSkeleton, CardGridSkeleton } from "@/components/shared/loading";
+import { StatGridSkeleton, CardGridSkeleton } from "@/components/shared/loading";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
   Ban,
@@ -71,7 +71,7 @@ const POWER: Record<
     text: "Reboot, keeping your data",
     done: "Restart queued. It will be back in a moment.",
     confirm: "The server goes offline for a short while and anything running on it is interrupted.",
-    tone: "text-primary bg-primary/12",
+    tone: "text-brand-ink bg-primary/12",
   },
   shutdown: {
     label: "Shut down",
@@ -111,10 +111,8 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
       </CardHeader>
       <CardContent>
         {live.isPending ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Reading live status">
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
+          <div aria-busy="true" aria-label="Reading live status">
+            <StatGridSkeleton />
           </div>
         ) : !data ? (
           <p
@@ -122,7 +120,11 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
             className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
           >
             We couldn&apos;t reach the server just now.{" "}
-            <button type="button" onClick={() => live.refetch()} className="font-semibold text-primary hover:underline">
+            <button
+              type="button"
+              onClick={() => live.refetch()}
+              className="font-semibold text-brand-ink hover:underline"
+            >
               Try again
             </button>
           </p>
@@ -130,7 +132,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-muted/50 p-3.5">
-                <Activity className="size-4 text-primary" aria-hidden />
+                <Activity className="size-4 text-brand-ink" aria-hidden />
                 <p
                   className={cn(
                     "mt-2 flex items-center gap-2 text-lg font-semibold",
@@ -152,7 +154,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
                 </p>
               </div>
               <div className="rounded-xl bg-muted/50 p-3.5">
-                <Cpu className="size-4 text-primary" aria-hidden />
+                <Cpu className="size-4 text-brand-ink" aria-hidden />
                 <p className="mt-2 truncate text-lg font-semibold" title={data.os_name ?? undefined}>
                   {data.os_name ?? "—"}
                 </p>
@@ -161,7 +163,7 @@ function LiveStatus({ server }: { server: VirtualMachine }) {
                 </p>
               </div>
               <div className="rounded-xl bg-muted/50 p-3.5">
-                <Network className="size-4 text-primary" aria-hidden />
+                <Network className="size-4 text-brand-ink" aria-hidden />
                 <p className="mt-2 text-lg font-semibold tabular-nums">{extra.length}</p>
                 <p className="text-xs text-muted-foreground">Extra address{extra.length === 1 ? "" : "es"}</p>
               </div>
@@ -689,7 +691,7 @@ export function DangerZone({ server }: { server: VirtualMachine }) {
             </Button>
           </div>
         )}
-        {owner && !ownerSuspended && (
+        {owner && !ownerSuspended && server.status !== "unpaid" && (
           <div className="flex flex-wrap items-center gap-4 py-4">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
               <PauseCircle className="size-4" />
@@ -737,11 +739,13 @@ export function ServerControls({ server }: { server: VirtualMachine }) {
             : owner
               ? "Your customer's wallet did not cover the renewal. Controls come back once it is paid."
               : "Power, login and rebuild are available again once the renewal is paid."
-          : server.status === "cancelled"
-            ? "This server was cancelled, so it has no controls."
-            : server.status === "failed"
-              ? "This server could not be set up, so it has no controls."
-              : `Power, login and rebuild appear here as soon as ${owner ? "the" : "your"} server is running.`}
+          : server.status === "unpaid"
+            ? "Power, login and rebuild appear once the order is paid and set up."
+            : server.status === "cancelled"
+              ? "This server was cancelled, so it has no controls."
+              : server.status === "failed"
+                ? "This server could not be set up, so it has no controls."
+                : `Power, login and rebuild appear here as soon as ${owner ? "the" : "your"} server is running.`}
       </p>
     );
   }
