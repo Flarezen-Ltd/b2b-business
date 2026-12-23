@@ -1,14 +1,14 @@
 "use client";
 
-import { Stagger } from "@/components/shared/motion";
 import { ArrowDownLeft, ArrowUpRight, Clock3, Lock, Users } from "lucide-react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 import { useBrand } from "@/components/providers/brand-provider";
 import { ButtonLink } from "@/components/shared/button-link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
-import { PageSkeleton } from "@/components/shared/loading";
-import { StatCard } from "@/components/shared/stat-card";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBalance, useCustomerDeposits, useDeposits, useTransactions } from "./queries";
@@ -34,7 +34,6 @@ const TabCount = ({ value }: { value: number }) => (
 interface Props {
   role: Role;
   initialTab?: string;
-  addFunds?: boolean;
 }
 
 /** Resellers can only use the wallet once their company is approved. */
@@ -63,7 +62,7 @@ export function ProviderWallet(props: Omit<Props, "role">) {
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-export function WalletView({ role, initialTab, addFunds = false }: Props) {
+export function WalletView({ role, initialTab }: Props) {
   const provider = role === "provider";
   const { name } = useBrand();
   const approver = provider ? `the ${name} team` : name;
@@ -76,12 +75,21 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
   const [tab, setTab] = useState<WalletTab>(
     provider ? (initialTab === "deposits" || initialTab === "requests" ? initialTab : "transactions") : "deposits",
   );
-  const [adding, setAdding] = useState(addFunds);
+  const records = useRef<HTMLDivElement>(null);
+  const show = (next: WalletTab) => {
+    setTab(next);
+    records.current?.scrollIntoView({ block: "start" });
+  };
+
+  const [asked, setAdding] = useState(false);
+  // `?add=1` also opens it, including from a link on this very page.
+  const linked = useSearchParams().get("add") === "1";
+  const adding = asked || linked;
 
   const closeDialog = () => {
     setAdding(false);
     // Drop `?add=1`, so that reloading doesn't open the dialog again.
-    if (addFunds) window.history.replaceState(null, "", window.location.pathname);
+    if (linked) window.history.replaceState(null, "", window.location.pathname);
   };
 
   const history = transactions.data ?? [];
@@ -128,9 +136,9 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           onAddFunds={() => setAdding(true)}
         />
 
-        <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatStrip>
           <StatCard
-            {...(provider ? { onClick: () => setTab("transactions") } : { href: "/transactions" })}
+            {...(provider ? { onClick: () => show("transactions") } : { href: "/transactions" })}
             icon={ArrowDownLeft}
             label="Money in"
             value={transactions.data ? money(sumMinor(incoming, (t) => t.amount)) : null}
@@ -138,16 +146,16 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
             tone="success"
           />
           <StatCard
-            {...(provider ? { onClick: () => setTab("transactions") } : { href: "/transactions" })}
+            {...(provider ? { onClick: () => show("transactions") } : { href: "/transactions" })}
             icon={ArrowUpRight}
             label="Money out"
             value={transactions.data ? money(Math.abs(sumMinor(outgoing, (t) => t.amount))) : null}
             hint={`${count(outgoing.length, "transaction")}${scope}`}
-            tone="danger"
+            tone="neutral"
           />
           {provider ? (
             <StatCard
-              onClick={() => setTab("requests")}
+              onClick={() => show("requests")}
               icon={Users}
               label="To approve"
               value={requests.data ? money(sumMinor(waiting, (d) => d.amount)) : null}
@@ -156,7 +164,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
             />
           ) : (
             <StatCard
-              onClick={() => setTab("deposits")}
+              onClick={() => show("deposits")}
               icon={Clock3}
               label="Pending"
               value={deposits.data ? money(sumMinor(pending, (d) => d.amount)) : null}
@@ -164,7 +172,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
               tone={pending.length ? "warning" : "neutral"}
             />
           )}
-        </Stagger>
+        </StatStrip>
 
         {provider && <DiscountCard />}
 
@@ -174,49 +182,51 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           <RecentTransactions />
         )}
 
-        {provider ? (
-          <Tabs value={tab} onValueChange={(v) => setTab(v as WalletTab)} className="gap-4">
-            <TabsList aria-label="Wallet records" className="max-w-full justify-start overflow-x-auto">
-              <TabsTrigger value="transactions">Transactions</TabsTrigger>
-              <TabsTrigger value="deposits">
-                My deposits
-                {pending.length > 0 && <TabCount value={pending.length} />}
-              </TabsTrigger>
-              {provider && (
-                <TabsTrigger value="requests">
-                  Customer deposits
-                  {waiting.length > 0 && <TabCount value={waiting.length} />}
+        <div ref={records} className="scroll-mt-20">
+          {provider ? (
+            <Tabs value={tab} onValueChange={(v) => setTab(v as WalletTab)} className="gap-4">
+              <TabsList aria-label="Wallet records" className="max-w-full justify-start overflow-x-auto">
+                <TabsTrigger value="transactions">Transactions</TabsTrigger>
+                <TabsTrigger value="deposits">
+                  My deposits
+                  {pending.length > 0 && <TabCount value={pending.length} />}
                 </TabsTrigger>
+                {provider && (
+                  <TabsTrigger value="requests">
+                    Customer deposits
+                    {waiting.length > 0 && <TabCount value={waiting.length} />}
+                  </TabsTrigger>
+                )}
+              </TabsList>
+              <TabsContent value="transactions">
+                <ListState query={transactions}>
+                  <TransactionsPanel items={history} currency={currency} role={role} />
+                </ListState>
+              </TabsContent>
+              <TabsContent value="deposits">
+                <ListState query={deposits}>
+                  <DepositsPanel items={mine} role={role} onAddFunds={() => setAdding(true)} />
+                </ListState>
+              </TabsContent>
+              {provider && (
+                <TabsContent value="requests">
+                  <ListState query={requests}>
+                    <CustomerDepositsPanel items={customers} />
+                  </ListState>
+                </TabsContent>
               )}
-            </TabsList>
-            <TabsContent value="transactions">
-              <ListState query={transactions}>
-                <TransactionsPanel items={history} currency={currency} role={role} />
-              </ListState>
-            </TabsContent>
-            <TabsContent value="deposits">
+            </Tabs>
+          ) : (
+            <section aria-labelledby="deposits-heading">
+              <h2 id="deposits-heading" className="mb-3 text-base font-semibold">
+                My deposits
+              </h2>
               <ListState query={deposits}>
                 <DepositsPanel items={mine} role={role} onAddFunds={() => setAdding(true)} />
               </ListState>
-            </TabsContent>
-            {provider && (
-              <TabsContent value="requests">
-                <ListState query={requests}>
-                  <CustomerDepositsPanel items={customers} />
-                </ListState>
-              </TabsContent>
-            )}
-          </Tabs>
-        ) : (
-          <section aria-labelledby="deposits-heading">
-            <h2 id="deposits-heading" className="mb-3 text-base font-semibold">
-              My deposits
-            </h2>
-            <ListState query={deposits}>
-              <DepositsPanel items={mine} role={role} onAddFunds={() => setAdding(true)} />
-            </ListState>
-          </section>
-        )}
+            </section>
+          )}
+        </div>
       </div>
 
       <DepositDialog open={adding} onClose={closeDialog} role={role} balance={balance.data} approver={approver} />

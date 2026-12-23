@@ -3,10 +3,9 @@
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, ReceiptText, Scale } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/shared/button-link";
-import { PageSkeleton } from "@/components/shared/loading";
-import { Stagger } from "@/components/shared/motion";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney, sumMinor, toMinor } from "@/lib/utils/money";
@@ -40,7 +39,7 @@ export function CustomerTransactionsView() {
         actions={<ButtonLink href="/wallet?add=1">Add funds</ButtonLink>}
       />
       <div className="space-y-5">
-        <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatStrip>
           <StatCard
             icon={Scale}
             label="Balance"
@@ -60,9 +59,8 @@ export function CustomerTransactionsView() {
             label="Money out"
             value={money(Math.abs(sumMinor(outgoing, (t) => t.amount)))}
             hint={`${count(outgoing.length, "transaction")}${scope}`}
-            tone="danger"
           />
-        </Stagger>
+        </StatStrip>
         {history.length > 1 && <BalanceChart transactions={history} currency={currency} />}
         <TransactionsPanel items={history} currency={currency} role="customer" />
       </div>
@@ -87,7 +85,7 @@ export function RecentTransactions() {
         <CardAction>
           <Link
             href="/transactions"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline"
           >
             View all <ArrowRight className="size-4" aria-hidden />
           </Link>

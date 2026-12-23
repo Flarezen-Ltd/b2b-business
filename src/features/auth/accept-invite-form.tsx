@@ -85,7 +85,7 @@ export function AcceptInviteForm() {
       </form>
       <p className="mt-5 text-center text-sm text-muted-foreground">
         The link works once and expires after 3 days.{" "}
-        <Link href={ROLE_LOGIN.customer} className="font-medium text-primary hover:underline">
+        <Link href={ROLE_LOGIN.customer} className="font-medium text-brand-ink hover:underline">
           Sign in
         </Link>
       </p>

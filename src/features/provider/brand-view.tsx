@@ -4,10 +4,11 @@ import { Lock } from "lucide-react";
 import { ButtonLink } from "@/components/shared/button-link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
-import { PageSkeleton } from "@/components/shared/loading";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { useBrandSettings, useCompany } from "./queries";
 import { BrandingCard } from "./branding-card";
+import { InvoiceDesignCard } from "./invoice-design-card";
 import { DomainCard } from "./domain-card";
 import { PortalCard } from "./portal-card";
 
@@ -57,6 +58,7 @@ export function BrandView() {
           branding={brand.data.branding ?? {}}
           hostname={brand.data.domain?.hostname ?? brand.data.slug_host ?? undefined}
         />
+        {company.data && <InvoiceDesignCard branding={brand.data.branding ?? {}} company={company.data} />}
       </div>
     </>
   );

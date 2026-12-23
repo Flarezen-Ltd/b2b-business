@@ -60,7 +60,7 @@ function Row({
       <span
         className={cn(
           "hidden size-9 shrink-0 place-items-center rounded-lg sm:grid",
-          void_ ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary",
+          void_ ? "bg-muted text-muted-foreground" : "bg-primary/10 text-brand-ink",
         )}
       >
         <Icon className="size-4" aria-hidden />
@@ -70,7 +70,7 @@ function Row({
           <button
             type="button"
             onClick={onOpen}
-            className="whitespace-nowrap rounded-sm font-mono text-xs sm:text-sm after:absolute after:inset-0 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            className="whitespace-nowrap rounded-sm font-mono text-xs sm:text-sm after:absolute after:inset-0 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={`Open ${invoice.number}`}
           >
             {invoice.number}

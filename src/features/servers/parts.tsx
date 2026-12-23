@@ -5,8 +5,8 @@ import { AlertTriangle, Ban, Check, Loader2, PauseCircle, Server, X } from "luci
 import { useState } from "react";
 import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils/cn";
-import { resolveAsset } from "@/lib/utils/format";
-import type { ServerStatus } from "@/types/api";
+import { resolveAsset, titleCase } from "@/lib/utils/format";
+import type { CustomerVm, ServerStatus, VirtualMachine } from "@/types/api";
 
 interface StatusInfo {
   label: string;
@@ -15,7 +15,12 @@ interface StatusInfo {
   text: string;
 }
 
-export const STATUS: Record<ServerStatus, StatusInfo> = {
+const STATUS: Record<ServerStatus, StatusInfo> = {
+  unpaid: {
+    label: "Waiting for payment",
+    tone: "warning",
+    text: "This order is waiting for payment. Nothing has been charged yet.",
+  },
   pending: { label: "Queued", tone: "warning", text: "Your order is in the queue and will start in a moment." },
   provisioning: {
     label: "Setting up",
@@ -36,11 +41,15 @@ export const STATUS: Record<ServerStatus, StatusInfo> = {
   },
 };
 
+/** The API can gain a status before this app does, so an unknown one shows its name instead of crashing. */
+export const statusInfo = (status: ServerStatus): StatusInfo =>
+  STATUS[status] ?? { label: titleCase(status), tone: "neutral", text: "" };
+
 export const isSettingUp = (status: ServerStatus) => status === "pending" || status === "provisioning";
 
 /** The status as a badge, with a live indicator for the states that are still moving. */
 export function ServerStatusBadge({ status }: { status: ServerStatus }) {
-  const info = STATUS[status] ?? { label: status, tone: "neutral" as Tone };
+  const info = statusInfo(status);
   return (
     <ToneBadge tone={info.tone}>
       {status === "active" ? (
@@ -122,7 +131,7 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
                 className={cn(
                   "relative grid size-7 place-items-center rounded-full border-2 text-xs font-semibold transition-colors duration-500",
                   complete && "border-success bg-success text-white",
-                  now && !bad && "border-primary bg-primary/12 text-primary",
+                  now && !bad && "border-primary bg-primary/12 text-brand-ink",
                   bad && "border-destructive bg-destructive text-white",
                   !complete && !now && "border-border text-muted-foreground",
                 )}
@@ -168,14 +177,32 @@ export function BuildProgress({ status, className }: { status: ServerStatus; cla
 
 const DAY = 86_400_000;
 
-/** "today", "tomorrow", "in 12 days" or "3 days ago", measured in calendar days. */
-export function dueIn(iso: string, now = Date.now()): string {
-  const due = new Date(iso);
-  if (Number.isNaN(due.getTime())) return "—";
+/** Whole calendar days from today; negative once the date has passed. */
+export function daysUntil(iso: string, now = Date.now()): number {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((startOfDay(due) - startOfDay(new Date(now))) / DAY);
+  return Math.round((startOfDay(new Date(iso)) - startOfDay(new Date(now))) / DAY);
+}
+
+/** "today", "tomorrow", "in 12 days" or "3 days ago", measured in calendar days. */
+export function dueIn(iso: string): string {
+  const days = daysUntil(iso);
+  if (Number.isNaN(days)) return "—";
   if (days === 0) return "today";
   if (days === 1) return "tomorrow";
   if (days === -1) return "yesterday";
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}
+
+/** What happens at the due date, in a few words. Without auto-renew the server is suspended then, not renewed. */
+export function renewalNote(server: VirtualMachine | CustomerVm): { text: string; warn?: boolean } | null {
+  if (server.status === "failed") return null;
+  if (server.status === "cancelled" || ("suspended_by_owner" in server && server.suspended_by_owner))
+    return { text: "Will not renew" };
+  if (server.status === "unpaid") return { text: "Starts once paid" };
+  if (isSettingUp(server.status)) return { text: "Billing starts now" };
+  if (server.status === "suspended")
+    return daysUntil(server.next_due_at) > 0 ? null : { text: `Was due ${dueIn(server.next_due_at)}` };
+  return server.auto_renew
+    ? { text: `Renews ${dueIn(server.next_due_at)}` }
+    : { text: `Suspends ${dueIn(server.next_due_at)}`, warn: true };
 }

@@ -35,9 +35,10 @@ interface Props {
   onClose: () => void;
   /** Opens with this plan already chosen, e.g. from the Packages page. */
   packageId?: number;
+  cycle?: Cycle;
 }
 
-export function DeployDialog({ open, onClose, packageId }: Props) {
+export function DeployDialog({ open, onClose, packageId, cycle }: Props) {
   const [busy, setBusy] = useState(false);
   const formId = useId();
   const [canSubmit, setCanSubmit] = useState(false);
@@ -64,7 +65,14 @@ export function DeployDialog({ open, onClose, packageId }: Props) {
         </>
       }
     >
-      <DeployForm formId={formId} packageId={packageId} onClose={onClose} onBusy={setBusy} onReady={setCanSubmit} />
+      <DeployForm
+        formId={formId}
+        packageId={packageId}
+        initialCycle={cycle}
+        onClose={onClose}
+        onBusy={setBusy}
+        onReady={setCanSubmit}
+      />
     </ModalDialog>
   );
 }
@@ -93,12 +101,14 @@ function yearlySaving(item: CustomerPackage): number | null {
 function DeployForm({
   formId,
   packageId,
+  initialCycle = "monthly",
   onClose,
   onBusy,
   onReady,
 }: {
   formId: string;
   packageId?: number;
+  initialCycle?: Cycle;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
   onReady: (ready: boolean) => void;
@@ -114,15 +124,16 @@ function DeployForm({
     [packages.data],
   );
   const [picked, setPicked] = useState<number | null>(packageId ?? null);
-  const [cyclePicked, setCyclePicked] = useState<Cycle>("monthly");
+  const [cyclePicked, setCyclePicked] = useState<Cycle>(initialCycle);
   const [osId, setOsId] = useState<number | null>(null);
   const [autoRenew, setAutoRenew] = useState(true);
   const autoRenewId = useId();
   const [formError, setFormError] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ plan?: string; os?: string }>({});
 
-  // A plan that is gone (or not deployable) falls back to the first one; a cycle it lacks, to the other.
-  const plan = plans.find((p) => p.id === picked) ?? plans[0];
+  // Nothing asked for: start on the first plan. A plan that is gone is never swapped for another one.
+  const plan = picked === null ? plans[0] : plans.find((p) => p.id === picked);
+  const planError = missing.plan ?? (plan ? undefined : "That plan is no longer available. Choose another one.");
   const cycle: Cycle =
     plan && plan[`price_${cyclePicked}`] === null
       ? (CYCLES.find((c) => plan[`price_${c}`] !== null) ?? cyclePicked)
@@ -291,9 +302,9 @@ function DeployForm({
             );
           })}
         </div>
-        {missing.plan && (
+        {planError && (
           <p role="alert" className="text-xs text-destructive">
-            {missing.plan}
+            {planError}
           </p>
         )}
       </Step>

@@ -197,7 +197,7 @@ export function DocumentsPanel() {
                         key={doc.id}
                         className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/50"
                       >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-brand-ink">
                           <FileText className="size-4" />
                         </span>
                         <div className="min-w-36 flex-1">

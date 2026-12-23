@@ -25,37 +25,49 @@ export interface NavItem {
   needsActiveCompany?: boolean;
   /** Shows how many customer deposits are waiting for approval. */
   countsDeposits?: boolean;
+  /** Its label in the phone tab bar; only everyday pages have one. */
+  short?: string;
+  /** Reached from the account menu and search instead of the sidebar list. */
+  inMenu?: boolean;
 }
 
 export const NAV: Record<Role, NavItem[]> = {
   provider: [
-    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/company", group: "Business", label: "Company & KYB", icon: Building2 },
-    { href: "/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
-    { href: "/packages", group: "Sell", label: "Packages", icon: Package, needsActiveCompany: true },
-    { href: "/customers", group: "Sell", label: "Customers", icon: Users, needsActiveCompany: true },
-    { href: "/services", group: "Sell", label: "Services", icon: Server, needsActiveCompany: true },
-    { href: "/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
+    { href: "/dashboard", group: "", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
+    { href: "/services", group: "Shop", label: "Services", icon: Server, needsActiveCompany: true, short: "Services" },
+    {
+      href: "/customers",
+      group: "Shop",
+      label: "Customers",
+      icon: Users,
+      needsActiveCompany: true,
+      short: "Customers",
+    },
+    { href: "/packages", group: "Shop", label: "Packages", icon: Package, needsActiveCompany: true },
     {
       href: "/wallet",
-      group: "Billing",
+      group: "Money",
       label: "Funds & wallet",
       icon: Wallet,
       needsActiveCompany: true,
       countsDeposits: true,
+      short: "Wallet",
     },
-    { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText, needsActiveCompany: true },
+    { href: "/sales", group: "Money", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
+    { href: "/invoices", group: "Money", label: "Invoices", icon: FileText, needsActiveCompany: true },
+    { href: "/brand", group: "Business", label: "Brand & domain", icon: Globe2, needsActiveCompany: true },
+    { href: "/company", group: "Business", label: "Company & KYB", icon: Building2 },
     { href: "/activity", group: "Business", label: "Activity log", icon: History, needsActiveCompany: true },
-    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog, inMenu: true },
   ],
   customer: [
-    { href: "/dashboard", group: "Overview", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/packages", group: "Services", label: "Packages", icon: Package },
-    { href: "/services", group: "Services", label: "Services", icon: Server },
-    { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet },
+    { href: "/dashboard", group: "", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
+    { href: "/services", group: "Servers", label: "Services", icon: Server, short: "Services" },
+    { href: "/packages", group: "Servers", label: "Packages", icon: Package, short: "Packages" },
+    { href: "/wallet", group: "Billing", label: "Wallet", icon: Wallet, short: "Wallet" },
     { href: "/transactions", group: "Billing", label: "Transactions", icon: ArrowLeftRight },
     { href: "/invoices", group: "Billing", label: "Invoices", icon: FileText },
-    { href: "/account", group: "Settings", label: "Account", icon: UserCog },
+    { href: "/account", group: "Settings", label: "Account", icon: UserCog, inMenu: true },
   ],
 };
 

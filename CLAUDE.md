@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Next.js 16 (App Router, webpack), React 19, TypeScript, Tailwind v4, shadcn/ui (new-york, neutral, CSS variables), TanStack Query, react-hook-form + zod, sonner, Motion (`motion/react`), lucide icons. Fonts: Inter, Outfit (headings, `font-display`) and JetBrains Mono, bundled in `src/app/fonts` so the build never needs Google Fonts. The look is the classic one (pre-shadcn) (gradient buttons, spotlight cards, page entrance animation, dark by default); the effects are utilities in `globals.css`. The backend is the Django API in `../backend`. This is the main frontend; `../frontend` is an older, secondary one.
+Next.js 16 (App Router, webpack), React 19, TypeScript, Tailwind v4, shadcn/ui (new-york, neutral, CSS variables), TanStack Query, react-hook-form + zod, sonner, Motion (`motion/react`, only for `MotionConfig`), lucide icons. Fonts: Manrope and Geist Mono for the app, Inter and Outfit (`font-display`) for the landing page only, all bundled in `src/app/fonts` so the build never needs Google Fonts. The app (console, portals, sign-in) is plain shadcn; the landing page keeps the classic look (gradient buttons, spotlight cards) and is separate: its tokens and fonts are under `.landing` in `globals.css` and its button and spotlight are in `features/landing`. Dark by default. The backend is the Django API in `../backend`. This is the main frontend; `../frontend` is an older, secondary one.
 
 ## Commands
 
@@ -49,12 +49,14 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 - **Auto-renew**: every service has `auto_renew` (on by default, chosen in the deploy dialog, switched on the service page by customers and owners via `set-auto-renew`). Off, it is suspended at its due date with no charge.
 - **Activity log** (`/activity`, reseller console): audit events, emails and texts sent to the owner's customers (`list-audit-logs`, `list-email-logs`, `list-sms-logs`, latest 500 each); an email opens in a sheet with its HTML in a sandboxed iframe.
 - **KYB documents**: each document has a `scan_status`; only `clean` ones get a download button (`/bff/provider/download-document/<id>`), and the list polls while a scan is pending.
-- The customer dashboard hides the profile-completeness bar and line once the profile is 100% complete.
+- **Dashboards**: `AttentionList` (what needs the person, or "Nothing needs you right now"), a `StatStrip` of figures, `RenewalTimeline` (`features/servers/renewals.tsx`, the next 30 days and whether the wallet covers them) and services. Until a company is approved the reseller gets `SetupView` instead. Both service pages and both dashboards list servers with `ServiceList`, which stacks on phones.
+- **Balance**: the sidebar shows the wallet balance on every screen (`sidebar-balance.tsx`); the header shows it when the sidebar is collapsed and on phones.
+- **Getting around**: sidebar groups come from `NAV`; `short` puts a page in the phone tab bar (`mobile-nav.tsx`), `inMenu` moves it to the account menu. `QuickSearch` (Ctrl K) finds pages, services and customers. `/wallet?add=1` opens Add funds from anywhere, including the wallet itself.
 
 ## White-label rules
 
 - A portal must never show platform (MetroVPS) branding: no name, logo, icon or wording. The root layout falls back to neutral metadata when `area` is null.
-- The reseller's brand colour re-themes everything through `brandStyle()` in `app/layout.tsx` (sets `--primary`, `--ring`, `--sidebar-primary`, `--chart-1`). Use theme tokens (`bg-primary`, `text-muted-foreground`, `bg-card`…), never hard-coded brand colours.
+- The reseller's brand colour re-themes everything through `brandStyle()` in `app/layout.tsx` (sets `--brand`, `--brand-1`, `--brand-2` and `--brand-fg`, which `--primary`, `--ring`, `--sidebar-primary` and `--chart-1` follow). Use theme tokens (`bg-primary`, `text-muted-foreground`, `bg-card`…), never hard-coded brand colours.
 - Portal logos are square (`components/shared/logo.tsx`); the platform's own logo is the wide file in `public/brand`.
 
 ## Layout
@@ -62,7 +64,7 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 - `src/app/` thin route files that render a feature view. `(auth)` and `(portal)` route groups under `provider/` and `customer/`; each has a `loading.tsx` skeleton.
 - `src/features/<area>/` the screens and their `queries.ts`.
 - `src/components/ui/` shadcn components, added with `npx shadcn@latest add <name>`. The CLI writes `import { cn } from "cn"` and adds a bogus `cn` package: change the import to `@/lib/utils/cn` and `npm uninstall cn` after every add. `button.tsx` has local additions (`loading`, `destructive-soft`, default `type="button"`).
-- `src/components/shared/` app building blocks on top of shadcn: form fields, `StatCard`, `PageHeader`, skeletons (`loading.tsx`), `FileField`, `StickyToolbar` (a list's search and filters, which stays under the 64 px header while the list scrolls; its list wrapper uses `scroll-mt-16`), `ModalDialog`, `ConfirmDialog`, status badges, Motion helpers (`motion.tsx`).
+- `src/components/shared/` app building blocks on top of shadcn: form fields, `StatCard` (always inside a `StatStrip`), `PageHeader`, skeletons (`loading.tsx`, `page-skeleton.tsx`), `FileField`, `StickyToolbar` (a list's search and filters, which stays under the 64 px header while the list scrolls; its list wrapper uses `scroll-mt-16`), `ModalDialog`, `ConfirmDialog`, status badges.
 - `src/components/layout/` sidebar, app shell, auth shell. Navigation and sidebar groups come from `src/config/nav.ts`.
 
 ## UI/UX first
@@ -76,5 +78,5 @@ No test suite. Only one `next dev` can run per project, so check against the dev
 
 - Almost no comments; only a short why for something surprising.
 - Use shadcn components and theme tokens; loading states are skeletons shaped like the content, not spinners.
-- Animations are subtle and go through `components/shared/motion.tsx`; `MotionConfig reducedMotion="user"` is set globally. Pages fade up on entry.
+- Animations are subtle CSS transitions; `MotionConfig reducedMotion="user"` is set globally. Pages appear in place, with no entrance animation (only the landing page has them); `PageSkeleton` (`page-skeleton.tsx`) picks a skeleton in the shape of the page being opened.
 - Keep `src/proxy.ts`'s nonce CSP intact; inline styles are allowed, inline scripts are not.

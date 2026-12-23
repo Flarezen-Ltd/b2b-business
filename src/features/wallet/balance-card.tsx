@@ -5,21 +5,9 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCountUp } from "@/hooks/use-count-up";
 import { cn } from "@/lib/utils/cn";
 import { formatMoney, toMinor } from "@/lib/utils/money";
 import type { WalletBalance } from "@/types/api";
-
-function Amount({ minor, currency }: { minor: number; currency: string }) {
-  const shown = useCountUp(minor);
-  return (
-    <>
-      <span aria-hidden>{formatMoney(shown, currency)}</span>
-      {/* Screen readers get the real figure, not the frames of the count-up. */}
-      <span className="sr-only">{formatMoney(minor, currency)}</span>
-    </>
-  );
-}
 
 /** The wallet itself: balance, refresh, hide and the main actions. */
 export function BalanceCard({
@@ -30,7 +18,6 @@ export function BalanceCard({
   owner,
   note,
   onAddFunds,
-  children,
 }: {
   data: WalletBalance | undefined;
   failed: boolean;
@@ -39,7 +26,6 @@ export function BalanceCard({
   owner: string;
   note?: ReactNode;
   onAddFunds?: () => void;
-  children?: ReactNode;
 }) {
   const [hidden, setHidden] = useState(false);
   return (
@@ -74,7 +60,7 @@ export function BalanceCard({
             hidden ? (
               <span aria-label="Balance hidden">••••••</span>
             ) : (
-              <Amount minor={toMinor(data.balance)} currency={data.currency} />
+              formatMoney(toMinor(data.balance), data.currency)
             )
           ) : failed ? (
             <span className="text-base font-medium text-muted-foreground">Balance unavailable</span>
@@ -85,14 +71,11 @@ export function BalanceCard({
         {note && <p className="mt-1.5 text-sm text-muted-foreground">{note}</p>}
       </div>
 
-      {(onAddFunds || children) && (
+      {onAddFunds && (
         <div className="flex flex-wrap gap-2">
-          {onAddFunds && (
-            <Button onClick={onAddFunds}>
-              <Plus /> Add funds
-            </Button>
-          )}
-          {children}
+          <Button onClick={onAddFunds}>
+            <Plus /> Add funds
+          </Button>
         </div>
       )}
     </Card>

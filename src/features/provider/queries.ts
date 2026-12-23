@@ -104,8 +104,14 @@ export const useSalesReport = (range: { start?: string; end?: string }, enabled 
     placeholderData: (previous) => previous,
   });
 
-export const useCustomers = () =>
-  useQuery({ queryKey: qk.customers, queryFn: customerApi.list, staleTime: 10_000, refetchOnWindowFocus: true });
+export const useCustomers = (enabled = true) =>
+  useQuery({
+    queryKey: qk.customers,
+    queryFn: customerApi.list,
+    enabled,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+  });
 
 export const useCustomer = (id: number) =>
   useQuery({

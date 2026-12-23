@@ -151,7 +151,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid size-9 bg-brand-gradient place-items-center rounded-xl text-sm font-bold text-brand-fg",
+        "grid size-9 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground",
         className,
       )}
     >

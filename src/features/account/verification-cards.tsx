@@ -115,7 +115,7 @@ function CodeCard({
         ) : (
           <>
             <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
-              <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <Icon className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
               {why}
             </p>
             {asked && (

@@ -14,7 +14,49 @@ export interface User {
 
 export type Area = "reseller" | "portal" | null;
 
-export interface Branding {
+export type InvoiceAlign = "left" | "center" | "right";
+export type InvoiceBackdrop = "top" | "center" | "bottom";
+
+/** How the issuer's invoices are dressed. Every field is optional: unset keeps the standard layout. */
+export interface InvoiceDesign {
+  /** Full-width banner replacing the coloured header bar. */
+  invoice_header?: string | null;
+  /** Header image opacity, 5 to 100; empty means 100. */
+  invoice_header_opacity?: number | string | null;
+  /** Header bar colour (#RRGGBB); empty means the brand colour. */
+  invoice_header_color?: string | null;
+  /** Footer bar colour (#RRGGBB); empty means the standard one. */
+  invoice_footer_color?: string | null;
+  /** Page background colour (#RRGGBB); empty means white. */
+  invoice_background_color?: string | null;
+  /** Header height in px, 60 to 300; empty means automatic. */
+  invoice_header_height?: number | string | null;
+  /** Footer bar height in px, 4 to 80; empty means the standard 14. */
+  invoice_footer_height?: number | string | null;
+  /** Header logo; empty means the portal logo. */
+  invoice_logo?: string | null;
+  invoice_logo_position?: InvoiceAlign | null;
+  /** Dragged position, 0 to 100 (% of the header). Both set: overrides the named position. */
+  invoice_logo_x?: number | string | null;
+  invoice_logo_y?: number | string | null;
+  /** A second logo or badge in the header. */
+  invoice_extra_logo?: string | null;
+  invoice_extra_logo_position?: InvoiceAlign | null;
+  invoice_extra_logo_x?: number | string | null;
+  invoice_extra_logo_y?: number | string | null;
+  /** Page background image, drawn faintly behind the content. */
+  invoice_background?: string | null;
+  invoice_background_position?: InvoiceBackdrop | null;
+  /** Dragged position, 0 to 100 (% of the page). Both set: overrides the named position. */
+  invoice_background_x?: number | string | null;
+  invoice_background_y?: number | string | null;
+  /** Width as % of the page, 20 to 100. */
+  invoice_background_size?: number | string | null;
+  /** 5 to 100. */
+  invoice_background_opacity?: number | string | null;
+}
+
+export interface Branding extends InvoiceDesign {
   portal_name?: string | null;
   support_email?: string | null;
   brand_color?: string | null;
@@ -157,7 +199,7 @@ export interface InvoiceParty {
 export interface InvoiceDetail extends Invoice {
   issuer: InvoiceParty;
   /** How the document is dressed: the issuer's name, logo and colour. */
-  branding: { name: string; logo: string | null; invoice_header: string | null; brand_color: string };
+  branding: { name: string; logo: string | null; brand_color: string } & InvoiceDesign;
   /** Between the platform and a reseller, not a customer's own purchase. */
   is_b2b: boolean;
   payment: { method: string; reference: string; transaction_id: string };
@@ -223,7 +265,8 @@ export interface OsImage {
   icon: string;
 }
 
-export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
+/** `unpaid`: ordered by the reseller, waiting for the customer to pay. */
+export type ServerStatus = "unpaid" | "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
 
 export interface VirtualMachine {
   id: number;

@@ -22,10 +22,10 @@ import {
 import { useState } from "react";
 import { ButtonLink } from "@/components/shared/button-link";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { CardGridSkeleton, PageSkeleton, StatGridSkeleton } from "@/components/shared/loading";
-import { Stagger } from "@/components/shared/motion";
+import { CardGridSkeleton, StatGridSkeleton } from "@/components/shared/loading";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard, StatStrip } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -221,7 +221,7 @@ function Catalog() {
   if (catalog.isPending) {
     return (
       <div className="space-y-5" role="status" aria-label="Loading packages">
-        <StatGridSkeleton count={3} className="xl:grid-cols-3" />
+        <StatGridSkeleton count={3} />
         <CardGridSkeleton count={6} />
       </div>
     );
@@ -268,7 +268,7 @@ function Catalog() {
 
   return (
     <div className="space-y-5">
-      <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <StatStrip>
         <StatCard
           icon={Store}
           label="On sale"
@@ -290,7 +290,7 @@ function Catalog() {
           hint={losing ? "Raise these prices" : "Every price covers its cost"}
           tone={losing ? "danger" : "neutral"}
         />
-      </Stagger>
+      </StatStrip>
 
       {losing > 0 && (
         <Alert variant="destructive">
