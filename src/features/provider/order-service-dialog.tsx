@@ -39,24 +39,25 @@ interface Plan {
   cost: Record<Cycle, string | null>;
 }
 
-const toPlan = (item: CatalogPackage): Plan | null => {
+const toPlan = (item: CatalogPackage, atCost: boolean): Plan | null => {
   const mine = item.mine;
   if (!mine?.is_enabled || item.pre_order) return null;
   return {
     id: item.id,
     name: mine.name,
     item,
-    price: { monthly: mine.price_monthly, yearly: mine.price_yearly },
+    price: atCost ? item.cost : { monthly: mine.price_monthly, yearly: mine.price_yearly },
     cost: { monthly: item.cost.monthly, yearly: item.cost.yearly },
   };
 };
 
-export function OrderForCustomerDialog({
+/** Orders a service for a customer, or for the owner (`customer` null) at cost from their own wallet. */
+export function OrderServiceDialog({
   customer,
   open,
   onClose,
 }: {
-  customer: CompanyCustomer;
+  customer: CompanyCustomer | null;
   open: boolean;
   onClose: () => void;
 }) {
@@ -72,7 +73,11 @@ export function OrderForCustomerDialog({
       open={open}
       onClose={close}
       title="Order a service"
-      description={`For ${customer.full_name || customer.email}. It is charged from their wallet.`}
+      description={
+        customer
+          ? `For ${customer.full_name || customer.email}. It is charged from their wallet.`
+          : "For yourself, at your cost. It is paid from your MetroVPS wallet."
+      }
       size="lg"
       footer={
         <>
@@ -99,12 +104,13 @@ function OrderForm({
   onReady,
 }: {
   formId: string;
-  customer: CompanyCustomer;
+  customer: CompanyCustomer | null;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
   onReady: (ready: boolean) => void;
 }) {
   const qc = useQueryClient();
+  const own = customer === null;
   const router = useRouter();
   const catalog = useCatalog();
   const images = useOsImages("provider");
@@ -113,14 +119,14 @@ function OrderForm({
   const plans = useMemo(
     () =>
       (catalog.data ?? [])
-        .map(toPlan)
+        .map((item) => toPlan(item, own))
         .filter((p): p is Plan => p !== null && (p.price.monthly !== null || p.price.yearly !== null)),
-    [catalog.data],
+    [catalog.data, own],
   );
   const [picked, setPicked] = useState<number | null>(null);
   const [cyclePicked, setCyclePicked] = useState<Cycle>("monthly");
   const [osId, setOsId] = useState<number | null>(null);
-  const accountDefault = customer.auto_renew ?? true;
+  const accountDefault = customer?.auto_renew ?? true;
   const [autoRenew, setAutoRenew] = useState(accountDefault);
   const autoRenewId = useId();
   const [formError, setFormError] = useState<string | null>(null);
@@ -145,16 +151,18 @@ function OrderForm({
     formState: { errors },
   } = useForm({ resolver: zodResolver(schemas.deployServer), defaultValues: { hostname: "" } });
 
-  const isReady = Boolean(plan && price !== null && images.data?.length);
+  // Unlike a customer's order, an owner's is refused outright when the wallet is short.
+  const isReady = Boolean(plan && price !== null && images.data?.length) && !(own && short);
   useEffect(() => {
     onReady(isReady);
   }, [isReady, onReady]);
 
   const order = useAppMutation({
-    mutationFn: (body: DeployForCustomerInput) => serverApi.deployForCustomer(customer.id, body),
+    mutationFn: (body: DeployForCustomerInput) =>
+      customer ? serverApi.deployForCustomer(customer.id, body) : serverApi.deployOwn(body),
     silent: true,
     onSuccess: (server) => {
-      if (server.status === "unpaid") {
+      if (!own && server.status === "unpaid") {
         toast.warning(`${server.hostname} is saved but not paid. The customer was emailed to add funds.`);
       } else {
         toast.success(`${server.hostname} is being set up.`);
@@ -167,7 +175,7 @@ function OrderForm({
       const unsure = !(e instanceof ApiError) || e.status >= 500;
       setFormError(
         message && unsure
-          ? `${message} Check the customer's services before trying again, so they are not charged twice.`
+          ? `${message} Check ${own ? "your" : "the customer's"} services before trying again, so ${own ? "you are" : "they are"} not charged twice.`
           : message,
       );
       if (e instanceof ApiError) {
@@ -179,8 +187,12 @@ function OrderForm({
     onSettled: () => {
       onBusy(false);
       return Promise.all([
-        qc.invalidateQueries({ queryKey: qk.customer(customer.id) }),
-        qc.invalidateQueries({ queryKey: qk.customers }),
+        ...(customer
+          ? [
+              qc.invalidateQueries({ queryKey: qk.customer(customer.id) }),
+              qc.invalidateQueries({ queryKey: qk.customers }),
+            ]
+          : []),
         qc.invalidateQueries({ queryKey: qk.customerServers }),
         qc.invalidateQueries({ queryKey: qk.wallet("provider") }),
       ]);
@@ -196,8 +208,8 @@ function OrderForm({
       cycle,
       hostname: values.hostname.trim().toLowerCase(),
       os_image: os.value,
-      // Left out, the customer's own account setting applies.
-      ...(autoRenew === accountDefault ? {} : { auto_renew: autoRenew }),
+      // Left out, the customer's account setting applies; an owner's order always says.
+      ...(autoRenew === accountDefault && !own ? {} : { auto_renew: autoRenew }),
     });
   });
 
@@ -343,23 +355,30 @@ function OrderForm({
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            <Wallet className="size-3.5" aria-hidden /> Charged to the customer&apos;s wallet
+            <Wallet className="size-3.5" aria-hidden />{" "}
+            {customer ? "Charged to the customer's wallet" : "Charged to your MetroVPS wallet"}
           </span>
           <span className="tabular-nums">
-            {formatMoney(toMinor(customer.balance), currency)}
+            {customer
+              ? formatMoney(toMinor(customer.balance), currency)
+              : have === null
+                ? "—"
+                : formatMoney(have, currency)}
             <span className="text-xs text-muted-foreground"> available</span>
           </span>
         </div>
-        {price !== null && toMinor(customer.balance) < toMinor(price) && (
+        {customer && price !== null && toMinor(customer.balance) < toMinor(price) && (
           <p className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-foreground">
             Their balance is short, so the order is saved as unpaid and they are emailed to add funds.
           </p>
         )}
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
-          <span className="text-muted-foreground">Your cost (MetroVPS)</span>
-          <span className="tabular-nums">{cost === null ? "—" : formatMoney(toMinor(cost), currency)}</span>
-        </div>
-        {price !== null && cost !== null && (
+        {!own && (
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+            <span className="text-muted-foreground">Your cost (MetroVPS)</span>
+            <span className="tabular-nums">{cost === null ? "—" : formatMoney(toMinor(cost), currency)}</span>
+          </div>
+        )}
+        {!own && price !== null && cost !== null && (
           <div className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Your margin</span>
             <span
@@ -396,9 +415,9 @@ function OrderForm({
           <label htmlFor={autoRenewId} className="min-w-0 text-xs text-muted-foreground">
             <span className="block text-sm font-medium text-foreground">Auto-renew</span>
             {autoRenew
-              ? `Renews from the customer's wallet every ${CYCLE_UNIT[cycle]}.`
+              ? `Renews from ${own ? "your wallet" : "the customer's wallet"} every ${CYCLE_UNIT[cycle]}.`
               : "Suspended at its due date, without a charge."}
-            {autoRenew === accountDefault && " Same as the customer's account setting."}
+            {!own && autoRenew === accountDefault && " Same as the customer's account setting."}
           </label>
           <Switch id={autoRenewId} checked={autoRenew} onCheckedChange={setAutoRenew} />
         </div>

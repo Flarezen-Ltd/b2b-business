@@ -22,10 +22,12 @@ import { CustomerDepositsPanel } from "./customer-deposits-panel";
 import { DepositDialog } from "./deposit-dialog";
 import { DepositsPanel } from "./deposits-panel";
 import { ListState } from "./parts";
+import { LedgerPanel } from "./ledger-panel";
 import { TransactionsPanel } from "./transactions-panel";
+import { UpcomingRenewalsCard } from "./upcoming-renewals-card";
 import { RecentTransactions } from "./transactions-view";
 
-type WalletTab = "transactions" | "deposits" | "requests";
+type WalletTab = "transactions" | "ledger" | "deposits" | "requests";
 
 const TabCount = ({ value }: { value: number }) => (
   <span className="rounded-full bg-warning/15 px-1.5 text-xs font-semibold text-warning tabular-nums">{value}</span>
@@ -74,7 +76,11 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
   const requests = useCustomerDeposits(provider);
 
   const [tab, setTab] = useState<WalletTab>(
-    provider ? (initialTab === "deposits" || initialTab === "requests" ? initialTab : "transactions") : "deposits",
+    provider
+      ? initialTab === "deposits" || initialTab === "requests" || initialTab === "ledger"
+        ? initialTab
+        : "transactions"
+      : "deposits",
   );
   const [adding, setAdding] = useState(addFunds);
 
@@ -166,6 +172,8 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           )}
         </Stagger>
 
+        {provider && <UpcomingRenewalsCard currency={currency} onAddFunds={() => setAdding(true)} />}
+
         {provider && <DiscountCard />}
 
         {provider ? (
@@ -178,6 +186,7 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
           <Tabs value={tab} onValueChange={(v) => setTab(v as WalletTab)} className="gap-4">
             <TabsList aria-label="Wallet records" className="max-w-full justify-start overflow-x-auto">
               <TabsTrigger value="transactions">Transactions</TabsTrigger>
+              <TabsTrigger value="ledger">Ledger</TabsTrigger>
               <TabsTrigger value="deposits">
                 My deposits
                 {pending.length > 0 && <TabCount value={pending.length} />}
@@ -193,6 +202,9 @@ export function WalletView({ role, initialTab, addFunds = false }: Props) {
               <ListState query={transactions}>
                 <TransactionsPanel items={history} currency={currency} role={role} />
               </ListState>
+            </TabsContent>
+            <TabsContent value="ledger">
+              <LedgerPanel currency={currency} />
             </TabsContent>
             <TabsContent value="deposits">
               <ListState query={deposits}>

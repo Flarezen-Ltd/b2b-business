@@ -63,6 +63,8 @@ const customer = (method: RouteRule["method"], path: string) =>
   rule(method, `reseller/${path}`, "tenant", { role: "customer" });
 
 const PACKAGE_QUERY = ["processor", "region"] as const;
+const LEDGER_QUERY = ["customer", "start", "end", "type", "status", "q", "page"] as const;
+const CUSTOMER_VM_QUERY = ["q", "customer", "status", "cycle", "region", "auto_renew", "own", "start", "end"] as const;
 const LOG_QUERY = ["customer", "kind", "status", "q", "start", "end"] as const;
 
 /**
@@ -93,7 +95,9 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "approve-customer-deposit/\\d{1,18}"),
   owner("POST", "reject-customer-deposit/\\d{1,18}"),
   owner("GET", "get-discount"),
-  owner("GET", "list-customer-vms"),
+  rule("GET", "provider/list-customer-vms", "provider", { role: "provider", query: CUSTOMER_VM_QUERY }),
+  rule("GET", "provider/list-upcoming-renewals", "provider", { role: "provider", query: ["days", "start", "end"] }),
+  rule("GET", "provider/get-ledger", "provider", { role: "provider", query: LEDGER_QUERY }),
   rule("GET", "provider/list-invoices", "provider", { role: "provider", query: ["vm", "start", "end"] }),
   rule("GET", "provider/list-customer-invoices", "provider", {
     role: "provider",
@@ -111,6 +115,7 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "set-auto-renew/\\d{1,18}"),
   owner("POST", "set-customer-auto-renew/\\d{1,18}"),
   owner("POST", "deploy-customer-vm/\\d{1,18}"),
+  owner("POST", "deploy-vm"),
   owner("GET", "get-customer/\\d{1,18}"),
   owner("GET", "get-vm/\\d{1,18}"),
   owner("GET", "get-vm-status/\\d{1,18}"),

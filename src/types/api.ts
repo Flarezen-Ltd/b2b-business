@@ -218,6 +218,39 @@ export interface WalletTransaction {
   created_at: string;
 }
 
+export type LedgerType = "deposit" | "order" | "renewal" | "refund" | "other";
+
+/** One payment in or out of a wallet, deposits that are still pending or rejected included. */
+export interface LedgerEntry {
+  id: string;
+  type: LedgerType;
+  status: DepositStatus;
+  description: string;
+  /** The deposit's reference. */
+  reference: string | null;
+  /** Signed: negative for money out. */
+  amount: string;
+  /** Null when no money moved. */
+  balance_after: string | null;
+  /** The receipt of an approved deposit. */
+  invoice_id: number | null;
+  created_at: string;
+}
+
+export interface Ledger {
+  opening_balance: string;
+  total_in: string;
+  /** A positive number. */
+  total_out: string;
+  closing_balance: string;
+  /** Deposits in the period waiting for approval. Not part of the other totals. */
+  pending_total: string;
+  count: number;
+  page: number;
+  pages: number;
+  entries: LedgerEntry[];
+}
+
 export interface DepositInput {
   amount: string;
   gateway_ref: string;
@@ -336,7 +369,18 @@ export interface CustomerVm extends VirtualMachine {
   cost: string;
   /** The reseller suspended it. It never renews and cannot be brought back. */
   suspended_by_owner: boolean;
+  /** The owner ordered it for themselves; `customer` is then the owner's own account. */
+  is_own: boolean;
   customer: { id: number; full_name: string; email: string };
+}
+
+/** Renewals the owner's wallet has to cover. `next_due_at` is the renewal's date and `cost` what it costs. */
+export interface UpcomingRenewals {
+  balance: string;
+  required: string;
+  /** `0.00` when the wallet covers them. */
+  shortfall: string;
+  renewals: CustomerVm[];
 }
 
 /** A customer of the reseller's portal, as the reseller sees them. */

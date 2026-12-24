@@ -3,9 +3,10 @@
 import { StickyToolbar } from "@/components/shared/sticky-toolbar";
 import { StatGridSkeleton, CardSkeleton } from "@/components/shared/loading";
 import { Stagger } from "@/components/shared/motion";
-import { AlertTriangle, CalendarClock, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
+import { AlertTriangle, CalendarClock, Rocket, Search, Server as ServerIcon, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/shared/chips";
 import { CopyButton } from "@/components/shared/copy-button";
@@ -20,6 +21,7 @@ import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { CustomerVm, ServerStatus } from "@/types/api";
 import { ActiveGate } from "./active-gate";
+import { OrderServiceDialog } from "./order-service-dialog";
 
 type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
 
@@ -66,13 +68,22 @@ function Row({ server }: { server: CustomerVm }) {
         </div>
       </td>
       <td className="px-4 py-3.5">
-        <p className="font-medium leading-tight">{server.customer.full_name}</p>
-        <a
-          href={`mailto:${server.customer.email}`}
-          className="relative z-10 break-all text-xs text-muted-foreground transition-colors hover:text-primary"
-        >
-          {server.customer.email}
-        </a>
+        {server.is_own ? (
+          <>
+            <p className="font-medium leading-tight">You</p>
+            <p className="text-xs text-muted-foreground">Your own service</p>
+          </>
+        ) : (
+          <>
+            <p className="font-medium leading-tight">{server.customer.full_name}</p>
+            <a
+              href={`mailto:${server.customer.email}`}
+              className="relative z-10 break-all text-xs text-muted-foreground transition-colors hover:text-primary"
+            >
+              {server.customer.email}
+            </a>
+          </>
+        )}
       </td>
       <td className="px-4 py-3.5">
         <ServerStatusBadge status={status} />
@@ -93,8 +104,14 @@ function Row({ server }: { server: CustomerVm }) {
           {formatPrice(toFine(server.price))}
           <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[server.cycle]}</span>
         </p>
-        <p className="text-xs text-muted-foreground">Cost {formatPrice(toFine(server.cost))}</p>
-        <Margin server={server} />
+        {server.is_own ? (
+          <p className="text-xs text-muted-foreground">At your cost</p>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">Cost {formatPrice(toFine(server.cost))}</p>
+            <Margin server={server} />
+          </>
+        )}
       </td>
       <td className="px-4 py-3.5 text-right text-xs">
         {status === "cancelled" || status === "failed" || server.suspended_by_owner ? (
@@ -121,7 +138,8 @@ function Body() {
   const stats = useMemo(
     () => ({
       running: items.filter((s) => s.status === "active").length,
-      customers: new Set(items.map((s) => s.customer.id)).size,
+      customers: new Set(items.filter((s) => !s.is_own).map((s) => s.customer.id)).size,
+      own: items.filter((s) => s.is_own).length,
       attention: items.filter((s) => GROUP.attention(s.status)).length,
     }),
     [items],
@@ -148,7 +166,7 @@ function Body() {
         <EmptyState
           icon={ServerIcon}
           title="No services yet"
-          description="When your customers deploy servers from your portal, they show up here with what you earn on each."
+          description="When your customers deploy servers from your portal, or you order one for yourself, they show up here."
         />
       </Card>
     );
@@ -160,7 +178,7 @@ function Body() {
     (s) =>
       (show === "all" || GROUP[show](s.status)) &&
       (!query ||
-        `${s.hostname} ${s.name} ${s.ip_address ?? ""} ${s.customer.full_name} ${s.customer.email}`
+        `${s.hostname} ${s.name} ${s.ip_address ?? ""} ${s.is_own ? "you own" : `${s.customer.full_name} ${s.customer.email}`}`
           .toLowerCase()
           .includes(query)),
   );
@@ -168,7 +186,12 @@ function Body() {
   return (
     <div className="space-y-5">
       <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={ServerIcon} label="Servers" value={String(items.length)} hint="Ordered by your customers" />
+        <StatCard
+          icon={ServerIcon}
+          label="Servers"
+          value={String(items.length)}
+          hint={stats.own ? `${stats.own} of them yours` : "Ordered by your customers"}
+        />
         <StatCard icon={Zap} label="Running" value={String(stats.running)} hint="Up and running now" tone="success" />
         <StatCard icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
         <StatCard
@@ -212,7 +235,7 @@ function Body() {
         {visible.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-left text-sm">
-              <caption className="sr-only">Servers ordered by your customers, newest first</caption>
+              <caption className="sr-only">Servers ordered by your customers and by you, newest first</caption>
               <thead className="text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -256,9 +279,20 @@ function Body() {
 }
 
 export function CustomerServers() {
+  const [ordering, setOrdering] = useState(false);
   return (
-    <ActiveGate title="Services" description="Every server your customers ordered, and what you earn on each.">
+    <ActiveGate
+      title="Services"
+      description="Every server your customers ordered and your own, and what you earn on each."
+      actions={
+        <Button onClick={() => setOrdering(true)}>
+          <Rocket className="size-4" />
+          Order for myself
+        </Button>
+      }
+    >
       <Body />
+      {ordering && <OrderServiceDialog customer={null} open onClose={() => setOrdering(false)} />}
     </ActiveGate>
   );
 }

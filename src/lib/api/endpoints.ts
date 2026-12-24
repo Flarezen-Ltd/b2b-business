@@ -15,11 +15,16 @@ import type {
   DeployForCustomerInput,
   DeployInput,
   DepositInput,
+  DepositStatus,
+  ServerStatus,
   Discount,
   DocumentType,
   Domain,
   Invoice,
   InvoiceDetail,
+  Ledger,
+  LedgerType,
+  UpcomingRenewals,
   BillingDetails,
   DomainCheck,
   EmailLog,
@@ -126,6 +131,8 @@ export const walletApi = {
     request<Invoice[]>(`${ROLE_BASE[role]}/list-invoices${query(filter)}`),
   customerInvoices: (filter: InvoiceFilter = {}) =>
     request<Invoice[]>(`provider/list-customer-invoices${query(filter)}`),
+  /** The owner's own wallet, or one customer's with `customer`. 50 entries a page. */
+  ledger: (filter: LedgerFilter = {}) => request<Ledger>(`provider/get-ledger${query(filter)}`),
   decide: (id: number, decision: "approve" | "reject") =>
     post<CustomerDeposit>(`provider/${decision}-customer-deposit/${id}`),
 };
@@ -143,6 +150,8 @@ export const serverApi = {
   /** Owner only: orders for a customer. `data.status` is `unpaid` when the customer's wallet is short. */
   deployForCustomer: (customerId: number, body: DeployForCustomerInput) =>
     post<CustomerVm>(`provider/deploy-customer-vm/${customerId}`, body),
+  /** Owner only: orders for themselves at cost, paid from the B2B wallet. Refused when it is too low. */
+  deployOwn: (body: DeployForCustomerInput) => post<CustomerVm>("provider/deploy-vm", body),
   credentials: (role: Role, id: number) => request<VmCredentials>(`${ROLE_BASE[role]}/get-vm-password/${id}`),
   resetPassword: (role: Role, id: number) => post<VmCredentials>(`${ROLE_BASE[role]}/reset-vm-password/${id}`),
   power: (role: Role, id: number, action: PowerAction) => post<null>(`${ROLE_BASE[role]}/power-vm/${id}`, { action }),
@@ -178,7 +187,11 @@ export const customerApi = {
 };
 
 export const salesApi = {
-  customerServers: () => request<CustomerVm[]>("provider/list-customer-vms"),
+  customerServers: (filter: CustomerVmFilter = {}) =>
+    request<CustomerVm[]>(`provider/list-customer-vms${query(filter)}`),
+  /** Due in the next `days` days (up to 30), or between `start` and `end`. */
+  upcomingRenewals: (filter: RenewalFilter = {}) =>
+    request<UpcomingRenewals>(`provider/list-upcoming-renewals${query(filter)}`),
   report: (range: { start?: string; end?: string } = {}) => {
     const params = new URLSearchParams();
     if (range.start) params.set("start", range.start);
@@ -222,11 +235,41 @@ export const logApi = {
   audit: (filter: LogFilter = {}) => request<AuditLog[]>(`provider/list-audit-logs${query(filter)}`),
 };
 
+interface InvoiceFilterRange {
+  start?: string;
+  end?: string;
+}
+
 export interface InvoiceFilter {
   vm?: number;
   customer?: number;
   start?: string;
   end?: string;
+}
+
+export interface LedgerFilter extends InvoiceFilterRange {
+  customer?: number;
+  type?: LedgerType;
+  status?: DepositStatus;
+  q?: string;
+  page?: number;
+}
+
+interface CustomerVmFilter {
+  q?: string;
+  customer?: number;
+  status?: Exclude<ServerStatus, "failed">;
+  cycle?: "monthly" | "yearly";
+  region?: Region;
+  auto_renew?: "true" | "false";
+  /** `true` for the owner's own services only, `false` for the customers' only. */
+  own?: "true" | "false";
+  start?: string;
+  end?: string;
+}
+
+interface RenewalFilter extends InvoiceFilterRange {
+  days?: number;
 }
 
 const query = (filter: object) => {

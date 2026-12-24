@@ -37,13 +37,14 @@ import { Switch } from "@/components/ui/switch";
 import { CYCLE_UNIT } from "@/features/packages/parts";
 import { OsIcon, ServerStatusBadge } from "@/features/servers/parts";
 import { DepositsPanel } from "@/features/wallet/deposits-panel";
+import { LedgerPanel } from "@/features/wallet/ledger-panel";
 import { TransactionsPanel } from "@/features/wallet/transactions-panel";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { CompanyCustomer, CustomerStatus } from "@/types/api";
 import { ActiveGate } from "./active-gate";
-import { OrderForCustomerDialog } from "./order-for-customer";
+import { OrderServiceDialog } from "./order-service-dialog";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices } from "@/features/wallet/queries";
 import { useCustomer, useCustomers } from "./queries";
@@ -605,7 +606,7 @@ export function CustomerDetail() {
           )}
         </Card>
 
-        {ordering && <OrderForCustomerDialog customer={c} open onClose={() => setOrdering(false)} />}
+        {ordering && <OrderServiceDialog customer={c} open onClose={() => setOrdering(false)} />}
 
         <InvoicesCard
           query={invoices}
@@ -622,6 +623,11 @@ export function CustomerDetail() {
         <section>
           <h2 className="mb-3 text-base font-semibold">Transactions</h2>
           <TransactionsPanel items={c.transactions} currency="BDT" role="provider" />
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-base font-semibold">Payment ledger</h2>
+          <LedgerPanel customerId={c.id} />
         </section>
       </div>
     </>

@@ -286,7 +286,23 @@ export function ServerDetail() {
         </div>
 
         <div className="min-w-0 space-y-5">
-          {sold && (
+          {sold?.is_own && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Owner</CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+                  <UserRound className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">Your own service</p>
+                  <p className="text-xs text-muted-foreground">Billed to your MetroVPS wallet, at cost.</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          {sold && !sold.is_own && (
             <Card>
               <CardHeader>
                 <CardTitle>Customer</CardTitle>
@@ -325,7 +341,7 @@ export function ServerDetail() {
                     <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[server.cycle]}</span>
                   </span>
                 </Row>
-                {sold && (
+                {sold && !sold.is_own && (
                   <>
                     <Row label="Your cost">
                       <span className="tabular-nums">{formatPrice(toFine(sold.cost))}</span>

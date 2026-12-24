@@ -61,13 +61,14 @@ export function PeriodPicker({ period }: { period: ReturnType<typeof usePeriod> 
           ]}
         />
         {preset === "custom" && (
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
             <TextField
               type="date"
               label="From"
               value={from}
               max={to || undefined}
               onChange={(e) => setFrom(e.target.value)}
+              containerClassName="min-w-0 sm:w-44"
             />
             <TextField
               type="date"
@@ -75,6 +76,7 @@ export function PeriodPicker({ period }: { period: ReturnType<typeof usePeriod> 
               value={to}
               min={from || undefined}
               onChange={(e) => setTo(e.target.value)}
+              containerClassName="min-w-0 sm:w-44"
             />
           </div>
         )}
