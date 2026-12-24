@@ -688,6 +688,8 @@ export function DangerZone({ server }: { server: VirtualMachine }) {
   const owner = useServerRole() === "provider";
   const active = server.status === "active";
   const ownerSuspended = "suspended_by_owner" in server && server.suspended_by_owner;
+  // Suspending locks a customer out and stops renewals; for your own service that is just terminating.
+  const own = "is_own" in server && server.is_own;
   return (
     <Card className="border-destructive/30">
       <CardHeader>
@@ -709,7 +711,7 @@ export function DangerZone({ server }: { server: VirtualMachine }) {
             </Button>
           </div>
         )}
-        {owner && !ownerSuspended && server.status !== "unpaid" && (
+        {owner && !own && !ownerSuspended && server.status !== "unpaid" && (
           <div className="flex flex-wrap items-center gap-4 py-4">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
               <PauseCircle className="size-4" />

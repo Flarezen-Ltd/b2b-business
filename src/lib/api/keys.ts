@@ -16,6 +16,8 @@ export const qk = {
   invoice: (role: Role, id: number) => ["wallet", role, "invoice", id] as const,
   invoices: (role: Role, filter: object = {}) => ["wallet", role, "invoices", filter] as const,
   customerInvoices: (filter: object = {}) => ["wallet", "provider", "customer-invoices", filter] as const,
+  ledger: (filter: object = {}) => ["wallet", "provider", "ledger", filter] as const,
+  renewals: (filter: object = {}) => ["wallet", "provider", "renewals", filter] as const,
   /** Under `wallet`: the discount follows from approved deposits. */
   discount: ["wallet", "provider", "discount"] as const,
   catalog: ["packages", "provider"] as const,

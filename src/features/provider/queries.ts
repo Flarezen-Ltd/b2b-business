@@ -86,7 +86,7 @@ export const useBrandSettings = (enabled: boolean) => useQuery({ queryKey: qk.br
 export const useCustomerServers = (enabled = true) =>
   useQuery({
     queryKey: qk.customerServers,
-    queryFn: salesApi.customerServers,
+    queryFn: () => salesApi.customerServers(),
     enabled,
     staleTime: 10_000,
     refetchOnWindowFocus: true,
