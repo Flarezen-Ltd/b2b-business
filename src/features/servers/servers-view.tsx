@@ -29,7 +29,7 @@ type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
 const GROUP: Record<Exclude<Show, "all">, (status: ServerStatus) => boolean> = {
   running: (s) => s === "active",
   "setting-up": isSettingUp,
-  attention: (s) => s === "suspended" || s === "failed",
+  attention: (s) => s === "unpaid" || s === "suspended" || s === "failed",
   cancelled: (s) => s === "cancelled",
 };
 
@@ -44,6 +44,7 @@ const DOT: Record<Tone, string> = {
 const NOTE: Partial<Record<ServerStatus, string>> = {
   pending: "Step 1 of 3 · In the queue",
   provisioning: "Step 2 of 3 · Building",
+  unpaid: "Add funds to start it",
   suspended: "Add funds to resume",
   failed: "Contact support",
 };

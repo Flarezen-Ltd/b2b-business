@@ -10,11 +10,51 @@ export interface User {
   /** Set by the SMS code at signup. Signing in needs it. */
   phone_verified_at: string | null;
   billing_address?: string;
+  /** Customers only: the default for new orders, set with `set-account-auto-renew`. */
+  auto_renew?: boolean;
 }
 
 export type Area = "reseller" | "portal" | null;
 
-export interface Branding {
+export type InvoiceAlign = "left" | "center" | "right";
+export type InvoiceBackdrop = "top" | "center" | "bottom";
+
+/** How the issuer's invoices are dressed. Every field is optional: unset keeps the standard layout. */
+export interface InvoiceDesign {
+  /** Full-width banner replacing the coloured header bar. */
+  invoice_header?: string | null;
+  /** Header image opacity, 5 to 100; empty means 100. */
+  invoice_header_opacity?: number | string | null;
+  /** Header bar colour (#RRGGBB); empty means the brand colour. */
+  invoice_header_color?: string | null;
+  /** Footer bar colour (#RRGGBB); empty means the standard one. */
+  invoice_footer_color?: string | null;
+  /** Page background colour (#RRGGBB); empty means white. */
+  invoice_background_color?: string | null;
+  /** Header logo; empty means the portal logo. */
+  invoice_logo?: string | null;
+  invoice_logo_position?: InvoiceAlign | null;
+  /** Dragged position, 0 to 100 (% of the header). Both set: overrides the named position. */
+  invoice_logo_x?: number | string | null;
+  invoice_logo_y?: number | string | null;
+  /** A second logo or badge in the header. */
+  invoice_extra_logo?: string | null;
+  invoice_extra_logo_position?: InvoiceAlign | null;
+  invoice_extra_logo_x?: number | string | null;
+  invoice_extra_logo_y?: number | string | null;
+  /** Page background image, drawn faintly behind the content. */
+  invoice_background?: string | null;
+  invoice_background_position?: InvoiceBackdrop | null;
+  /** Dragged position, 0 to 100 (% of the page). Both set: overrides the named position. */
+  invoice_background_x?: number | string | null;
+  invoice_background_y?: number | string | null;
+  /** Width as % of the page, 20 to 100. */
+  invoice_background_size?: number | string | null;
+  /** 5 to 100. */
+  invoice_background_opacity?: number | string | null;
+}
+
+export interface Branding extends InvoiceDesign {
   portal_name?: string | null;
   support_email?: string | null;
   brand_color?: string | null;
@@ -157,11 +197,13 @@ export interface InvoiceParty {
 export interface InvoiceDetail extends Invoice {
   issuer: InvoiceParty;
   /** How the document is dressed: the issuer's name, logo and colour. */
-  branding: { name: string; logo: string | null; invoice_header: string | null; brand_color: string };
+  branding: { name: string; logo: string | null; brand_color: string } & InvoiceDesign;
   /** Between the platform and a reseller, not a customer's own purchase. */
   is_b2b: boolean;
   payment: { method: string; reference: string; transaction_id: string };
   lines: { description: string; detail?: string; start?: string; end?: string; amount: string }[];
+  /** VAT is included in `total`, never added on top. */
+  vat?: { type: "inclusive" | "none"; percent: string; subtotal: string; amount: string };
 }
 
 export interface WalletTransaction {
@@ -213,7 +255,14 @@ export interface CatalogPackage extends CustomerPackage {
   is_popular: boolean;
   discount: string;
   cost: { monthly: string | null; yearly: string | null };
-  mine: (CyclePrices & { name: string; is_enabled: boolean }) | null;
+  mine:
+    | (CyclePrices & {
+        name: string;
+        is_enabled: boolean;
+        /** Your price minus your cost per cycle; negative sells at a loss. */
+        margin?: { monthly: string | null; yearly: string | null };
+      })
+    | null;
 }
 
 export interface OsImage {
@@ -223,7 +272,8 @@ export interface OsImage {
   icon: string;
 }
 
-export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
+/** `unpaid`: ordered but not charged yet (the wallet did not cover it). */
+export type ServerStatus = "unpaid" | "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
 
 export interface VirtualMachine {
   id: number;
@@ -256,6 +306,11 @@ export interface DeployInput {
   hostname: string;
   os_image: number;
   auto_renew: boolean;
+}
+
+/** An owner ordering for a customer. Without `auto_renew` the customer's account setting applies. */
+export interface DeployForCustomerInput extends Omit<DeployInput, "auto_renew"> {
+  auto_renew?: boolean;
 }
 
 /** The login of a server. Fetched live each time and never kept anywhere but memory. */

@@ -174,6 +174,22 @@ export function InvoiceDialog({ role, id, onClose }: { role: Role; id: number | 
                       </span>
                     </li>
                   ))}
+                  {invoice.vat?.type === "inclusive" && (
+                    <>
+                      <li className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm text-muted-foreground">
+                        <span>Subtotal (excl. VAT)</span>
+                        <span className="tabular-nums">
+                          {formatMoney(toMinor(invoice.vat.subtotal), invoice.currency)}
+                        </span>
+                      </li>
+                      <li className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm text-muted-foreground">
+                        <span>VAT {Number(invoice.vat.percent)}% (included)</span>
+                        <span className="tabular-nums">
+                          {formatMoney(toMinor(invoice.vat.amount), invoice.currency)}
+                        </span>
+                      </li>
+                    </>
+                  )}
                   <li className="flex items-center justify-between gap-4 bg-muted/40 p-4">
                     <span className="text-sm font-semibold">Total</span>
                     <span

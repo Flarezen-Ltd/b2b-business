@@ -12,6 +12,7 @@ import type {
   CustomerPackage,
   CyclePrices,
   Deposit,
+  DeployForCustomerInput,
   DeployInput,
   DepositInput,
   Discount,
@@ -24,6 +25,8 @@ import type {
   EmailLog,
   EmailLogDetail,
   OsImage,
+  Processor,
+  Region,
   ResellerPackage,
   SalesReport,
   SmsLog,
@@ -68,6 +71,9 @@ export const authApi = {
   forgotPassword: (role: Role, identifier: string) => authPost(role, "forgot-password", { identifier }),
   resetPassword: (role: Role, body: { identifier: string; code: string; new_password: string }) =>
     authPost(role, "reset-password", body),
+  /** Customer only: every current service of the account, and the default for new orders. */
+  setAccountAutoRenew: (auto_renew: boolean) =>
+    post<{ auto_renew: boolean }>("reseller/set-account-auto-renew", { auto_renew }),
   /** Sets the password of an invited customer from the link's `uid` and `token`. Works once. */
   acceptInvite: (body: { uid: string; token: string; new_password: string }) =>
     authPost("customer", "accept-invite", body),
@@ -130,7 +136,13 @@ export const serverApi = {
   get: (role: Role, id: number) => request<VirtualMachine | CustomerVm>(`${ROLE_BASE[role]}/get-vm/${id}`),
   /** A customer picks one to deploy or rebuild; an owner picks one to rebuild a customer's server. */
   osImages: (role: Role) => request<OsImage[]>(`${ROLE_BASE[role]}/list-os-images`),
+  /** Unpaid orders are charged from the wallet and started; a short balance leaves it unpaid. */
   deploy: (body: DeployInput) => post<VirtualMachine>("reseller/deploy-vm", body),
+  /** Customer only: pays an `unpaid` order from the wallet and starts it. */
+  pay: (id: number) => post<VirtualMachine>(`reseller/pay-vm/${id}`),
+  /** Owner only: orders for a customer. `data.status` is `unpaid` when the customer's wallet is short. */
+  deployForCustomer: (customerId: number, body: DeployForCustomerInput) =>
+    post<CustomerVm>(`provider/deploy-customer-vm/${customerId}`, body),
   credentials: (role: Role, id: number) => request<VmCredentials>(`${ROLE_BASE[role]}/get-vm-password/${id}`),
   resetPassword: (role: Role, id: number) => post<VmCredentials>(`${ROLE_BASE[role]}/reset-vm-password/${id}`),
   power: (role: Role, id: number, action: PowerAction) => post<null>(`${ROLE_BASE[role]}/power-vm/${id}`, { action }),
@@ -160,6 +172,9 @@ export const customerApi = {
   /** Refused with a balance or a pending deposit; cancelled services do not come back. */
   close: (id: number) => post<null>(`provider/close-customer/${id}`),
   reactivate: (id: number) => post<null>(`provider/reactivate-customer/${id}`),
+  /** Every current service of the customer, and the default for their new orders. */
+  setAutoRenew: (id: number, auto_renew: boolean) =>
+    post<{ auto_renew: boolean }>(`provider/set-customer-auto-renew/${id}`, { auto_renew }),
 };
 
 export const salesApi = {
@@ -174,8 +189,8 @@ export const salesApi = {
 };
 
 export const packageApi = {
-  catalog: () => request<CatalogPackage[]>("provider/list-packages"),
-  offered: () => request<CustomerPackage[]>("reseller/list-packages"),
+  catalog: (filter: PackageFilter = {}) => request<CatalogPackage[]>(`provider/list-packages${query(filter)}`),
+  offered: (filter: PackageFilter = {}) => request<CustomerPackage[]>(`reseller/list-packages${query(filter)}`),
   discount: () => request<Discount>("provider/get-discount"),
   enable: (body: { package_id: number; name: string } & Partial<CyclePrices>) =>
     post<ResellerPackage>("provider/enable-package", body),
@@ -183,6 +198,11 @@ export const packageApi = {
     post<ResellerPackage>(`provider/update-package/${id}`, body),
   disable: (id: number) => post<ResellerPackage>(`provider/disable-package/${id}`),
 };
+
+export interface PackageFilter {
+  processor?: Processor;
+  region?: Region;
+}
 
 export interface LogFilter {
   customer?: number;

@@ -14,8 +14,8 @@ import type { User } from "@/types/api";
 
 export const dynamic = "force-dynamic";
 
-/** The largest upload (two 5 MB logos and a 1 MB favicon at once) plus multipart overhead. */
-const MAX_BODY_BYTES = 12 * 1024 * 1024;
+/** The largest upload (four 5 MB invoice images at once, or two logos and a favicon) plus multipart overhead. */
+const MAX_BODY_BYTES = 24 * 1024 * 1024;
 const BRAND_CHANGES = /^provider\/(update-branding|set-slug|set-domain|verify-domain)$/;
 
 function clientIp(req: NextRequest): string | undefined {

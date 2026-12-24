@@ -12,6 +12,7 @@ import {
   Network,
   PauseCircle,
   Play,
+  Wallet,
   Power,
   RefreshCw,
   RotateCw,
@@ -636,6 +637,25 @@ function EndServer({ server, mode }: { server: VirtualMachine; mode: Ending }) {
   );
 }
 
+/** Charges an `unpaid` order from the wallet and starts it. */
+export function PayOrderButton({ server }: { server: VirtualMachine }) {
+  const qc = useQueryClient();
+  const pay = useAppMutation({
+    mutationFn: () => serverApi.pay(server.id),
+    onSuccess: (next) => {
+      qc.setQueryData(qk.server(server.id), next);
+      toast.success("Paid. Your server is being set up.");
+    },
+    onSettled: () =>
+      Promise.all([refreshLists(qc, "customer"), qc.invalidateQueries({ queryKey: qk.wallet("customer") })]),
+  });
+  return (
+    <Button onClick={() => pay.mutate()} loading={pay.isPending}>
+      <Wallet className="size-4" /> Pay now
+    </Button>
+  );
+}
+
 /** Renewal on or off; off, the service is suspended at its due date without a charge. */
 export function AutoRenewToggle({ server }: { server: VirtualMachine }) {
   const qc = useQueryClient();
@@ -689,7 +709,7 @@ export function DangerZone({ server }: { server: VirtualMachine }) {
             </Button>
           </div>
         )}
-        {owner && !ownerSuspended && (
+        {owner && !ownerSuspended && server.status !== "unpaid" && (
           <div className="flex flex-wrap items-center gap-4 py-4">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
               <PauseCircle className="size-4" />
@@ -731,17 +751,21 @@ export function ServerControls({ server }: { server: VirtualMachine }) {
         role="status"
         className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground"
       >
-        {server.status === "suspended"
-          ? ownerSuspended
-            ? "You suspended this server, so power, login and rebuild are off."
-            : owner
-              ? "Your customer's wallet did not cover the renewal. Controls come back once it is paid."
-              : "Power, login and rebuild are available again once the renewal is paid."
-          : server.status === "cancelled"
-            ? "This server was cancelled, so it has no controls."
-            : server.status === "failed"
-              ? "This server could not be set up, so it has no controls."
-              : `Power, login and rebuild appear here as soon as ${owner ? "the" : "your"} server is running.`}
+        {server.status === "unpaid"
+          ? owner
+            ? "Your customer's wallet did not cover this order. It starts once they pay."
+            : "Power, login and rebuild appear once the order is paid and the server is running."
+          : server.status === "suspended"
+            ? ownerSuspended
+              ? "You suspended this server, so power, login and rebuild are off."
+              : owner
+                ? "Your customer's wallet did not cover the renewal. Controls come back once it is paid."
+                : "Power, login and rebuild are available again once the renewal is paid."
+            : server.status === "cancelled"
+              ? "This server was cancelled, so it has no controls."
+              : server.status === "failed"
+                ? "This server could not be set up, so it has no controls."
+                : `Power, login and rebuild appear here as soon as ${owner ? "the" : "your"} server is running.`}
       </p>
     );
   }

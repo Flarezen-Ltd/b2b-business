@@ -27,7 +27,7 @@ import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
-import { AutoRenewToggle, DangerZone, ServerControls } from "./server-actions";
+import { AutoRenewToggle, DangerZone, PayOrderButton, ServerControls } from "./server-actions";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices, useInvoices } from "@/features/wallet/queries";
 import { BuildProgress, dueIn, isSettingUp, OsIcon, ServerStatusBadge, STATUS } from "./parts";
@@ -136,12 +136,15 @@ export function ServerDetail() {
       : null;
 
   const ownerSuspended = Boolean(sold?.suspended_by_owner);
+  const unpaid = status === "unpaid";
   const renews = status !== "failed" && status !== "cancelled" && !ownerSuspended;
   const statusText = ownerSuspended
     ? "You suspended this server. It is offline and will not renew."
-    : owner && status === "suspended"
-      ? "Your customer's wallet did not cover the renewal."
-      : STATUS[status].text;
+    : owner && unpaid
+      ? "Your customer's wallet did not cover this order, so nothing was charged. It starts once they pay."
+      : owner && status === "suspended"
+        ? "Your customer's wallet did not cover the renewal."
+        : STATUS[status].text;
 
   return (
     <>
@@ -153,11 +156,13 @@ export function ServerDetail() {
             "absolute inset-x-0 top-0 h-1",
             status === "active"
               ? "bg-success"
-              : status === "suspended" || status === "failed"
-                ? "bg-destructive"
-                : status === "cancelled"
-                  ? "bg-border"
-                  : "bg-primary",
+              : unpaid
+                ? "bg-warning"
+                : status === "suspended" || status === "failed"
+                  ? "bg-destructive"
+                  : status === "cancelled"
+                    ? "bg-border"
+                    : "bg-primary",
             isSettingUp(status) && "animate-pulse",
           )}
         />
@@ -208,7 +213,9 @@ export function ServerDetail() {
             </span>
           </Fact>
           <Fact label={status === "suspended" && !ownerSuspended ? "Renewal was due" : "Next renewal"}>
-            {renews ? (
+            {unpaid ? (
+              <span className="text-muted-foreground">Starts once paid</span>
+            ) : renews ? (
               <span className="block">
                 {formatDate(server.next_due_at, false)}
                 <span className="block text-xs font-normal text-muted-foreground">{dueIn(server.next_due_at)}</span>
@@ -219,6 +226,26 @@ export function ServerDetail() {
           </Fact>
         </dl>
       </section>
+
+      {!owner && unpaid && (
+        <Card className="mb-5 border-warning/40">
+          <CardContent className="flex flex-wrap items-center gap-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-warning/10 text-warning">
+              <Wallet className="size-4" />
+            </span>
+            <p className="min-w-48 flex-1 text-sm">
+              {`Pay ${formatPrice(toFine(server.price))} from your wallet to start this server. `}
+              {server.auto_renew
+                ? "It also starts by itself once your balance covers it."
+                : "Auto-renew is off, so it will not start by itself."}
+            </p>
+            <ButtonLink href="/wallet" variant="outline">
+              Add funds
+            </ButtonLink>
+            <PayOrderButton server={server} />
+          </CardContent>
+        </Card>
+      )}
 
       {!owner && (status === "suspended" || status === "failed") && (
         <Card className="mb-5 border-destructive/40">
@@ -316,7 +343,9 @@ export function ServerDetail() {
                   </>
                 )}
                 <Row label="Billing cycle">{CYCLE_LABEL[server.cycle] ?? server.cycle}</Row>
-                {renews && (status === "active" || status === "suspended") && <AutoRenewToggle server={server} />}
+                {renews && (status === "active" || status === "suspended" || unpaid) && (
+                  <AutoRenewToggle server={server} />
+                )}
               </dl>
               <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
                 <CalendarClock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -331,7 +360,7 @@ export function ServerDetail() {
             </CardContent>
           </Card>
 
-          {status !== "failed" && <ServerInvoices id={server.id} owner={owner} />}
+          {status !== "failed" && !unpaid && <ServerInvoices id={server.id} owner={owner} />}
 
           <Card>
             <CardHeader>
@@ -377,7 +406,7 @@ export function ServerDetail() {
         </div>
       </div>
 
-      {(status === "active" || status === "suspended") && (
+      {(status === "active" || status === "suspended" || unpaid) && (
         <div className="mt-8">
           <DangerZone server={server} />
         </div>

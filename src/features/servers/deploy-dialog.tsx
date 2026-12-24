@@ -18,6 +18,7 @@ import { ErrorState } from "@/components/shared/states";
 import { useAppMutation } from "@/hooks/use-app-mutation";
 import { useBalance } from "@/features/wallet/queries";
 import { useOfferedPackages } from "@/features/packages/queries";
+import { useMe } from "@/features/account/queries";
 import { useOsImages } from "./queries";
 import { serverApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
@@ -116,7 +117,10 @@ function DeployForm({
   const [picked, setPicked] = useState<number | null>(packageId ?? null);
   const [cyclePicked, setCyclePicked] = useState<Cycle>("monthly");
   const [osId, setOsId] = useState<number | null>(null);
-  const [autoRenew, setAutoRenew] = useState(true);
+  const me = useMe("customer");
+  // Follows the account setting until the customer touches the switch.
+  const [autoRenewPicked, setAutoRenew] = useState<boolean | null>(null);
+  const autoRenew = autoRenewPicked ?? me.data?.auto_renew ?? true;
   const autoRenewId = useId();
   const [formError, setFormError] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ plan?: string; os?: string }>({});
