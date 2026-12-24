@@ -87,14 +87,15 @@ export function ServerDetail() {
   const { supportEmail } = useBrand();
   const owner = useServerRole() === "provider";
 
-  const back = (
+  const backLink = (href: string, label: string) => (
     <Link
-      href="/services"
+      href={href}
       className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ArrowLeft className="size-4" /> All services
+      <ArrowLeft className="size-4" /> {label}
     </Link>
   );
+  const back = backLink("/services", "All services");
 
   if (!id || (query.error instanceof ApiError && query.error.status === 404)) {
     return (
@@ -148,7 +149,7 @@ export function ServerDetail() {
 
   return (
     <>
-      {back}
+      {sold?.is_own ? backLink("/my-services", "My services") : back}
       <section className="relative mb-5 overflow-hidden rounded-xl border bg-card shadow-xs">
         <span
           aria-hidden

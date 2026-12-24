@@ -21,6 +21,7 @@ import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { CustomerVm, ServerStatus } from "@/types/api";
 import { ActiveGate } from "./active-gate";
+import { OrderForCustomerButton } from "./order-for-customer-button";
 import { OrderServiceDialog } from "./order-service-dialog";
 
 type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
@@ -47,7 +48,7 @@ function Margin({ server }: { server: CustomerVm }) {
   );
 }
 
-function Row({ server }: { server: CustomerVm }) {
+function Row({ server, own }: { server: CustomerVm; own: boolean }) {
   const { status } = server;
   return (
     <tr className="relative border-t border-border transition-colors hover:bg-muted/40">
@@ -67,24 +68,17 @@ function Row({ server }: { server: CustomerVm }) {
           </div>
         </div>
       </td>
-      <td className="px-4 py-3.5">
-        {server.is_own ? (
-          <>
-            <p className="font-medium leading-tight">You</p>
-            <p className="text-xs text-muted-foreground">Your own service</p>
-          </>
-        ) : (
-          <>
-            <p className="font-medium leading-tight">{server.customer.full_name}</p>
-            <a
-              href={`mailto:${server.customer.email}`}
-              className="relative z-10 break-all text-xs text-muted-foreground transition-colors hover:text-primary"
-            >
-              {server.customer.email}
-            </a>
-          </>
-        )}
-      </td>
+      {!own && (
+        <td className="px-4 py-3.5">
+          <p className="font-medium leading-tight">{server.customer.full_name}</p>
+          <a
+            href={`mailto:${server.customer.email}`}
+            className="relative z-10 break-all text-xs text-muted-foreground transition-colors hover:text-primary"
+          >
+            {server.customer.email}
+          </a>
+        </td>
+      )}
       <td className="px-4 py-3.5">
         <ServerStatusBadge status={status} />
         {server.suspended_by_owner && <p className="mt-1 text-xs text-muted-foreground">By you</p>}
@@ -104,9 +98,7 @@ function Row({ server }: { server: CustomerVm }) {
           {formatPrice(toFine(server.price))}
           <span className="text-xs font-normal text-muted-foreground"> /{CYCLE_UNIT[server.cycle]}</span>
         </p>
-        {server.is_own ? (
-          <p className="text-xs text-muted-foreground">At your cost</p>
-        ) : (
+        {!own && (
           <>
             <p className="text-xs text-muted-foreground">Cost {formatPrice(toFine(server.cost))}</p>
             <Margin server={server} />
@@ -129,17 +121,17 @@ function Row({ server }: { server: CustomerVm }) {
   );
 }
 
-function Body() {
+/** Customers' services, or the owner's own (`own`); both come from one list. */
+function Body({ own }: { own: boolean }) {
   const servers = useCustomerServers();
   const [show, setShow] = useState<Show>("all");
   const [search, setSearch] = useState("");
-  const items = useMemo(() => servers.data ?? [], [servers.data]);
+  const items = useMemo(() => (servers.data ?? []).filter((s) => s.is_own === own), [servers.data, own]);
 
   const stats = useMemo(
     () => ({
       running: items.filter((s) => s.status === "active").length,
-      customers: new Set(items.filter((s) => !s.is_own).map((s) => s.customer.id)).size,
-      own: items.filter((s) => s.is_own).length,
+      customers: new Set(items.map((s) => s.customer.id)).size,
       attention: items.filter((s) => GROUP.attention(s.status)).length,
     }),
     [items],
@@ -165,8 +157,13 @@ function Body() {
       <Card>
         <EmptyState
           icon={ServerIcon}
-          title="No services yet"
-          description="When your customers deploy servers from your portal, or you order one for yourself, they show up here."
+          title={own ? "No services of your own yet" : "No services yet"}
+          description={
+            own
+              ? "Order one for yourself at cost. It is paid from your MetroVPS wallet."
+              : "When your customers deploy servers from your portal, they show up here with what you earn on each."
+          }
+          action={own ? <OrderForMyself /> : undefined}
         />
       </Card>
     );
@@ -178,22 +175,24 @@ function Body() {
     (s) =>
       (show === "all" || GROUP[show](s.status)) &&
       (!query ||
-        `${s.hostname} ${s.name} ${s.ip_address ?? ""} ${s.is_own ? "you own" : `${s.customer.full_name} ${s.customer.email}`}`
+        `${s.hostname} ${s.name} ${s.ip_address ?? ""} ${own ? "" : `${s.customer.full_name} ${s.customer.email}`}`
           .toLowerCase()
           .includes(query)),
   );
 
   return (
     <div className="space-y-5">
-      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <Stagger className={cn("grid grid-cols-2 gap-3 sm:gap-4", own ? "xl:grid-cols-3" : "xl:grid-cols-4")}>
         <StatCard
           icon={ServerIcon}
           label="Servers"
           value={String(items.length)}
-          hint={stats.own ? `${stats.own} of them yours` : "Ordered by your customers"}
+          hint={own ? "Ordered by you, at cost" : "Ordered by your customers"}
         />
         <StatCard icon={Zap} label="Running" value={String(stats.running)} hint="Up and running now" tone="success" />
-        <StatCard icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
+        {!own && (
+          <StatCard icon={Users} label="Customers" value={String(stats.customers)} hint="With at least one server" />
+        )}
         <StatCard
           icon={AlertTriangle}
           label="Needs attention"
@@ -225,7 +224,7 @@ function Body() {
             <TextField
               type="search"
               aria-label="Search servers"
-              placeholder="Hostname, customer or IP"
+              placeholder={own ? "Hostname or IP" : "Hostname, customer or IP"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-10 pl-9"
@@ -234,16 +233,20 @@ function Body() {
         </StickyToolbar>
         {visible.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[56rem] text-left text-sm">
-              <caption className="sr-only">Servers ordered by your customers and by you, newest first</caption>
+            <table className={cn("w-full text-left text-sm", own ? "min-w-[44rem]" : "min-w-[56rem]")}>
+              <caption className="sr-only">
+                {own ? "Your own servers" : "Servers ordered by your customers"}, newest first
+              </caption>
               <thead className="text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Server
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Customer
-                  </th>
+                  {!own && (
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Customer
+                    </th>
+                  )}
                   <th scope="col" className="px-4 py-3 font-medium">
                     Status
                   </th>
@@ -251,7 +254,7 @@ function Body() {
                     IP address
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
-                    Price · cost · margin
+                    {own ? "Price (your cost)" : "Price · cost · margin"}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     Renewal
@@ -260,7 +263,7 @@ function Body() {
               </thead>
               <tbody className="">
                 {visible.map((server) => (
-                  <Row key={server.id} server={server} />
+                  <Row key={server.id} server={server} own={own} />
                 ))}
               </tbody>
             </table>
@@ -278,21 +281,39 @@ function Body() {
   );
 }
 
-export function CustomerServers() {
+function OrderForMyself() {
   const [ordering, setOrdering] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOrdering(true)}>
+        <Rocket className="size-4" />
+        Order for myself
+      </Button>
+      {ordering && <OrderServiceDialog customer={null} open onClose={() => setOrdering(false)} />}
+    </>
+  );
+}
+
+export function CustomerServers() {
   return (
     <ActiveGate
       title="Services"
-      description="Every server your customers ordered and your own, and what you earn on each."
-      actions={
-        <Button onClick={() => setOrdering(true)}>
-          <Rocket className="size-4" />
-          Order for myself
-        </Button>
-      }
+      description="Every server your customers ordered, and what you earn on each."
+      actions={<OrderForCustomerButton />}
     >
-      <Body />
-      {ordering && <OrderServiceDialog customer={null} open onClose={() => setOrdering(false)} />}
+      <Body own={false} />
+    </ActiveGate>
+  );
+}
+
+export function MyServices() {
+  return (
+    <ActiveGate
+      title="My services"
+      description="Servers you ordered for yourself, at your cost and paid from your MetroVPS wallet."
+      actions={<OrderForMyself />}
+    >
+      <Body own />
     </ActiveGate>
   );
 }

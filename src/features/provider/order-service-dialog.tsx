@@ -151,8 +151,8 @@ function OrderForm({
     formState: { errors },
   } = useForm({ resolver: zodResolver(schemas.deployServer), defaultValues: { hostname: "" } });
 
-  // Unlike a customer's order, an owner's is refused outright when the wallet is short.
-  const isReady = Boolean(plan && price !== null && images.data?.length) && !(own && short);
+  // The API refuses any order, a customer's too, while the owner's B2B wallet is short of the cost.
+  const isReady = Boolean(plan && price !== null && images.data?.length) && !short;
   useEffect(() => {
     onReady(isReady);
   }, [isReady, onReady]);
@@ -369,7 +369,9 @@ function OrderForm({
         </div>
         {customer && price !== null && toMinor(customer.balance) < toMinor(price) && (
           <p className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-foreground">
-            Their balance is short, so the order is saved as unpaid and they are emailed to add funds.
+            {autoRenew
+              ? "Their balance is short, so the order is saved as unpaid and they are emailed to add funds. It starts by itself once a deposit covers it."
+              : "Their balance is short, so the order is saved as unpaid and they are emailed to add funds. With auto-renew off, they then pay it with Pay now."}
           </p>
         )}
         {!own && (
