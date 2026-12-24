@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormError, SelectField } from "@/components/shared/fields";
 import { FileField } from "@/components/shared/file-field";
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,6 @@ const FIELDS = [
   "invoice_header_color",
   "invoice_footer_color",
   "invoice_background_color",
-  "invoice_header_height",
-  "invoice_footer_height",
   "invoice_header_opacity",
   "invoice_logo_position",
   "invoice_extra_logo_position",
@@ -46,9 +44,6 @@ interface Draft {
   invoice_header_color: string;
   invoice_footer_color: string;
   invoice_background_color: string;
-  /** px, or "" for the automatic size. */
-  invoice_header_height: string;
-  invoice_footer_height: string;
   invoice_header_opacity: number;
   invoice_logo_position: InvoiceAlign;
   invoice_extra_logo_position: InvoiceAlign;
@@ -108,8 +103,6 @@ function savedDesign(b: Branding): Draft {
     invoice_header_color: isHexColor(b.invoice_header_color) ? b.invoice_header_color : "",
     invoice_footer_color: isHexColor(b.invoice_footer_color) ? b.invoice_footer_color : "",
     invoice_background_color: isHexColor(b.invoice_background_color) ? b.invoice_background_color : "",
-    invoice_header_height: sized(b.invoice_header_height, 60, 300),
-    invoice_footer_height: sized(b.invoice_footer_height, 4, 80),
     invoice_header_opacity: Number(sized(b.invoice_header_opacity, 5, 100)) || 100,
     invoice_logo_position: oneOf(b.invoice_logo_position, ALIGN, "left"),
     invoice_extra_logo_position: oneOf(b.invoice_extra_logo_position, ALIGN, "right"),
@@ -124,60 +117,6 @@ const sized = (v: unknown, min: number, max: number) => {
 };
 
 const colorError = (value: string) => (value === "" || isHexColor(value) ? undefined : "Use a colour like #2E3192");
-
-function SizeField({
-  label,
-  value,
-  min,
-  max,
-  auto,
-  hint,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  min: number;
-  max: number;
-  /** Where the slider rests, and what an empty value means. */
-  auto: number;
-  hint: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <Field className="gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <span className="flex items-center gap-1">
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {value ? `${value} px` : `Auto · ${auto} px`}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onChange("")}
-            disabled={value === ""}
-            aria-label={`Reset ${label.toLowerCase()} to automatic`}
-            title="Reset to automatic"
-          >
-            <RotateCcw />
-          </Button>
-        </span>
-      </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={2}
-        value={Math.min(max, Math.max(min, value ? Number(value) : auto))}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full accent-primary"
-      />
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </Field>
-  );
-}
 
 function ColorField({
   label,
@@ -235,26 +174,15 @@ function ColorField({
  * The real invoice page, scaled to fit, so the preview can't drift from what gets printed.
  * Logos can be dragged inside the header and the background anywhere on the page.
  */
-function Preview({
-  html,
-  onMove,
-  onHeader,
-}: {
-  html: string;
-  onMove: (item: Item, x: number, y: number) => void;
-  /** The header's real height in px, so an automatic size can still be shown on its slider. */
-  onHeader: (px: number) => void;
-}) {
+function Preview({ html, onMove }: { html: string; onMove: (item: Item, x: number, y: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [doc, setDoc] = useState(html);
   // A long address or a tall header makes the page longer than A4; show all of it, footer included.
   const [page, setPage] = useState(1123);
   const move = useRef(onMove);
-  const header = useRef(onHeader);
   useEffect(() => {
     move.current = onMove;
-    header.current = onHeader;
   });
 
   useEffect(() => {
@@ -277,15 +205,9 @@ function Preview({
     if (!d) return;
     const sheet = d.querySelector<HTMLElement>(".page");
     if (sheet) {
-      const top = d.querySelector<HTMLElement>(".plain, .hero");
-      const fit = () => {
-        setPage(Math.max(1123, Math.ceil(sheet.offsetHeight)));
-        if (top) header.current(Math.round(top.offsetHeight));
-      };
+      const fit = () => setPage(Math.max(1123, Math.ceil(sheet.offsetHeight)));
       fit();
-      const observer = new ResizeObserver(fit);
-      observer.observe(sheet);
-      if (top) observer.observe(top);
+      new ResizeObserver(fit).observe(sheet);
     }
     d.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -351,7 +273,6 @@ export function InvoiceDesignCard({ branding, company }: { branding: Branding; c
   const [files, setFiles] = useState<Partial<Record<FileKey, File | "" | null>>>({});
   const [fileErrors, setFileErrors] = useState<Partial<Record<FileKey, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [headerPx, setHeaderPx] = useState(96);
 
   // Choosing a named position drops any dragged one.
   const place = <K extends "invoice_logo_position" | "invoice_extra_logo_position" | "invoice_background_position">(
@@ -457,8 +378,6 @@ export function InvoiceDesignCard({ branding, company }: { branding: Branding; c
       invoice_header_color: draft.invoice_header_color,
       invoice_footer_color: draft.invoice_footer_color,
       invoice_background_color: draft.invoice_background_color,
-      invoice_header_height: draft.invoice_header_height,
-      invoice_footer_height: draft.invoice_footer_height,
       invoice_header_opacity: draft.invoice_header_opacity,
       invoice_logo: shown("invoice_logo"),
       invoice_logo_position: draft.invoice_logo_position,
@@ -532,16 +451,11 @@ export function InvoiceDesignCard({ branding, company }: { branding: Branding; c
               hint="Empty uses your brand colour. A header image covers it."
               onChange={(v) => set("invoice_header_color", v)}
             />
-            <SizeField
-              label="Header height"
-              value={draft.invoice_header_height}
-              min={60}
-              max={300}
-              auto={headerPx}
-              hint="Makes the bar or the header image taller or shorter. A header image is cropped to fit."
-              onChange={(v) => set("invoice_header_height", v)}
-            />
-            {file("invoice_header", "Header image", "Full width, about 1588 × 220 px. Replaces the coloured bar.")}
+            {file(
+              "invoice_header",
+              "Header image",
+              "Full width, about 1588 × 200 px (the header is a fixed 96 px tall; larger images are cropped). Replaces the coloured bar.",
+            )}
             <Field className="gap-2">
               <div className="flex items-center justify-between">
                 <FieldLabel htmlFor="invoice-header-opacity">Header image opacity</FieldLabel>
@@ -657,17 +571,8 @@ export function InvoiceDesignCard({ branding, company }: { branding: Branding; c
               label="Footer colour"
               value={draft.invoice_footer_color}
               fallback="#2e3191"
-              hint="The bar along the bottom of every page."
+              hint="The bar along the bottom of every page. The header and footer have one standard size on every invoice."
               onChange={(v) => set("invoice_footer_color", v)}
-            />
-            <SizeField
-              label="Footer height"
-              value={draft.invoice_footer_height}
-              min={4}
-              max={80}
-              auto={14}
-              hint="The thickness of the bar along the bottom."
-              onChange={(v) => set("invoice_footer_height", v)}
             />
           </fieldset>
 
@@ -695,7 +600,6 @@ export function InvoiceDesignCard({ branding, company }: { branding: Branding; c
           <p className="mb-1.5 text-xs font-medium">Live preview with sample data</p>
           <Preview
             html={invoiceHtml(sample, true)}
-            onHeader={setHeaderPx}
             onMove={(item, x, y) => setDraft((d) => ({ ...d, [AT[item][0]]: String(x), [AT[item][1]]: String(y) }))}
           />
           <p className="mt-2 text-xs text-muted-foreground">

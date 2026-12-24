@@ -4,6 +4,10 @@ import { toMinor } from "@/lib/utils/money";
 import type { InvoiceDetail } from "@/types/api";
 
 const FOOT = "#2e3191";
+/** A4 at 96 dpi. The header and footer are the same size on every invoice and every page. */
+const HEAD_H = 96;
+const FOOT_H = 100;
+const GAP = 16;
 const ALIGNS = ["left", "center", "right"] as const;
 const BACKDROPS = ["top", "center", "bottom"] as const;
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -39,13 +43,11 @@ export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
   const headColor = isHexColor(design.invoice_header_color) ? design.invoice_header_color : accent;
   const footColor = isHexColor(design.invoice_footer_color) ? design.invoice_footer_color : FOOT;
   const paper = isHexColor(design.invoice_background_color) ? design.invoice_background_color : "#ffffff";
-  const size_ = (v: unknown, min: number, max: number) => {
-    const n = v === null || v === "" || v === undefined ? NaN : Number(v);
-    return n >= min && n <= max ? Math.round(n) : null;
-  };
-  const headHeight = size_(design.invoice_header_height, 60, 300);
-  const footHeight = size_(design.invoice_footer_height, 4, 80) ?? 14;
-  const headOpacity = size_(design.invoice_header_opacity, 5, 100) ?? 100;
+  const headOpacityRaw =
+    design.invoice_header_opacity === null || design.invoice_header_opacity === ""
+      ? NaN
+      : Number(design.invoice_header_opacity);
+  const headOpacity = headOpacityRaw >= 5 && headOpacityRaw <= 100 ? Math.round(headOpacityRaw) : 100;
   const banner = asset(design.invoice_header);
   const ownLogo = asset(design.invoice_logo);
   // On a banner only a logo chosen for the invoice is drawn; the portal logo belongs to the plain bar.
@@ -112,6 +114,11 @@ export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
   const title = issuer.tax_id ? "Mushak-6.3 Tax Invoice" : receipt ? "Receipt" : "Invoice";
   const paid = void_ ? "0.00" : plain(invoice.total);
   const pay = invoice.payment;
+  // VAT is already inside the total, so it is shown as a breakdown, never added.
+  const vat =
+    invoice.vat?.type === "inclusive"
+      ? `<tr class="sum"><td colspan="3">Subtotal (excl. VAT)</td><td>${price(invoice.vat.subtotal)}</td></tr><tr class="sum"><td colspan="3">VAT (${esc(plain(invoice.vat.percent))}%, included)</td><td>${price(invoice.vat.amount)}</td></tr>`
+      : "";
 
   const items = invoice.lines
     .map((l) => {
@@ -148,17 +155,19 @@ export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
 :root{--head:${headColor};--ink:#1f2937;--mute:#4b5563;--foot:${footColor};--shape:#f1f2f2;--panel:#e5e7eb;--paper:${paper}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);font:12.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
-.page{position:relative;background:var(--paper);display:flex;flex-direction:column;width:100%;max-width:794px;min-height:1123px;margin:0 auto;overflow:hidden}
+.page{position:relative;background:var(--paper);width:100%;max-width:794px;min-height:1123px;margin:0 auto;overflow:hidden}
+.sheet{width:100%;border-collapse:collapse;table-layout:fixed}.sheet>*>tr>td{padding:0;vertical-align:top}.sp.t{height:${HEAD_H + GAP}px}.sp.b{height:${FOOT_H + GAP}px}
+.hdr{position:absolute;top:0;left:0;right:0;height:${HEAD_H}px;overflow:hidden}.ftr{position:absolute;bottom:0;left:0;right:0;height:${FOOT_H}px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 .shape{position:absolute;right:0;bottom:0;height:100%;width:auto;fill:var(--shape);pointer-events:none}
-${headOpacity < 100 ? ".hero{background:var(--head)}\n" : ""}.hero,.banner,.plain,.body,.foot,.bar{position:relative}
+${headOpacity < 100 ? ".hero{background:var(--head)}\n" : ""}.hero,.banner,.plain,.body,.foot,.bar{position:relative}.hero,.plain{height:100%}
 .bg{position:absolute;left:${backdropAt.x}%;top:${backdropAt.y}%;transform:translate(-${backdropAt.x}%,-${backdropAt.y}%);width:${size}%;height:auto;max-height:100%;object-fit:contain;opacity:${opacity};pointer-events:none}
 .free{position:absolute;max-height:52px;max-width:220px}${preview ? "\n[data-drag]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.page{cursor:move}" : ""}
-.banner{display:block;width:100%;${headOpacity < 100 ? `opacity:${headOpacity / 100};` : ""}${headHeight ? `height:${headHeight}px;object-fit:cover` : "height:auto"}}
-.plain{min-height:${headHeight ?? 96}px;background:var(--head)}
-.slots{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:${headHeight ?? 96}px;padding:0 48px}.hero .slots{position:absolute;inset:0}
+.banner{display:block;width:100%;${headOpacity < 100 ? `opacity:${headOpacity / 100};` : ""}height:100%;object-fit:cover}
+.plain{background:var(--head)}
+.slots{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;height:100%;padding:0 48px}.hero .slots{position:absolute;inset:0}
 .s{display:flex;align-items:center;gap:14px;min-width:0}.s.center{justify-content:center}.s.right{justify-content:flex-end}.s img{max-height:52px;max-width:220px}
-.body{flex:1;padding:0 48px 24px}
-.head{display:flex;justify-content:space-between;gap:24px;margin-top:32px;padding:22px 20px;background:var(--panel)}
+.body{padding:0 48px}
+.head{display:flex;justify-content:space-between;gap:24px;margin-top:0;padding:22px 20px;background:var(--panel)}
 .head h1{margin:0 0 12px;font-size:20px;line-height:1.2;letter-spacing:-.01em}.head p{margin:2px 0}
 .head>div,.two>div{min-width:0}.head .r{text-align:right}.head .tt{margin:0 0 6px;font-size:16px;font-weight:700}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;margin-top:26px}
@@ -169,27 +178,25 @@ h3{break-after:avoid;margin:22px 0 8px;font-size:11px;letter-spacing:.1em;text-t
 .badge.void{background:#6b7280}
 table.grid{width:100%;max-width:100%;margin-top:24px;border-collapse:collapse;border:1px solid #111}
 .grid th,.grid td{padding:7px 10px;border:1px solid #111;text-align:left}.grid th{font-size:12px}
-.grid:not(.tx):not(.specs){table-layout:fixed}thead{display:table-header-group}tfoot{display:table-row-group}
+.grid:not(.tx):not(.specs){table-layout:fixed}.grid thead{display:table-header-group}.grid tfoot{display:table-row-group}
 .grid col.d{width:50%}.grid col.q{width:12%}.grid col.u{width:19%}.grid col.t{width:19%}.grid .r{text-align:right}.grid .c{text-align:center}.grid tr{break-inside:avoid}
 .sub{margin-top:1px;font-size:11px;color:var(--mute)}
 .sum td{padding:8px 10px;font-weight:700;text-align:right}.sum td:first-child{border-right:1px solid #111}.big td{font-size:14px;padding:11px 10px}
 .tx{margin-top:8px}.tx th{background:var(--panel);text-align:center}.tx td{text-align:center}
 .specs{margin-top:0}.specs.wrap{table-layout:fixed}.specs td{padding:9px 12px}.specs span{overflow-wrap:normal;display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .void-note{margin:18px 0 0;padding:10px 12px;border:1px solid #9ca3af;background:#f3f4f6}
-.foot{padding:0 48px 22px;text-align:center;color:var(--mute);font-size:11.5px}.foot p{margin:2px 0}.foot .ink{margin-top:6px;color:var(--ink);font-weight:500}
-.bar{height:${footHeight}px;background:var(--foot)}
-.mark{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:150px;font-weight:800;letter-spacing:.12em;color:#9ca3af;opacity:.14;pointer-events:none}
-.fit1 .head{margin-top:20px;padding:16px 20px}.fit1 .two{margin-top:18px}.fit1 h3{margin:14px 0 6px}.fit1 table.grid{margin-top:16px}.fit1 table.specs{margin-top:0}.fit1 .grid th,.fit1 .grid td{padding:5px 10px}.fit1 .foot{padding-bottom:14px}
-.fit2 .head{margin-top:14px;padding:12px 16px}.fit2 .two{margin-top:12px}.fit2 h3{margin:10px 0 4px}.fit2 table.grid{margin-top:12px}.fit2 table.specs{margin-top:0}.fit2 .grid th,.fit2 .grid td{padding:3px 8px}.fit2 .body{padding-bottom:8px}.fit2 .foot{padding-bottom:10px;font-size:11px}
+.foot{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:0 48px;text-align:center;color:var(--mute);font-size:11px;line-height:1.45}.foot p{margin:1px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.foot .ink{margin-top:6px;color:var(--ink);font-weight:500}
+.bar{flex:none;height:12px;background:var(--foot)}
+.fit1 .head{padding:16px 20px}.fit1 .two{margin-top:18px}.fit1 h3{margin:14px 0 6px}.fit1 table.grid{margin-top:16px}.fit1 table.specs{margin-top:0}.fit1 .grid th,.fit1 .grid td{padding:5px 10px}
+.fit2 .head{padding:12px 16px}.fit2 .two{margin-top:12px}.fit2 h3{margin:10px 0 4px}.fit2 table.grid{margin-top:12px}.fit2 table.specs{margin-top:0}.fit2 .grid th,.fit2 .grid td{padding:3px 8px}
 @page{size:A4;margin:0}
-@media print{.page{max-width:none;min-height:297mm}}
+@media print{.page{max-width:none;min-height:297mm;overflow:visible}.hdr,.ftr,.bg,.shape{position:fixed}}
 @media (max-width:640px){.two{grid-template-columns:1fr}}
 </style></head><body><div class="page">
 ${backdrop ? `<img class="bg" src="${esc(backdrop)}" alt=""${preview ? ' data-drag="bg" draggable="false"' : ""}>` : ""}
-${banner ? `<div class="hero"><img class="banner" src="${esc(banner)}" alt="">${slots}</div>` : `<div class="plain">${slots}</div>`}
 ${invoice.is_b2b ? `<svg class="shape" viewBox="0 0 924 1308" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M584 1035C590 880 740 730 924 694V812C800 850 718 930 703 1035Z"/><path d="M600 1308C610 1130 740 990 924 958V1075C820 1100 740 1180 722 1308Z"/></svg>` : ""}
-${void_ ? '<div class="mark">VOID</div>' : ""}
-<div class="body">
+<div class="hdr">${banner ? `<div class="hero"><img class="banner" src="${esc(banner)}" alt="">${slots}</div>` : `<div class="plain">${slots}</div>`}</div>
+<table class="sheet"><thead><tr><td><div class="sp t"></div></td></tr></thead><tfoot><tr><td><div class="sp b"></div></td></tr></tfoot><tbody><tr><td><div class="body">
 <div class="head"><div><h1>Invoice # ${esc(invoice.number)}</h1><p>Date Issued: <b>${esc(
     formatDate(invoice.issued_at, false),
   )}</b></p></div><div class="r"><p class="tt">${esc(title)}</p><p>${esc(issuer.name)}</p>${
@@ -207,7 +214,7 @@ ${void_ && invoice.void_reason ? `<p class="void-note">${esc(invoice.void_reason
   }</span></td></tr></table></div></div>
 ${specs}
 <table class="grid"><colgroup><col class="d"><col class="q"><col class="u"><col class="t"></colgroup><thead><tr><th>Description</th><th class="c">Quantity</th><th class="c">Unit Price</th><th class="c">Total</th></tr></thead><tbody>${items}</tbody>
-<tfoot><tr class="sum"><td colspan="3">Subtotal</td><td>${price(invoice.total)}</td></tr><tr class="sum"><td colspan="3">Paid</td><td>(-) ${price(
+<tfoot>${vat}<tr class="sum"><td colspan="3">${vat ? "Total" : "Subtotal"}</td><td>${price(invoice.total)}</td></tr><tr class="sum"><td colspan="3">Paid</td><td>(-) ${price(
     paid,
   )}</td></tr><tr class="sum big"><td colspan="3">Total Due</td><td>${price("0")}</td></tr></tfoot></table>
 <h3>Transactions</h3>
@@ -216,10 +223,10 @@ ${specs}
   )}</td><td>${esc(pay?.method || "—")}</td><td>${esc(pay?.transaction_id || pay?.reference || "—")}</td><td>${plain(paid)} ${esc(
     cur,
   )}</td></tr></tbody></table>
-</div>
-<div class="foot"><p>This is a computer generated invoice. No seal or signature is required.</p>${contact
+</div></td></tr></tbody></table>
+<div class="ftr"><div class="foot"><p>This is a computer generated invoice. No seal or signature is required.</p>${contact
     .map((l) => `<p class="ink pre" style="white-space:pre-line">${esc(l)}</p>`)
-    .join("")}</div><div class="bar"></div>
+    .join("")}</div><div class="bar"></div></div>
 </div></body></html>`;
 }
 

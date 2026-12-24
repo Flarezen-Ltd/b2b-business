@@ -8,6 +8,7 @@ import {
   Mail,
   Phone,
   Search,
+  Plus,
   Send,
   Server as ServerIcon,
   UserPlus,
@@ -16,7 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useId, useMemo, useState } from "react";
 import { ButtonLink } from "@/components/shared/button-link";
 import { FormError, TextareaField, TextField } from "@/components/shared/fields";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -30,7 +32,8 @@ import { Stagger } from "@/components/shared/motion";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { ToneBadge } from "@/components/shared/status-badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { CYCLE_UNIT } from "@/features/packages/parts";
 import { OsIcon, ServerStatusBadge } from "@/features/servers/parts";
 import { DepositsPanel } from "@/features/wallet/deposits-panel";
@@ -40,6 +43,7 @@ import { formatDate } from "@/lib/utils/format";
 import { formatPrice, toFine } from "@/lib/utils/money";
 import type { CompanyCustomer, CustomerStatus } from "@/types/api";
 import { ActiveGate } from "./active-gate";
+import { OrderForCustomerDialog } from "./order-for-customer";
 import { InvoicesCard } from "@/features/wallet/invoices-panel";
 import { useCustomerInvoices } from "@/features/wallet/queries";
 import { useCustomer, useCustomers } from "./queries";
@@ -406,6 +410,41 @@ function CustomerActions({ customer: c }: { customer: CompanyCustomer }) {
   );
 }
 
+/** Renewal on or off for all of the customer's services, and the default for their new orders. */
+function CustomerAutoRenew({ customer: c }: { customer: CompanyCustomer }) {
+  const qc = useQueryClient();
+  const id = useId();
+  const toggle = useAppMutation({
+    mutationFn: (next: boolean) => customerApi.setAutoRenew(c.id, next),
+    onSuccess: (data) =>
+      toast.success(
+        data.auto_renew ? "Auto-renewal is on for this customer." : "Auto-renewal is off for this customer.",
+      ),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: qk.customer(c.id) }),
+        qc.invalidateQueries({ queryKey: qk.customers }),
+        qc.invalidateQueries({ queryKey: qk.customerServers }),
+        qc.invalidateQueries({ queryKey: qk.servers }),
+      ]),
+  });
+  const on = toggle.isPending ? toggle.variables : (c.auto_renew ?? true);
+  return (
+    <div className="mt-4 flex items-start justify-between gap-4 border-t border-border pt-4">
+      <label htmlFor={id} className="min-w-0 text-sm">
+        <span className="block font-medium">Auto-renew</span>
+        <span className="block text-xs text-muted-foreground">
+          {on
+            ? "Their services renew from their wallet, and new orders start with it on."
+            : "Their services are suspended at the due date without a charge, and new orders start with it off."}{" "}
+          Each service can still be changed on its own page.
+        </span>
+      </label>
+      <Switch id={id} checked={on} disabled={toggle.isPending} onCheckedChange={(next) => toggle.mutate(next)} />
+    </div>
+  );
+}
+
 /** Sends a new invitation to a customer who has not chosen a password yet. */
 function ResendInvite({ id, className }: { id: number; className?: string }) {
   const resend = useAppMutation({
@@ -445,6 +484,7 @@ export function CustomerDetail() {
   const id = /^\d{1,18}$/.test(params.id ?? "") ? Number(params.id) : 0;
   const query = useCustomer(id);
   const invoices = useCustomerInvoices({ customer: id }, id > 0);
+  const [ordering, setOrdering] = useState(false);
 
   const back = (
     <Link
@@ -510,6 +550,7 @@ export function CustomerDetail() {
           <Verified at={c.phone_verified_at} label="Phone" />
           <Verified at={c.email_verified_at} label="Email" />
         </div>
+        {c.status !== "closed" && <CustomerAutoRenew customer={c} />}
         <CustomerActions customer={c} />
       </section>
 
@@ -523,6 +564,13 @@ export function CustomerDetail() {
           <CardHeader>
             <CardTitle>Servers</CardTitle>
             <CardDescription>Open one to control it.</CardDescription>
+            {c.status === "active" && (
+              <CardAction>
+                <Button size="sm" onClick={() => setOrdering(true)}>
+                  <Plus className="size-4" /> Order a service
+                </Button>
+              </CardAction>
+            )}
           </CardHeader>
           {c.vms.length ? (
             <ul className="divide-y divide-border border-t border-border">
@@ -556,6 +604,8 @@ export function CustomerDetail() {
             </CardContent>
           )}
         </Card>
+
+        {ordering && <OrderForCustomerDialog customer={c} open onClose={() => setOrdering(false)} />}
 
         <InvoicesCard
           query={invoices}

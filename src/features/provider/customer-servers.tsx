@@ -26,7 +26,7 @@ type Show = "all" | "running" | "setting-up" | "attention" | "cancelled";
 const GROUP: Record<Exclude<Show, "all">, (status: ServerStatus) => boolean> = {
   running: (s) => s === "active",
   "setting-up": isSettingUp,
-  attention: (s) => s === "suspended" || s === "failed",
+  attention: (s) => s === "unpaid" || s === "suspended" || s === "failed",
   cancelled: (s) => s === "cancelled",
 };
 

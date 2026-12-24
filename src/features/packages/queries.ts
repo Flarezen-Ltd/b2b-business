@@ -13,7 +13,7 @@ export const useDiscount = (enabled = true) =>
   useQuery({ queryKey: qk.discount, queryFn: packageApi.discount, enabled, ...WALLET_FRESHNESS });
 
 export const useCatalog = (enabled = true) =>
-  useQuery({ queryKey: qk.catalog, queryFn: packageApi.catalog, enabled, ...PACKAGE_FRESHNESS });
+  useQuery({ queryKey: qk.catalog, queryFn: () => packageApi.catalog(), enabled, ...PACKAGE_FRESHNESS });
 
 export const useOfferedPackages = () =>
-  useQuery({ queryKey: qk.offered, queryFn: packageApi.offered, ...PACKAGE_FRESHNESS });
+  useQuery({ queryKey: qk.offered, queryFn: () => packageApi.offered(), ...PACKAGE_FRESHNESS });

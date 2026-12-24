@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- OS logos come from the provider's CDN */
-import { AlertTriangle, Ban, Check, Loader2, PauseCircle, Server, X } from "lucide-react";
+import { AlertTriangle, Ban, Check, Loader2, PauseCircle, Server, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils/cn";
@@ -16,6 +16,11 @@ interface StatusInfo {
 }
 
 export const STATUS: Record<ServerStatus, StatusInfo> = {
+  unpaid: {
+    label: "Awaiting payment",
+    tone: "warning",
+    text: "Your wallet did not cover this order, so nothing was charged. Pay it to start the server.",
+  },
   pending: { label: "Queued", tone: "warning", text: "Your order is in the queue and will start in a moment." },
   provisioning: {
     label: "Setting up",
@@ -50,6 +55,8 @@ export function ServerStatusBadge({ status }: { status: ServerStatus }) {
         </span>
       ) : isSettingUp(status) ? (
         <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
+      ) : status === "unpaid" ? (
+        <Wallet className="size-3" aria-hidden />
       ) : status === "suspended" ? (
         <PauseCircle className="size-3" aria-hidden />
       ) : status === "failed" ? (

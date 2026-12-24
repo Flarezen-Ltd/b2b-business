@@ -10,6 +10,8 @@ export interface User {
   /** Set by the SMS code at signup. Signing in needs it. */
   phone_verified_at: string | null;
   billing_address?: string;
+  /** Customers only: the default for new orders, set with `set-account-auto-renew`. */
+  auto_renew?: boolean;
 }
 
 export type Area = "reseller" | "portal" | null;
@@ -29,10 +31,6 @@ export interface InvoiceDesign {
   invoice_footer_color?: string | null;
   /** Page background colour (#RRGGBB); empty means white. */
   invoice_background_color?: string | null;
-  /** Header height in px, 60 to 300; empty means automatic. */
-  invoice_header_height?: number | string | null;
-  /** Footer bar height in px, 4 to 80; empty means the standard 14. */
-  invoice_footer_height?: number | string | null;
   /** Header logo; empty means the portal logo. */
   invoice_logo?: string | null;
   invoice_logo_position?: InvoiceAlign | null;
@@ -204,6 +202,8 @@ export interface InvoiceDetail extends Invoice {
   is_b2b: boolean;
   payment: { method: string; reference: string; transaction_id: string };
   lines: { description: string; detail?: string; start?: string; end?: string; amount: string }[];
+  /** VAT is included in `total`, never added on top. */
+  vat?: { type: "inclusive" | "none"; percent: string; subtotal: string; amount: string };
 }
 
 export interface WalletTransaction {
@@ -255,7 +255,14 @@ export interface CatalogPackage extends CustomerPackage {
   is_popular: boolean;
   discount: string;
   cost: { monthly: string | null; yearly: string | null };
-  mine: (CyclePrices & { name: string; is_enabled: boolean }) | null;
+  mine:
+    | (CyclePrices & {
+        name: string;
+        is_enabled: boolean;
+        /** Your price minus your cost per cycle; negative sells at a loss. */
+        margin?: { monthly: string | null; yearly: string | null };
+      })
+    | null;
 }
 
 export interface OsImage {
@@ -265,7 +272,8 @@ export interface OsImage {
   icon: string;
 }
 
-export type ServerStatus = "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
+/** `unpaid`: ordered but not charged yet (the wallet did not cover it). */
+export type ServerStatus = "unpaid" | "pending" | "provisioning" | "active" | "suspended" | "failed" | "cancelled";
 
 export interface VirtualMachine {
   id: number;
@@ -298,6 +306,11 @@ export interface DeployInput {
   hostname: string;
   os_image: number;
   auto_renew: boolean;
+}
+
+/** An owner ordering for a customer. Without `auto_renew` the customer's account setting applies. */
+export interface DeployForCustomerInput extends Omit<DeployInput, "auto_renew"> {
+  auto_renew?: boolean;
 }
 
 /** The login of a server. Fetched live each time and never kept anywhere but memory. */

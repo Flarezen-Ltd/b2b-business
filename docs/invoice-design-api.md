@@ -18,9 +18,7 @@ InvoiceDesign                      # one row per company, the live settings
   company            OneToOne
   version            int           # +1 on every save
   header_color, footer_color, background_color   char(7) blank
-  header_height      int null      # px 60-300
   header_opacity     int           # 5-100, default 100
-  footer_height      int null      # px 4-80
   logo_position, extra_logo_position             enum left|center|right
   logo_x, logo_y, extra_logo_x, extra_logo_y     float null   # 0-100
   background_position                            enum top|center|bottom
@@ -60,9 +58,7 @@ Returns the live design, plus the limits so the form needn't hard-code them.
       "invoice_header_color": "#0066ff",
       "invoice_footer_color": "",
       "invoice_background_color": "",
-      "invoice_header_height": 120,
       "invoice_header_opacity": 100,
-      "invoice_footer_height": null,
       "invoice_logo": null,
       "invoice_logo_position": "left",
       "invoice_logo_x": null, "invoice_logo_y": null,
@@ -114,14 +110,14 @@ The frontend currently posts to `update-branding` and reads `get-brand`. If the 
 
 ## Fields
 
+> The header (96 px) and footer (100 px) of an A4 page have one fixed size: the same on every invoice and on every page of a long invoice. The API stores no sizes for them.
+
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `invoice_header` | image | none | Full-width banner replacing the coloured bar. Cropped to the header height. |
+| `invoice_header` | image | none | Full-width banner replacing the coloured bar. Cropped to the fixed 96 px (A4) header; about 1588 × 200 px works well. |
 | `invoice_header_color` | `#RRGGBB` | brand colour | |
 | `invoice_header_opacity` | int 5–100 | 100 | Opacity of the header image. Below 100 the header colour shows through it. |
-| `invoice_header_height` | int 60–300 | automatic | px at A4 width (794 px). |
 | `invoice_footer_color` | `#RRGGBB` | `#2e3191` | |
-| `invoice_footer_height` | int 4–80 | 14 | px. |
 | `invoice_background_color` | `#RRGGBB` | white | |
 | `invoice_logo` | image | portal `logo` | |
 | `invoice_logo_position` | left\|center\|right | left | |

@@ -62,6 +62,7 @@ const owner = (method: RouteRule["method"], path: string) =>
 const customer = (method: RouteRule["method"], path: string) =>
   rule(method, `reseller/${path}`, "tenant", { role: "customer" });
 
+const PACKAGE_QUERY = ["processor", "region"] as const;
 const LOG_QUERY = ["customer", "kind", "status", "q", "start", "end"] as const;
 
 /**
@@ -108,6 +109,8 @@ export const ROUTES: RouteRule[] = [
   owner("POST", "close-customer/\\d{1,18}"),
   owner("POST", "reactivate-customer/\\d{1,18}"),
   owner("POST", "set-auto-renew/\\d{1,18}"),
+  owner("POST", "set-customer-auto-renew/\\d{1,18}"),
+  owner("POST", "deploy-customer-vm/\\d{1,18}"),
   owner("GET", "get-customer/\\d{1,18}"),
   owner("GET", "get-vm/\\d{1,18}"),
   owner("GET", "get-vm-status/\\d{1,18}"),
@@ -126,7 +129,7 @@ export const ROUTES: RouteRule[] = [
     query: ["customer", "vm", "event", "q", "start", "end"],
   }),
   owner("GET", "get-email-log/\\d{1,18}"),
-  owner("GET", "list-packages"),
+  rule("GET", "provider/list-packages", "provider", { role: "provider", query: PACKAGE_QUERY }),
   owner("POST", "enable-package"),
   owner("POST", "update-package/\\d{1,18}"),
   owner("POST", "disable-package/\\d{1,18}"),
@@ -139,7 +142,7 @@ export const ROUTES: RouteRule[] = [
   customer("GET", "list-transactions"),
   rule("GET", "reseller/list-invoices", "tenant", { role: "customer", query: ["vm", "start", "end"] }),
   customer("GET", "get-invoice/\\d{1,18}"),
-  customer("GET", "list-packages"),
+  rule("GET", "reseller/list-packages", "tenant", { role: "customer", query: PACKAGE_QUERY }),
   customer("GET", "list-os-images"),
   customer("GET", "list-vms"),
   customer("GET", "get-vm/\\d{1,18}"),
@@ -147,6 +150,8 @@ export const ROUTES: RouteRule[] = [
   customer("POST", "cancel-vm/\\d{1,18}"),
   customer("POST", "set-auto-renew/\\d{1,18}"),
   customer("POST", "deploy-vm"),
+  customer("POST", "pay-vm/\\d{1,18}"),
+  customer("POST", "set-account-auto-renew"),
   customer("GET", "get-vm-password/\\d{1,18}"),
   customer("POST", "reset-vm-password/\\d{1,18}"),
   customer("POST", "power-vm/\\d{1,18}"),

@@ -1,4 +1,6 @@
-# ইনভয়েস ডিজাইন: ব্যাকএন্ড ডিজাইন ও API
+#> A4 পাতার header (96 px) ও footer (100 px) এর সাইজ নির্দিষ্ট: সব invoice-এ এবং লম্বা invoice-এর প্রতিটি পাতায় একই। তাই API-তে এর কোনো সাইজ সংরক্ষণ করতে হবে না।
+
+ ইনভয়েস ডিজাইন: ব্যাকএন্ড ডিজাইন ও API
 
 যাদের জন্য লেখা: যে ব্যাকএন্ড ডেভেলপাররা Django API-তে এটি যোগ করবেন।
 
@@ -20,9 +22,7 @@ InvoiceDesign                      # প্রতি কোম্পানিত
   company            OneToOne
   version            int           # প্রতিটি সেভে +1
   header_color, footer_color, background_color   char(7) blank
-  header_height      int null      # px 60-300
   header_opacity     int           # 5-100, ডিফল্ট 100
-  footer_height      int null      # px 4-80
   logo_position, extra_logo_position             enum left|center|right
   logo_x, logo_y, extra_logo_x, extra_logo_y     float null   # 0-100
   background_position                            enum top|center|bottom
@@ -62,9 +62,7 @@ Invoice
       "invoice_header_color": "#0066ff",
       "invoice_footer_color": "",
       "invoice_background_color": "",
-      "invoice_header_height": 120,
       "invoice_header_opacity": 100,
-      "invoice_footer_height": null,
       "invoice_logo": null,
       "invoice_logo_position": "left",
       "invoice_logo_x": null, "invoice_logo_y": null,
@@ -121,9 +119,7 @@ Invoice
 | `invoice_header` | ছবি | নেই | রঙিন বারের জায়গায় পুরো-প্রস্থের ব্যানার। হেডারের উচ্চতায় ক্রপ হয়। |
 | `invoice_header_color` | `#RRGGBB` | ব্র্যান্ড রং | |
 | `invoice_header_opacity` | int 5–100 | 100 | হেডার ছবির অস্বচ্ছতা (opacity)। 100-এর কম হলে ছবির ভেতর দিয়ে হেডারের রং দেখা যায়। |
-| `invoice_header_height` | int 60–300 | স্বয়ংক্রিয় | A4 প্রস্থে (794 px) px। |
 | `invoice_footer_color` | `#RRGGBB` | `#2e3191` | |
-| `invoice_footer_height` | int 4–80 | 14 | px। |
 | `invoice_background_color` | `#RRGGBB` | সাদা | |
 | `invoice_logo` | ছবি | পোর্টালের `logo` | |
 | `invoice_logo_position` | left\|center\|right | left | |
