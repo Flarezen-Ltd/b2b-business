@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Package,
   Server,
+  ServerCog,
   TrendingUp,
   UserCog,
   Users,
@@ -36,6 +37,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/customers", group: "Sell", label: "Customers", icon: Users, needsActiveCompany: true },
     { href: "/services", group: "Sell", label: "Services", icon: Server, needsActiveCompany: true },
     { href: "/sales", group: "Sell", label: "Sales & profit", icon: TrendingUp, needsActiveCompany: true },
+    { href: "/my-services", group: "My services", label: "My services", icon: ServerCog, needsActiveCompany: true },
     {
       href: "/wallet",
       group: "Billing",
