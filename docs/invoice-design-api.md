@@ -61,17 +61,20 @@ Returns the live design, plus the limits so the form needn't hard-code them.
       "invoice_header_opacity": 100,
       "invoice_logo": null,
       "invoice_logo_position": "left",
-      "invoice_logo_x": null, "invoice_logo_y": null,
+      "invoice_logo_x": null,
+      "invoice_logo_y": null,
       "invoice_extra_logo": null,
       "invoice_extra_logo_position": "right",
-      "invoice_extra_logo_x": null, "invoice_extra_logo_y": null,
+      "invoice_extra_logo_x": null,
+      "invoice_extra_logo_y": null,
       "invoice_background": null,
       "invoice_background_position": "center",
-      "invoice_background_x": null, "invoice_background_y": null,
+      "invoice_background_x": null,
+      "invoice_background_y": null,
       "invoice_background_opacity": 15,
       "invoice_background_size": 100
     },
-    "limits": { "image_max_mb": 5, "image_types": ["png","jpg","jpeg","webp","gif","svg"] }
+    "limits": { "image_max_mb": 5, "image_types": ["png", "jpg", "jpeg", "webp", "gif", "svg"] }
   }
 }
 ```
@@ -112,24 +115,24 @@ The frontend currently posts to `update-branding` and reads `get-brand`. If the 
 
 > The header (96 px) and footer (100 px) of an A4 page have one fixed size: the same on every invoice and on every page of a long invoice. The API stores no sizes for them.
 
-| Field | Type | Default | Notes |
-|---|---|---|---|
-| `invoice_header` | image | none | Full-width banner replacing the coloured bar. Cropped to the fixed 96 px (A4) header; about 1588 × 200 px works well. |
-| `invoice_header_color` | `#RRGGBB` | brand colour | |
-| `invoice_header_opacity` | int 5–100 | 100 | Opacity of the header image. Below 100 the header colour shows through it. |
-| `invoice_footer_color` | `#RRGGBB` | `#2e3191` | |
-| `invoice_background_color` | `#RRGGBB` | white | |
-| `invoice_logo` | image | portal `logo` | |
-| `invoice_logo_position` | left\|center\|right | left | |
-| `invoice_logo_x`, `invoice_logo_y` | float 0–100 | null | % of the header. Both set: overrides the position. |
-| `invoice_extra_logo` | image | none | A second header logo or badge. |
-| `invoice_extra_logo_position` | left\|center\|right | right | |
-| `invoice_extra_logo_x`, `invoice_extra_logo_y` | float 0–100 | null | As above. |
-| `invoice_background` | image | none | Faint page background. |
-| `invoice_background_position` | top\|center\|bottom | center | |
-| `invoice_background_x`, `invoice_background_y` | float 0–100 | null | % of the page. Both set: overrides the position. |
-| `invoice_background_opacity` | int 5–100 | 15 | Opacity of the background image. |
-| `invoice_background_size` | int 20–100 | 100 | % of the page width. |
+| Field                                          | Type                | Default       | Notes                                                                                                                 |
+| ---------------------------------------------- | ------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `invoice_header`                               | image               | none          | Full-width banner replacing the coloured bar. Cropped to the fixed 96 px (A4) header; about 1588 × 200 px works well. |
+| `invoice_header_color`                         | `#RRGGBB`           | brand colour  |                                                                                                                       |
+| `invoice_header_opacity`                       | int 5–100           | 100           | Opacity of the header image. Below 100 the header colour shows through it.                                            |
+| `invoice_footer_color`                         | `#RRGGBB`           | `#2e3191`     |                                                                                                                       |
+| `invoice_background_color`                     | `#RRGGBB`           | white         |                                                                                                                       |
+| `invoice_logo`                                 | image               | portal `logo` |                                                                                                                       |
+| `invoice_logo_position`                        | left\|center\|right | left          |                                                                                                                       |
+| `invoice_logo_x`, `invoice_logo_y`             | float 0–100         | null          | % of the header. Both set: overrides the position.                                                                    |
+| `invoice_extra_logo`                           | image               | none          | A second header logo or badge.                                                                                        |
+| `invoice_extra_logo_position`                  | left\|center\|right | right         |                                                                                                                       |
+| `invoice_extra_logo_x`, `invoice_extra_logo_y` | float 0–100         | null          | As above.                                                                                                             |
+| `invoice_background`                           | image               | none          | Faint page background.                                                                                                |
+| `invoice_background_position`                  | top\|center\|bottom | center        |                                                                                                                       |
+| `invoice_background_x`, `invoice_background_y` | float 0–100         | null          | % of the page. Both set: overrides the position.                                                                      |
+| `invoice_background_opacity`                   | int 5–100           | 15            | Opacity of the background image.                                                                                      |
+| `invoice_background_size`                      | int 20–100          | 100           | % of the page width.                                                                                                  |
 
 The frontend ignores invalid or unknown values and falls back to the standard layout, so a field the API leaves out is never an error.
 

@@ -1,6 +1,6 @@
 #> A4 পাতার header (96 px) ও footer (100 px) এর সাইজ নির্দিষ্ট: সব invoice-এ এবং লম্বা invoice-এর প্রতিটি পাতায় একই। তাই API-তে এর কোনো সাইজ সংরক্ষণ করতে হবে না।
 
- ইনভয়েস ডিজাইন: ব্যাকএন্ড ডিজাইন ও API
+ইনভয়েস ডিজাইন: ব্যাকএন্ড ডিজাইন ও API
 
 যাদের জন্য লেখা: যে ব্যাকএন্ড ডেভেলপাররা Django API-তে এটি যোগ করবেন।
 
@@ -65,17 +65,20 @@ Invoice
       "invoice_header_opacity": 100,
       "invoice_logo": null,
       "invoice_logo_position": "left",
-      "invoice_logo_x": null, "invoice_logo_y": null,
+      "invoice_logo_x": null,
+      "invoice_logo_y": null,
       "invoice_extra_logo": null,
       "invoice_extra_logo_position": "right",
-      "invoice_extra_logo_x": null, "invoice_extra_logo_y": null,
+      "invoice_extra_logo_x": null,
+      "invoice_extra_logo_y": null,
       "invoice_background": null,
       "invoice_background_position": "center",
-      "invoice_background_x": null, "invoice_background_y": null,
+      "invoice_background_x": null,
+      "invoice_background_y": null,
       "invoice_background_opacity": 15,
       "invoice_background_size": 100
     },
-    "limits": { "image_max_mb": 5, "image_types": ["png","jpg","jpeg","webp","gif","svg"] }
+    "limits": { "image_max_mb": 5, "image_types": ["png", "jpg", "jpeg", "webp", "gif", "svg"] }
   }
 }
 ```
@@ -114,24 +117,24 @@ Invoice
 
 ## ফিল্ডসমূহ
 
-| ফিল্ড | টাইপ | ডিফল্ট | নোট |
-|---|---|---|---|
-| `invoice_header` | ছবি | নেই | রঙিন বারের জায়গায় পুরো-প্রস্থের ব্যানার। হেডারের উচ্চতায় ক্রপ হয়। |
-| `invoice_header_color` | `#RRGGBB` | ব্র্যান্ড রং | |
-| `invoice_header_opacity` | int 5–100 | 100 | হেডার ছবির অস্বচ্ছতা (opacity)। 100-এর কম হলে ছবির ভেতর দিয়ে হেডারের রং দেখা যায়। |
-| `invoice_footer_color` | `#RRGGBB` | `#2e3191` | |
-| `invoice_background_color` | `#RRGGBB` | সাদা | |
-| `invoice_logo` | ছবি | পোর্টালের `logo` | |
-| `invoice_logo_position` | left\|center\|right | left | |
-| `invoice_logo_x`, `invoice_logo_y` | float 0–100 | null | হেডারের %। দুটোই সেট থাকলে position-কে ওভাররাইড করে। |
-| `invoice_extra_logo` | ছবি | নেই | হেডারে দ্বিতীয় লোগো বা ব্যাজ। |
-| `invoice_extra_logo_position` | left\|center\|right | right | |
-| `invoice_extra_logo_x`, `invoice_extra_logo_y` | float 0–100 | null | উপরের মতো। |
-| `invoice_background` | ছবি | নেই | পেজের হালকা ব্যাকগ্রাউন্ড। |
-| `invoice_background_position` | top\|center\|bottom | center | |
-| `invoice_background_x`, `invoice_background_y` | float 0–100 | null | পেজের %। দুটোই সেট থাকলে position-কে ওভাররাইড করে। |
-| `invoice_background_opacity` | int 5–100 | 15 | ব্যাকগ্রাউন্ড ছবির অস্বচ্ছতা (opacity)। |
-| `invoice_background_size` | int 20–100 | 100 | পেজের প্রস্থের %। |
+| ফিল্ড                                           | টাইপ                | ডিফল্ট           | নোট                                                                             |
+| ---------------------------------------------- | ------------------- | --------------- | ------------------------------------------------------------------------------- |
+| `invoice_header`                               | ছবি                 | নেই             | রঙিন বারের জায়গায় পুরো-প্রস্থের ব্যানার। হেডারের উচ্চতায় ক্রপ হয়।                     |
+| `invoice_header_color`                         | `#RRGGBB`           | ব্র্যান্ড রং       |                                                                                 |
+| `invoice_header_opacity`                       | int 5–100           | 100             | হেডার ছবির অস্বচ্ছতা (opacity)। 100-এর কম হলে ছবির ভেতর দিয়ে হেডারের রং দেখা যায়। |
+| `invoice_footer_color`                         | `#RRGGBB`           | `#2e3191`       |                                                                                 |
+| `invoice_background_color`                     | `#RRGGBB`           | সাদা            |                                                                                 |
+| `invoice_logo`                                 | ছবি                 | পোর্টালের `logo` |                                                                                 |
+| `invoice_logo_position`                        | left\|center\|right | left            |                                                                                 |
+| `invoice_logo_x`, `invoice_logo_y`             | float 0–100         | null            | হেডারের %। দুটোই সেট থাকলে position-কে ওভাররাইড করে।                             |
+| `invoice_extra_logo`                           | ছবি                 | নেই             | হেডারে দ্বিতীয় লোগো বা ব্যাজ।                                                     |
+| `invoice_extra_logo_position`                  | left\|center\|right | right           |                                                                                 |
+| `invoice_extra_logo_x`, `invoice_extra_logo_y` | float 0–100         | null            | উপরের মতো।                                                                      |
+| `invoice_background`                           | ছবি                 | নেই             | পেজের হালকা ব্যাকগ্রাউন্ড।                                                         |
+| `invoice_background_position`                  | top\|center\|bottom | center          |                                                                                 |
+| `invoice_background_x`, `invoice_background_y` | float 0–100         | null            | পেজের %। দুটোই সেট থাকলে position-কে ওভাররাইড করে।                               |
+| `invoice_background_opacity`                   | int 5–100           | 15              | ব্যাকগ্রাউন্ড ছবির অস্বচ্ছতা (opacity)।                                              |
+| `invoice_background_size`                      | int 20–100          | 100             | পেজের প্রস্থের %।                                                                 |
 
 ফ্রন্টএন্ড অবৈধ বা অজানা মান উপেক্ষা করে স্ট্যান্ডার্ড লেআউটে ফিরে যায়। তাই API কোনো ফিল্ড বাদ দিলে সেটি কখনো এরর নয়।
 
