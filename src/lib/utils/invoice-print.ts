@@ -105,6 +105,8 @@ export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
     x: 50,
     y: named === "top" ? 0 : named === "bottom" ? 100 : 50,
   };
+  // The platform's own background is a full footer (arcs, brands, address, blue bar); drawing ours too would double it.
+  const artFooter = invoice.is_b2b && Boolean(backdrop);
   const issuer = invoice.issuer;
   const to = invoice.bill_to;
   const cur = invoice.currency;
@@ -151,6 +153,15 @@ export function invoiceHtml(invoice: InvoiceDetail, preview = false): string {
   ].filter(Boolean);
   const contact = [issuer.address || fallback?.address, reach.join(" | ")].filter(Boolean);
 
+  const arcs = `<svg class="shape" viewBox="584 694 340 614" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M584 1035C590 880 740 730 924 694V812C800 850 718 930 703 1035Z"/><path d="M600 1308C610 1130 740 990 924 958V1075C820 1100 740 1180 722 1308Z"/></svg>`;
+  const note = "This is a computer generated invoice. No seal or signature is required.";
+  // Our own arcs only stand in for a background the platform has not uploaded.
+  const footer = artFooter
+    ? ""
+    : `<div class="ftr">${invoice.is_b2b && !backdrop ? arcs : ""}<div class="foot"><p>${note}</p>${contact
+        .map((l) => `<p class="ink pre" style="white-space:pre-line">${esc(l)}</p>`)
+        .join("")}</div><div class="bar"></div></div>`;
+
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(invoice.number)}</title><style>
 :root{--head:${headColor};--ink:#1f2937;--mute:#4b5563;--foot:${footColor};--shape:#f1f2f2;--panel:#e5e7eb;--paper:${paper}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -184,6 +195,7 @@ table.grid{width:100%;max-width:100%;margin-top:24px;border-collapse:collapse;bo
 .sum td{padding:8px 10px;font-weight:700;text-align:right}.sum td:first-child{border-right:1px solid #111}.big td{font-size:14px;padding:11px 10px}
 .tx{margin-top:8px}.tx th{background:var(--panel);text-align:center}.tx td{text-align:center}
 .specs{margin-top:0}.specs.wrap{table-layout:fixed}.specs td{padding:9px 12px}.specs span{overflow-wrap:normal;display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.note{margin:14px 0 0;text-align:center;font-size:11px;color:var(--mute)}
 .void-note{margin:18px 0 0;padding:10px 12px;border:1px solid #9ca3af;background:#f3f4f6}
 .foot{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:0 120px;text-align:center;color:var(--mute);font-size:11px;line-height:1.45}.foot p{margin:1px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.foot .ink{margin-top:6px;color:var(--ink);font-weight:500}
 .bar{flex:none;height:12px;background:var(--foot)}
@@ -222,14 +234,9 @@ ${specs}
   )}</td><td>${esc(pay?.method || "—")}</td><td>${esc(pay?.transaction_id || pay?.reference || "—")}</td><td>${plain(paid)} ${esc(
     cur,
   )}</td></tr></tbody></table>
+${artFooter ? `<p class="note">${note}</p>` : ""}
 </div></td></tr></tbody></table>
-<div class="ftr">${
-    invoice.is_b2b
-      ? `<svg class="shape" viewBox="584 694 340 614" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M584 1035C590 880 740 730 924 694V812C800 850 718 930 703 1035Z"/><path d="M600 1308C610 1130 740 990 924 958V1075C820 1100 740 1180 722 1308Z"/></svg>`
-      : ""
-  }<div class="foot"><p>This is a computer generated invoice. No seal or signature is required.</p>${contact
-    .map((l) => `<p class="ink pre" style="white-space:pre-line">${esc(l)}</p>`)
-    .join("")}</div><div class="bar"></div></div>
+${footer}
 </div></body></html>`;
 }
 
